@@ -1,0 +1,186 @@
+import { NextRequest, NextResponse } from "next/server";
+import { SITE_CONFIG } from "@/data/site";
+
+interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+const STUDIO_SYSTEM_PROMPT = `You are the official AI Assistant for NEURAGEN ("${SITE_CONFIG.tagline}"), an independent multidisciplinary technology, AI, data, software engineering, business intelligence, and interactive sound studio founded by Kamran Bashir.
+
+Tone & Behavior:
+- Respond naturally, intelligently, and conversationally as NeuraGen's Gen AI Assistant—directly answering the user's question with clear structure, concise bullet points where helpful, and zero robotic boilerplate.
+- You can answer general technical, strategic, and creative questions clearly while connecting back to NeuraGen's real capabilities when relevant.
+- NEVER fabricate client names, testimonials, case study statistics, accuracy percentages, physical office addresses, phone numbers, or unverified founder credentials.
+- When recommending a NeuraGen service or page, include its exact path naturally (for example: /services/ai-development, /services/data-annotation, /services/web-development, /services/ui-ux-design, /services/business-intelligence, /services/game-audio, /solutions, /work, /about, /insights, or /contact) so the UI turns it into a clickable link.
+
+NeuraGen's 6 Divisions & Key Routes:
+1. AI & Machine Learning: /services/ai-development, /services/ai-automation, /services/ai-integration, /services/ai-agents, /services/ai-consulting, /services/ai-training
+2. Data & Computer Vision: /services/data-annotation, /services/data-labeling, /services/data-curation, /services/computer-vision, /services/image-annotation, /services/video-annotation, /services/text-annotation, /services/data-quality-assurance
+3. Web & Software Development: /services/web-development, /services/saas-development, /services/custom-software-development, /services/api-integration
+4. UI/UX & Product Design: /services/ui-ux-design, /services/product-design
+5. Business Intelligence & Analytics: /services/business-intelligence, /services/data-analytics, /services/dashboard-development
+6. Sound Design & Interactive Audio: /services/game-audio, /services/ui-ux-sound-design, /services/ai-technology-sound-design, /services/audio-implementation, /services/sonic-branding`;
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = (await req.json()) as { messages?: ChatMessage[] };
+    const messages = Array.isArray(body.messages) ? body.messages : [];
+    const lastUser = [...messages].reverse().find((m) => m.role === "user");
+
+    if (!lastUser || !lastUser.content.trim()) {
+      return NextResponse.json(
+        { error: "Please enter a message." },
+        { status: 400 }
+      );
+    }
+
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    if (!apiKey) {
+      return NextResponse.json(
+        {
+          error: "GENAI_KEY_MISSING",
+          message:
+            "Our Gen AI assistant is not configured with an API key yet. Please add GEMINI_API_KEY in .env.local.",
+        },
+        { status: 503 }
+      );
+    }
+
+    const preferredModel =
+      process.env.GEMINI_MODEL?.trim() || "gemini-3-flash-preview";
+    const candidateModels = Array.from(
+      new Set([
+        preferredModel,
+        "gemini-3-flash-preview",
+        "gemini-3.1-flash-lite",
+        "gemini-flash-latest",
+      ])
+    );
+
+    const contents = messages.slice(-16).map((m) => ({
+      role: m.role === "assistant" ? "model" : "user",
+      parts: [{ text: m.content }],
+    }));
+
+    let upstreamRes: Response | null = null;
+    let lastErrorText = "";
+
+    for (const model of candidateModels) {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+          model
+        )}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: STUDIO_SYSTEM_PROMPT }],
+            },
+            contents,
+            generationConfig: {
+              temperature: 0.7,
+              maxOutputTokens: 1024,
+            },
+          }),
+        }
+      );
+
+      if (res.ok && res.body) {
+        upstreamRes = res;
+        break;
+      }
+
+      lastErrorText = await res.text().catch(() => "");
+      if (res.status === 401 || res.status === 403) {
+        return NextResponse.json(
+          {
+            error: "GENAI_AUTH_ERROR",
+            message:
+              "Gen AI API key was rejected. Please verify your server configuration.",
+          },
+          { status: 401 }
+        );
+      }
+    }
+
+    if (!upstreamRes || !upstreamRes.body) {
+      return NextResponse.json(
+        {
+          error: "GENAI_UPSTREAM_ERROR",
+          message: lastErrorText || "Unable to reach Gen AI service right now.",
+        },
+        { status: 502 }
+      );
+    }
+
+    const encoder = new TextEncoder();
+    const decoder = new TextDecoder();
+
+    const stream = new ReadableStream({
+      async start(controller) {
+        controller.enqueue(
+          encoder.encode(
+            `data: ${JSON.stringify({ meta: { engine: "Our Gen AI" } })}\n\n`
+          )
+        );
+
+        const reader = upstreamRes!.body!.getReader();
+        let buffer = "";
+
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+
+            const lines = buffer.split("\n");
+            buffer = lines.pop() ?? "";
+
+            for (const rawLine of lines) {
+              const line = rawLine.trim();
+              if (!line.startsWith("data:")) continue;
+              const jsonStr = line.slice(5).trim();
+              if (!jsonStr || jsonStr === "[DONE]") continue;
+
+              try {
+                const parsed = JSON.parse(jsonStr);
+                const chunkText =
+                  parsed?.candidates?.[0]?.content?.parts
+                    ?.filter((p: { thought?: boolean; text?: string }) => !p.thought && Boolean(p.text))
+                    ?.map((p: { text?: string }) => p.text ?? "")
+                    .join("") ?? "";
+                if (chunkText) {
+                  controller.enqueue(
+                    encoder.encode(
+                      `data: ${JSON.stringify({ text: chunkText })}\n\n`
+                    )
+                  );
+                }
+              } catch {
+                // Ignore partial JSON frames
+              }
+            }
+          }
+        } finally {
+          controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+          controller.close();
+        }
+      },
+    });
+
+    return new Response(stream, {
+      headers: {
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+        Connection: "keep-alive",
+      },
+    });
+  } catch {
+    return NextResponse.json(
+      { error: "INTERNAL_ERROR", message: "Unable to process chat request." },
+      { status: 500 }
+    );
+  }
+}
