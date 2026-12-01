@@ -107,10 +107,13 @@ export async function POST(req: NextRequest) {
         | { text: string }
         | { inlineData: { mimeType: string; data: string } }
       >;
-    }> = messages.slice(-16).map((m) => ({
-      role: m.role === "assistant" ? "model" : "user",
-      parts: [{ text: m.content }],
-    }));
+    }> = messages
+      .filter((m) => typeof m.content === "string" && m.content.trim().length > 0)
+      .slice(-16)
+      .map((m) => ({
+        role: m.role === "assistant" ? "model" : "user",
+        parts: [{ text: m.content.trim() }],
+      }));
 
     if (audio) {
       contents.push({
@@ -130,6 +133,11 @@ export async function POST(req: NextRequest) {
           },
         ],
       });
+    }
+
+    // Gemini generateContent expects the first turn to be from "user"
+    while (contents.length > 0 && contents[0].role === "model") {
+      contents.shift();
     }
 
     let upstreamRes: Response | null = null;
@@ -175,10 +183,21 @@ export async function POST(req: NextRequest) {
     }
 
     if (!upstreamRes || !upstreamRes.body) {
+      let friendlyMessage = "Unable to reach Gemini AI service right now.";
+      try {
+        const parsedErr = JSON.parse(lastErrorText) as {
+          error?: { message?: string };
+        };
+        if (parsedErr?.error?.message) {
+          friendlyMessage = parsedErr.error.message;
+        }
+      } catch {
+        if (lastErrorText) friendlyMessage = lastErrorText;
+      }
       return NextResponse.json(
         {
           error: "GENAI_UPSTREAM_ERROR",
-          message: lastErrorText || "Unable to reach Gen AI service right now.",
+          message: friendlyMessage,
         },
         { status: 502 }
       );
@@ -191,7 +210,7 @@ export async function POST(req: NextRequest) {
       async start(controller) {
         controller.enqueue(
           encoder.encode(
-            `data: ${JSON.stringify({ meta: { engine: "Our Gen AI" } })}\n\n`
+            `data: ${JSON.stringify({ meta: { engine: "Our Gen AI · Gemini" } })}\n\n`
           )
         );
 

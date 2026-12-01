@@ -87,7 +87,7 @@ const WELCOME_MSG: ChatEntry = {
   id: "welcome",
   role: "assistant",
   content:
-    "Hi — I'm **NeuraGen AI**. Ask anything in chat, map a blueprint in **Scope Builder**, or open **Voice Mode** for live two-way conversation.",
+    "Hi — I'm **NeuraGen AI**, powered by **Google Gemini**. Ask in chat, map a blueprint in **Scope Builder**, or open **Live Voice** to talk hands-free.",
 };
 
 const QUICK_PROMPTS = [
@@ -197,6 +197,90 @@ function cleanTextForSpeech(raw: string): string {
     )
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function encodeFloat32ToWavBase64(samples: Float32Array, sampleRate: number): string {
+  const buffer = new ArrayBuffer(44 + samples.length * 2);
+  const view = new DataView(buffer);
+  const writeStr = (offset: number, s: string) => {
+    for (let i = 0; i < s.length; i++) view.setUint8(offset + i, s.charCodeAt(i));
+  };
+
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + samples.length * 2, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, "data");
+  view.setUint32(40, samples.length * 2, true);
+
+  let offset = 44;
+  for (let i = 0; i < samples.length; i++) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+    offset += 2;
+  }
+
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+async function convertBlobToWavBase64(
+  blob: Blob
+): Promise<{ data: string; mimeType: string } | null> {
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext })
+      .webkitAudioContext;
+  if (!AudioCtx) {
+    const fallbackData = await blobToBase64(blob);
+    return {
+      data: fallbackData,
+      mimeType: (blob.type || "audio/webm").split(";")[0],
+    };
+  }
+
+  const ctx = new AudioCtx();
+  try {
+    const ab = await blob.arrayBuffer();
+    const decoded = await ctx.decodeAudioData(ab);
+    const targetRate = 16000;
+    const frameCount = Math.max(1, Math.ceil(decoded.duration * targetRate));
+    const offline = new OfflineAudioContext(1, frameCount, targetRate);
+    const src = offline.createBufferSource();
+    src.buffer = decoded;
+    src.connect(offline.destination);
+    src.start(0);
+    const rendered = await offline.startRendering();
+    const pcm = rendered.getChannelData(0);
+
+    let peak = 0;
+    for (let i = 0; i < pcm.length; i++) {
+      const a = Math.abs(pcm[i]);
+      if (a > peak) peak = a;
+    }
+    if (pcm.length < 2400 || peak < 0.004) {
+      return null;
+    }
+
+    return {
+      data: encodeFloat32ToWavBase64(pcm, targetRate),
+      mimeType: "audio/wav",
+    };
+  } finally {
+    void ctx.close().catch(() => undefined);
+  }
 }
 
 function blobToBase64(blob: Blob): Promise<string> {
@@ -673,7 +757,12 @@ export function NeuraGenChatWidget() {
             mode: activeMode,
             audio: audioPayload,
             messages: conversation
-              .filter((m) => !m.isConfigNotice)
+              .filter(
+                (m) =>
+                  !m.isConfigNotice &&
+                  m.id !== "welcome" &&
+                  m.content.trim().length > 0
+              )
               .map((m) => ({ role: m.role, content: m.content })),
           }),
         });
@@ -984,20 +1073,26 @@ export function NeuraGenChatWidget() {
           const blob = new Blob(chunks, {
             type: recorder.mimeType || "audio/webm",
           });
-          if (blob.size < 600) return;
+          if (blob.size < 600) {
+            setVoiceError("Audio clip was too short — hold or speak a bit longer.");
+            return;
+          }
 
           try {
-            const base64 = await blobToBase64(blob);
-            const cleanMime = (recorder.mimeType || "audio/webm").split(";")[0];
+            const wavAudio = await convertBlobToWavBase64(blob);
+            if (!wavAudio) {
+              setVoiceError("No voice detected — check that your microphone isn't muted.");
+              return;
+            }
             if (dictateOnly) {
-              await transcribeAudioForDictation(base64, cleanMime);
+              await transcribeAudioForDictation(wavAudio.data, wavAudio.mimeType);
             } else {
               void sendMessage(
                 undefined,
                 undefined,
                 "voice",
                 undefined,
-                { data: base64, mimeType: cleanMime },
+                wavAudio,
                 true
               );
             }
@@ -1007,7 +1102,7 @@ export function NeuraGenChatWidget() {
         };
 
         mediaRecorderRef.current = recorder;
-        recorder.start(180);
+        recorder.start();
         setIsRecordingAudio(true);
         setIsListening(true);
         setVoiceError("");
@@ -1206,7 +1301,7 @@ export function NeuraGenChatWidget() {
                     NeuraGen AI
                     <span className="inline-flex items-center gap-1 rounded-full border border-[var(--blue-primary)]/35 bg-[var(--bg-primary)] px-2 py-0.5 font-mono-tech text-[9px] text-[var(--blue-primary)]">
                       <Sparkles className="h-2.5 w-2.5" />
-                      LIVE VOICE + GEN AI
+                      GEMINI LIVE · GEN AI
                     </span>
                   </div>
                   <div className="text-[11px] text-[var(--text-secondary)]">
@@ -1878,7 +1973,7 @@ export function NeuraGenChatWidget() {
           <AudioLines className="h-4 w-4 text-[var(--blue-primary)]" />
         )}
         <span className="hidden sm:inline">
-          {open ? "Close" : "Ask Our Gen AI"}
+          {open ? "Close" : "Ask Gemini · Gen AI"}
         </span>
       </button>
     </div>
