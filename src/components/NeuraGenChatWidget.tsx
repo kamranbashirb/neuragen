@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -15,6 +21,7 @@ import {
   Mic,
   MicOff,
   Minimize2,
+  Radio,
   RotateCcw,
   Send,
   Sparkles,
@@ -27,6 +34,7 @@ import {
 import { BrandSymbol } from "./BrandLogo";
 
 type WidgetMode = "chat" | "scope" | "voice";
+type VoiceEngine = "auto" | "direct";
 
 interface ChatEntry {
   id: string;
@@ -79,7 +87,7 @@ const WELCOME_MSG: ChatEntry = {
   id: "welcome",
   role: "assistant",
   content:
-    "Hi — I'm **NeuraGen AI**. Ask me anything, switch to **Scope** to map out a project blueprint, or tap **Voice** to talk hands-free.",
+    "Hi — I'm **NeuraGen AI**. Ask anything in chat, map a blueprint in **Scope Builder**, or open **Voice Mode** for live two-way conversation.",
 };
 
 const QUICK_PROMPTS = [
@@ -139,10 +147,10 @@ function playVoiceCue(kind: "start" | "stop" | "done") {
 
     if (kind === "start") {
       osc.frequency.setValueAtTime(520, now);
-      osc.frequency.exponentialRampToValueAtTime(760, now + 0.11);
+      osc.frequency.exponentialRampToValueAtTime(780, now + 0.11);
     } else if (kind === "done") {
       osc.frequency.setValueAtTime(640, now);
-      osc.frequency.exponentialRampToValueAtTime(880, now + 0.13);
+      osc.frequency.exponentialRampToValueAtTime(900, now + 0.13);
     } else {
       osc.frequency.setValueAtTime(480, now);
       osc.frequency.exponentialRampToValueAtTime(340, now + 0.1);
@@ -164,15 +172,47 @@ function playVoiceCue(kind: "start" | "stop" | "done") {
   }
 }
 
+/** Synchronously unlocks browser Web Speech TTS inside a user gesture handler. */
+function unlockSpeechSynthesis() {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  try {
+    window.speechSynthesis.resume();
+    if (!window.speechSynthesis.speaking) {
+      const primer = new SpeechSynthesisUtterance(" ");
+      primer.volume = 0;
+      primer.rate = 10;
+      window.speechSynthesis.speak(primer);
+    }
+  } catch {
+    // Ignore unlock failure
+  }
+}
+
 function cleanTextForSpeech(raw: string): string {
   return raw
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/\*\*([^*]+)\*\*/g, "$1")
     .replace(/`([^`]+)`/g, "$1")
     .replace(/^#{1,6}\s+/gm, "")
-    .replace(/\/(services|solutions|industries|work|insights|about|contact)(\/[a-z0-9-]+)?/g, "")
+    .replace(
+      /\/(services|solutions|industries|work|insights|about|contact)(\/[a-z0-9-]+)?/g,
+      ""
+    )
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const res = typeof reader.result === "string" ? reader.result : "";
+      const comma = res.indexOf(",");
+      resolve(comma >= 0 ? res.slice(comma + 1) : res);
+    };
+    reader.onerror = () => reject(new Error("Audio read failed"));
+    reader.readAsDataURL(blob);
+  });
 }
 
 function extractRouteLinks(text: string): { label: string; href: string }[] {
@@ -272,14 +312,17 @@ export function NeuraGenChatWidget() {
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [mode, setMode] = useState<WidgetMode>("chat");
+  const [voiceEngine, setVoiceEngine] = useState<VoiceEngine>("auto");
+  const [liveLoop, setLiveLoop] = useState(true);
   const [messages, setMessages] = useState<ChatEntry[]>([WELCOME_MSG]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  // Voice & interactive scope state
   const [autoSpeak, setAutoSpeak] = useState(true);
   const [isListening, setIsListening] = useState(false);
+  const [isRecordingAudio, setIsRecordingAudio] = useState(false);
+  const [audioLevels, setAudioLevels] = useState<number[]>([0.2, 0.35, 0.5, 0.35, 0.2]);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
   const [liveTranscript, setLiveTranscript] = useState("");
@@ -295,16 +338,63 @@ export function NeuraGenChatWidget() {
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const meterRafRef = useRef<number | null>(null);
+  const meterCtxRef = useRef<AudioContext | null>(null);
+
   const autoSendVoiceRef = useRef(false);
   const transcriptRef = useRef("");
+  const ttsQueueRef = useRef<string[]>([]);
+  const ttsBusyRef = useRef(false);
+  const onQueueEmptyCallbackRef = useRef<(() => void) | null>(null);
+  const chromeKeepAliveRef = useRef<number | null>(null);
+  const modeRef = useRef<WidgetMode>("chat");
+  const liveLoopRef = useRef(true);
+  const openRef = useRef(false);
+  const startVoiceRef = useRef<(autoSend: boolean) => void>(() => undefined);
   const idCounterRef = useRef(0);
+
+  useEffect(() => {
+    modeRef.current = mode;
+  }, [mode]);
+  useEffect(() => {
+    liveLoopRef.current = liveLoop;
+  }, [liveLoop]);
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
 
   const nextId = (prefix: string) => {
     idCounterRef.current += 1;
     return `${prefix}_${idCounterRef.current}`;
   };
 
+  const stopMeter = useCallback(() => {
+    if (meterRafRef.current !== null) {
+      cancelAnimationFrame(meterRafRef.current);
+      meterRafRef.current = null;
+    }
+    if (meterCtxRef.current) {
+      void meterCtxRef.current.close().catch(() => undefined);
+      meterCtxRef.current = null;
+    }
+    if (mediaStreamRef.current) {
+      mediaStreamRef.current.getTracks().forEach((t) => t.stop());
+      mediaStreamRef.current = null;
+    }
+    setAudioLevels([0.2, 0.35, 0.5, 0.35, 0.2]);
+  }, []);
+
   const stopSpeaking = useCallback(() => {
+    ttsQueueRef.current = [];
+    ttsBusyRef.current = false;
+    onQueueEmptyCallbackRef.current = null;
+    if (chromeKeepAliveRef.current !== null) {
+      window.clearInterval(chromeKeepAliveRef.current);
+      chromeKeepAliveRef.current = null;
+    }
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
@@ -312,14 +402,30 @@ export function NeuraGenChatWidget() {
     setSpeakingMsgId(null);
   }, []);
 
-  const speakText = useCallback(
-    (text: string, msgId?: string) => {
+  const processTtsQueue = useCallback(
+    function runNext(msgId?: string) {
       if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-      const clean = cleanTextForSpeech(text);
-      if (!clean) return;
+      if (ttsBusyRef.current) return;
 
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(clean);
+      const nextSentence = ttsQueueRef.current.shift();
+      if (!nextSentence) {
+        setIsSpeaking(false);
+        setSpeakingMsgId(null);
+        if (chromeKeepAliveRef.current !== null) {
+          window.clearInterval(chromeKeepAliveRef.current);
+          chromeKeepAliveRef.current = null;
+        }
+        const cb = onQueueEmptyCallbackRef.current;
+        onQueueEmptyCallbackRef.current = null;
+        cb?.();
+        return;
+      }
+
+      ttsBusyRef.current = true;
+      setIsSpeaking(true);
+      if (msgId) setSpeakingMsgId(msgId);
+
+      const utter = new SpeechSynthesisUtterance(nextSentence);
       const voices = window.speechSynthesis.getVoices();
       const preferred =
         voices.find(
@@ -328,25 +434,65 @@ export function NeuraGenChatWidget() {
             (v.name.includes("Natural") || v.name.includes("Google"))
         ) ?? voices.find((v) => v.lang.startsWith("en"));
       if (preferred) utter.voice = preferred;
-      utter.rate = 1.02;
+      utter.rate = 1.03;
       utter.pitch = 1.0;
 
-      utter.onstart = () => {
-        setIsSpeaking(true);
-        setSpeakingMsgId(msgId ?? null);
-      };
+      if (chromeKeepAliveRef.current === null) {
+        chromeKeepAliveRef.current = window.setInterval(() => {
+          if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
+            window.speechSynthesis.pause();
+            window.speechSynthesis.resume();
+          }
+        }, 9000);
+      }
+
       utter.onend = () => {
-        setIsSpeaking(false);
-        setSpeakingMsgId(null);
+        ttsBusyRef.current = false;
+        runNext(msgId);
       };
       utter.onerror = () => {
-        setIsSpeaking(false);
-        setSpeakingMsgId(null);
+        ttsBusyRef.current = false;
+        runNext(msgId);
       };
 
       window.speechSynthesis.speak(utter);
     },
     []
+  );
+
+  const enqueueSpeech = useCallback(
+    (text: string, msgId?: string, onAllFinished?: () => void) => {
+      if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+        onAllFinished?.();
+        return;
+      }
+      const clean = cleanTextForSpeech(text);
+      if (!clean) {
+        onAllFinished?.();
+        return;
+      }
+      if (onAllFinished) {
+        onQueueEmptyCallbackRef.current = onAllFinished;
+      }
+      ttsQueueRef.current.push(clean);
+      processTtsQueue(msgId);
+    },
+    [processTtsQueue]
+  );
+
+  const speakFullMessage = useCallback(
+    (text: string, msgId?: string) => {
+      stopSpeaking();
+      const clean = cleanTextForSpeech(text);
+      if (!clean) return;
+      const chunks = clean
+        .split(/(?<=[.!?])\s+/)
+        .map((c) => c.trim())
+        .filter(Boolean);
+      ttsQueueRef.current = chunks.length > 0 ? chunks : [clean];
+      processTtsQueue(msgId);
+    },
+    [processTtsQueue, stopSpeaking]
   );
 
   const stopListening = useCallback(() => {
@@ -356,9 +502,23 @@ export function NeuraGenChatWidget() {
       } catch {
         // Already stopped
       }
+      recognitionRef.current = null;
+    }
+    if (
+      mediaRecorderRef.current &&
+      mediaRecorderRef.current.state !== "inactive"
+    ) {
+      try {
+        mediaRecorderRef.current.stop();
+      } catch {
+        // Already stopped
+      }
+    } else {
+      stopMeter();
+      setIsRecordingAudio(false);
     }
     setIsListening(false);
-  }, []);
+  }, [stopMeter]);
 
   useEffect(() => {
     if (scrollRef.current && mode !== "voice") {
@@ -385,11 +545,16 @@ export function NeuraGenChatWidget() {
     return () => {
       abortRef.current?.abort();
       recognitionRef.current?.abort();
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
+      if (
+        mediaRecorderRef.current &&
+        mediaRecorderRef.current.state !== "inactive"
+      ) {
+        mediaRecorderRef.current.stop();
       }
+      stopMeter();
+      stopSpeaking();
     };
-  }, []);
+  }, [stopMeter, stopSpeaking]);
 
   const stopGeneration = useCallback(() => {
     abortRef.current?.abort();
@@ -412,19 +577,22 @@ export function NeuraGenChatWidget() {
       textOverride?: string,
       baseHistory?: ChatEntry[],
       modeOverride?: WidgetMode,
-      serviceHint?: string
+      serviceHint?: string,
+      audioPayload?: { data: string; mimeType: string },
+      speakResponseEvenInChat?: boolean
     ) => {
+      const activeMode = modeOverride ?? modeRef.current;
       const trimmed = (textOverride ?? input).trim();
-      if (!trimmed || streaming) return;
+      if (!audioPayload && !trimmed) return;
+      if (streaming) return;
 
-      const activeMode = modeOverride ?? mode;
       stopSpeaking();
 
       const historySeed = baseHistory ?? messages;
       const userMsg: ChatEntry = {
         id: nextId("u"),
         role: "user",
-        content: trimmed,
+        content: audioPayload ? "🎤 Voice message" : trimmed,
       };
       const assistantId = nextId("a");
       const assistantStub: ChatEntry = {
@@ -434,14 +602,39 @@ export function NeuraGenChatWidget() {
         serviceHint,
       };
 
-      const conversation = [...historySeed, userMsg];
-      setMessages([...conversation, assistantStub]);
+      const conversation = audioPayload ? historySeed : [...historySeed, userMsg];
+      setMessages(
+        audioPayload
+          ? [...historySeed, userMsg, assistantStub]
+          : [...conversation, assistantStub]
+      );
       if (!textOverride) setInput("");
       setStreaming(true);
 
+      const shouldVoiceReply =
+        ttsSupported &&
+        autoSpeak &&
+        (activeMode === "voice" || Boolean(speakResponseEvenInChat));
+
       const controller = new AbortController();
       abortRef.current = controller;
-      let fullReply = "";
+      let speechSentenceBuffer = "";
+      let streamDone = false;
+
+      const scheduleAutoReListen = () => {
+        if (
+          activeMode === "voice" &&
+          liveLoopRef.current &&
+          openRef.current &&
+          modeRef.current === "voice"
+        ) {
+          window.setTimeout(() => {
+            if (openRef.current && modeRef.current === "voice") {
+              startVoiceRef.current(true);
+            }
+          }, 380);
+        }
+      };
 
       try {
         const res = await fetch("/api/chat", {
@@ -450,6 +643,7 @@ export function NeuraGenChatWidget() {
           signal: controller.signal,
           body: JSON.stringify({
             mode: activeMode,
+            audio: audioPayload,
             messages: conversation
               .filter((m) => !m.isConfigNotice)
               .map((m) => ({ role: m.role, content: m.content })),
@@ -498,7 +692,6 @@ export function NeuraGenChatWidget() {
             try {
               const parsed = JSON.parse(payload);
               if (parsed?.text) {
-                fullReply += parsed.text;
                 setMessages((prev) =>
                   prev.map((m) =>
                     m.id === assistantId
@@ -506,18 +699,37 @@ export function NeuraGenChatWidget() {
                       : m
                   )
                 );
+
+                // Stream-speak complete sentences in real time as chunks arrive
+                if (shouldVoiceReply) {
+                  speechSentenceBuffer += parsed.text;
+                  const sentenceMatch = speechSentenceBuffer.match(
+                    /^([\s\S]*?[.!?])(\s+[\s\S]*|\n[\s\S]*)$/
+                  );
+                  if (sentenceMatch) {
+                    const ready = sentenceMatch[1].trim();
+                    speechSentenceBuffer = sentenceMatch[2].trimStart();
+                    if (ready) enqueueSpeech(ready, assistantId);
+                  }
+                }
               }
             } catch {
               // Skip malformed SSE frame
             }
           }
         }
+        streamDone = true;
 
-        if (fullReply && (activeMode === "voice" || (autoSpeak && isSpeaking))) {
+        if (shouldVoiceReply) {
           playVoiceCue("done");
-        }
-        if (fullReply && activeMode === "voice" && autoSpeak && ttsSupported) {
-          speakText(fullReply, assistantId);
+          const remaining = speechSentenceBuffer.trim();
+          if (remaining) {
+            enqueueSpeech(remaining, assistantId, scheduleAutoReListen);
+          } else if (ttsBusyRef.current || ttsQueueRef.current.length > 0) {
+            onQueueEmptyCallbackRef.current = scheduleAutoReListen;
+          } else {
+            scheduleAutoReListen();
+          }
         }
       } catch (err) {
         if ((err as Error)?.name !== "AbortError") {
@@ -537,20 +749,166 @@ export function NeuraGenChatWidget() {
       } finally {
         abortRef.current = null;
         setStreaming(false);
+        if (!streamDone && shouldVoiceReply) {
+          stopSpeaking();
+        }
       }
     },
-    [autoSpeak, input, isSpeaking, messages, mode, speakText, stopSpeaking, streaming, ttsSupported]
+    [
+      autoSpeak,
+      enqueueSpeech,
+      input,
+      messages,
+      stopSpeaking,
+      streaming,
+      ttsSupported,
+    ]
   );
 
-  const startVoiceInput = useCallback(
-    (autoSendOnEnd: boolean) => {
-      if (!speechRecSupported) {
+  const startDirectAudioCapture = useCallback(
+    async (autoSendMode: WidgetMode) => {
+      if (
+        typeof navigator === "undefined" ||
+        !navigator.mediaDevices?.getUserMedia ||
+        typeof MediaRecorder === "undefined"
+      ) {
         setVoiceError(
-          "Voice recognition requires Chrome, Edge, or Safari. You can still type and use voice playback."
+          "Microphone capture is blocked or unavailable on this browser. Please check HTTPS/mic permissions."
         );
         return;
       }
 
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaStreamRef.current = stream;
+
+        const mimeCandidate = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+          ? "audio/webm;codecs=opus"
+          : MediaRecorder.isTypeSupported("audio/webm")
+            ? "audio/webm"
+            : MediaRecorder.isTypeSupported("audio/mp4")
+              ? "audio/mp4"
+              : "";
+
+        const recorder = mimeCandidate
+          ? new MediaRecorder(stream, { mimeType: mimeCandidate })
+          : new MediaRecorder(stream);
+
+        audioChunksRef.current = [];
+        recorder.ondataavailable = (ev) => {
+          if (ev.data.size > 0) audioChunksRef.current.push(ev.data);
+        };
+
+        let heardVoice = false;
+        let lastLoudTs = Date.now();
+        const startTs = Date.now();
+
+        // Live Web Audio amplitude analyzer & automatic end-of-speech detector
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext })
+            .webkitAudioContext;
+        if (AudioCtx) {
+          const actx = new AudioCtx();
+          meterCtxRef.current = actx;
+          const src = actx.createMediaStreamSource(stream);
+          const analyser = actx.createAnalyser();
+          analyser.fftSize = 256;
+          src.connect(analyser);
+          const dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+          const sampleMeter = () => {
+            if (!mediaRecorderRef.current || mediaRecorderRef.current.state !== "recording") {
+              return;
+            }
+            analyser.getByteFrequencyData(dataArray);
+            const sliceSize = Math.floor(dataArray.length / 5);
+            const bars: number[] = [];
+            let avg = 0;
+            for (let b = 0; b < 5; b++) {
+              let sum = 0;
+              for (let k = 0; k < sliceSize; k++) {
+                sum += dataArray[b * sliceSize + k];
+              }
+              const norm = Math.min(1, sum / (sliceSize * 165));
+              bars.push(Math.max(0.16, norm));
+              avg += norm;
+            }
+            avg /= 5;
+            setAudioLevels(bars);
+
+            const nowTs = Date.now();
+            if (avg > 0.14) {
+              heardVoice = true;
+              lastLoudTs = nowTs;
+            } else if (
+              heardVoice &&
+              nowTs - startTs > 900 &&
+              nowTs - lastLoudTs > 1550
+            ) {
+              recorder.stop();
+              return;
+            } else if (nowTs - startTs > 15000) {
+              recorder.stop();
+              return;
+            }
+            meterRafRef.current = requestAnimationFrame(sampleMeter);
+          };
+          meterRafRef.current = requestAnimationFrame(sampleMeter);
+        }
+
+        recorder.onstop = async () => {
+          stopMeter();
+          setIsRecordingAudio(false);
+          setIsListening(false);
+          mediaRecorderRef.current = null;
+
+          const chunks = audioChunksRef.current;
+          audioChunksRef.current = [];
+          if (!chunks.length) return;
+
+          const blob = new Blob(chunks, {
+            type: recorder.mimeType || "audio/webm",
+          });
+          if (blob.size < 800) return;
+
+          try {
+            const base64 = await blobToBase64(blob);
+            void sendMessage(
+              undefined,
+              undefined,
+              autoSendMode,
+              undefined,
+              {
+                data: base64,
+                mimeType: recorder.mimeType || "audio/webm",
+              },
+              true
+            );
+          } catch {
+            setVoiceError("Could not process recorded voice clip.");
+          }
+        };
+
+        mediaRecorderRef.current = recorder;
+        recorder.start(200);
+        setIsRecordingAudio(true);
+        setIsListening(true);
+        setVoiceError("");
+        playVoiceCue("start");
+      } catch {
+        stopMeter();
+        setIsRecordingAudio(false);
+        setIsListening(false);
+        setVoiceError("Microphone access denied. Enable mic permissions to talk.");
+      }
+    },
+    [sendMessage, stopMeter]
+  );
+
+  const startVoiceInput = useCallback(
+    (autoSendOnEnd: boolean) => {
+      unlockSpeechSynthesis();
       stopSpeaking();
       setVoiceError("");
 
@@ -560,8 +918,19 @@ export function NeuraGenChatWidget() {
         return;
       }
 
+      const targetMode: WidgetMode = autoSendOnEnd ? "voice" : modeRef.current;
+
+      // Use universal MediaRecorder -> Gen AI Native Audio when chosen OR browser SpeechRecognition is missing
+      if (voiceEngine === "direct" || !speechRecSupported) {
+        void startDirectAudioCapture(targetMode);
+        return;
+      }
+
       const Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!Ctor) return;
+      if (!Ctor) {
+        void startDirectAudioCapture(targetMode);
+        return;
+      }
 
       const recognition = new Ctor();
       recognition.continuous = false;
@@ -585,20 +954,28 @@ export function NeuraGenChatWidget() {
       };
 
       recognition.onerror = (event) => {
-        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
-          setVoiceError("Microphone permission was blocked in browser settings.");
-        } else if (event.error !== "aborted" && event.error !== "no-speech") {
-          setVoiceError(`Voice capture error: ${event.error}`);
-        }
         setIsListening(false);
+        recognitionRef.current = null;
+        if (event.error === "network" || event.error === "service-not-allowed") {
+          // Automatically fall back to Direct Audio -> Gen AI (works in Brave, Edge, Firefox, restricted nets)
+          setVoiceEngine("direct");
+          void startDirectAudioCapture(targetMode);
+        } else if (event.error === "not-allowed") {
+          setVoiceError("Microphone permission was blocked in browser settings.");
+        } else if (event.error === "no-speech" && autoSendOnEnd && liveLoopRef.current) {
+          // Wait for manual tap if room is completely silent
+        }
       };
 
       recognition.onend = () => {
         setIsListening(false);
+        recognitionRef.current = null;
         const spoken = transcriptRef.current.trim();
         if (autoSendVoiceRef.current && spoken) {
           setLiveTranscript("");
-          void sendMessage(spoken, undefined, "voice");
+          void sendMessage(spoken, undefined, "voice", undefined, undefined, true);
+        } else if (!autoSendVoiceRef.current && spoken) {
+          setLiveTranscript("");
         }
       };
 
@@ -608,12 +985,25 @@ export function NeuraGenChatWidget() {
         setIsListening(true);
         playVoiceCue("start");
       } catch {
-        setVoiceError("Unable to start microphone right now.");
-        setIsListening(false);
+        recognitionRef.current = null;
+        setVoiceEngine("direct");
+        void startDirectAudioCapture(targetMode);
       }
     },
-    [isListening, sendMessage, speechRecSupported, stopListening, stopSpeaking]
+    [
+      isListening,
+      sendMessage,
+      speechRecSupported,
+      startDirectAudioCapture,
+      stopListening,
+      stopSpeaking,
+      voiceEngine,
+    ]
   );
+
+  useEffect(() => {
+    startVoiceRef.current = startVoiceInput;
+  }, [startVoiceInput]);
 
   const handleRegenerate = () => {
     if (streaming || messages.length < 2) return;
@@ -665,7 +1055,7 @@ export function NeuraGenChatWidget() {
             className={`mb-3 flex flex-col overflow-hidden rounded-2xl border border-[var(--border-hover)] bg-[var(--bg-secondary)]/96 shadow-[0_28px_80px_-16px_rgba(0,0,0,0.92)] backdrop-blur-2xl transition-all duration-300 ${
               expanded
                 ? "h-[min(700px,86vh)] w-[min(560px,calc(100vw-2.5rem))]"
-                : "h-[min(590px,80vh)] w-[min(420px,calc(100vw-2.5rem))]"
+                : "h-[min(600px,82vh)] w-[min(425px,calc(100vw-2.5rem))]"
             }`}
           >
             {/* Header */}
@@ -677,16 +1067,18 @@ export function NeuraGenChatWidget() {
                     NeuraGen AI
                     <span className="inline-flex items-center gap-1 rounded-full border border-[var(--blue-primary)]/35 bg-[var(--bg-primary)] px-2 py-0.5 font-mono-tech text-[9px] text-[var(--blue-primary)]">
                       <Sparkles className="h-2.5 w-2.5" />
-                      VOICE + GEN AI
+                      LIVE VOICE + GEN AI
                     </span>
                   </div>
                   <div className="text-[11px] text-[var(--text-secondary)]">
                     {isListening
-                      ? "Listening to your voice..."
+                      ? isRecordingAudio
+                        ? "Recording audio — auto-sends on pause..."
+                        : "Listening live — speak clearly..."
                       : streaming
-                        ? "Thinking & streaming response..."
+                        ? "Thinking & streaming voice response..."
                         : isSpeaking
-                          ? "Speaking reply aloud..."
+                          ? "Speaking reply live..."
                           : "India · Remote-First Studio Assistant"}
                   </div>
                 </div>
@@ -699,6 +1091,7 @@ export function NeuraGenChatWidget() {
                     aria-label={autoSpeak ? "Mute voice replies" : "Enable voice replies"}
                     title={autoSpeak ? "Voice replies ON" : "Voice replies OFF"}
                     onClick={() => {
+                      unlockSpeechSynthesis();
                       if (autoSpeak) stopSpeaking();
                       setAutoSpeak((v) => !v);
                     }}
@@ -763,7 +1156,7 @@ export function NeuraGenChatWidget() {
                   [
                     { id: "chat", label: "Chat", icon: MessageSquare },
                     { id: "scope", label: "Scope Builder", icon: Wand2 },
-                    { id: "voice", label: "Voice Mode", icon: AudioLines },
+                    { id: "voice", label: "Live Voice", icon: AudioLines },
                   ] as const
                 ).map((tab) => {
                   const Icon = tab.icon;
@@ -773,6 +1166,7 @@ export function NeuraGenChatWidget() {
                       key={tab.id}
                       type="button"
                       onClick={() => {
+                        unlockSpeechSynthesis();
                         if (tab.id !== "voice" && isListening) stopListening();
                         setMode(tab.id);
                       }}
@@ -851,29 +1245,47 @@ export function NeuraGenChatWidget() {
               </div>
             )}
 
-            {/* Main Content Body: Dedicated Voice Studio OR Interactive Conversation */}
+            {/* Main Content Body: Dedicated Live Voice Studio OR Interactive Conversation */}
             {mode === "voice" ? (
-              <div className="flex flex-1 flex-col items-center justify-between overflow-y-auto px-5 py-6 text-center">
+              <div className="flex flex-1 flex-col items-center justify-between overflow-y-auto px-5 py-5 text-center">
                 <div className="w-full space-y-2">
-                  <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--surface)]/80 px-3 py-1 font-mono-tech text-[10px] text-[var(--blue-light)]">
-                    <span
-                      className={`h-2 w-2 rounded-full ${
-                        voiceOrbState === "listening"
-                          ? "animate-ping bg-rose-400"
-                          : voiceOrbState === "thinking"
-                            ? "animate-pulse bg-amber-300"
-                            : voiceOrbState === "speaking"
-                              ? "animate-pulse bg-emerald-400"
-                              : "bg-[var(--blue-primary)]"
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--surface)]/80 px-3 py-1 font-mono-tech text-[10px] text-[var(--blue-light)]">
+                      <span
+                        className={`h-2 w-2 rounded-full ${
+                          voiceOrbState === "listening"
+                            ? "animate-ping bg-rose-400"
+                            : voiceOrbState === "thinking"
+                              ? "animate-pulse bg-amber-300"
+                              : voiceOrbState === "speaking"
+                                ? "animate-pulse bg-emerald-400"
+                                : "bg-[var(--blue-primary)]"
+                        }`}
+                      />
+                      {voiceOrbState === "listening"
+                        ? isRecordingAudio
+                          ? "RECORDING — PAUSE TO SEND"
+                          : "LISTENING LIVE — SPEAK NOW"
+                        : voiceOrbState === "thinking"
+                          ? "PROCESSING VOICE..."
+                          : voiceOrbState === "speaking"
+                            ? "SPEAKING LIVE"
+                            : "TAP ORB TO START"}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setLiveLoop((v) => !v)}
+                      title="Continuously listen again after AI finishes speaking"
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono-tech text-[9.5px] transition ${
+                        liveLoop
+                          ? "border-emerald-400/40 bg-emerald-950/30 text-emerald-200"
+                          : "border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-muted)]"
                       }`}
-                    />
-                    {voiceOrbState === "listening"
-                      ? "LISTENING — SPEAK NOW"
-                      : voiceOrbState === "thinking"
-                        ? "PROCESSING WITH GEN AI"
-                        : voiceOrbState === "speaking"
-                          ? "SPEAKING RESPONSE"
-                          : "TAP ORB TO TALK"}
+                    >
+                      <Radio className="h-3 w-3" />
+                      {liveLoop ? "HANDS-FREE: ON" : "HANDS-FREE: OFF"}
+                    </button>
                   </div>
 
                   {voiceError && (
@@ -884,12 +1296,12 @@ export function NeuraGenChatWidget() {
                 </div>
 
                 {/* Animated Interactive Neural Voice Orb */}
-                <div className="relative my-4 flex items-center justify-center">
+                <div className="relative my-3 flex items-center justify-center">
                   <motion.div
                     animate={
                       voiceOrbState === "idle"
                         ? { scale: [1, 1.06, 1], opacity: [0.35, 0.55, 0.35] }
-                        : { scale: [1, 1.24, 1], opacity: [0.45, 0.85, 0.45] }
+                        : { scale: [1, 1.26, 1], opacity: [0.45, 0.85, 0.45] }
                     }
                     transition={{
                       duration: voiceOrbState === "idle" ? 3.2 : 1.35,
@@ -902,10 +1314,12 @@ export function NeuraGenChatWidget() {
                   <motion.button
                     type="button"
                     onClick={() => {
+                      unlockSpeechSynthesis();
                       if (streaming) {
                         stopGeneration();
                       } else if (isSpeaking) {
                         stopSpeaking();
+                        if (liveLoop) startVoiceInput(true);
                       } else {
                         startVoiceInput(true);
                       }
@@ -914,10 +1328,10 @@ export function NeuraGenChatWidget() {
                     whileTap={{ scale: 0.96 }}
                     aria-label={
                       isListening
-                        ? "Stop listening"
+                        ? "Stop listening and send"
                         : isSpeaking
-                          ? "Stop voice playback"
-                          : "Tap to speak to NeuraGen AI"
+                          ? "Interrupt AI and speak"
+                          : "Tap to speak live to NeuraGen AI"
                     }
                     className={`relative flex h-28 w-28 flex-col items-center justify-center rounded-full border-2 shadow-[0_0_50px_-10px_var(--blue-primary)] transition ${
                       voiceOrbState === "listening"
@@ -928,22 +1342,25 @@ export function NeuraGenChatWidget() {
                     }`}
                   >
                     {voiceOrbState === "listening" ? (
-                      <div className="flex items-end gap-1.5">
-                        {[16, 28, 22, 32, 18].map((h, i) => (
+                      <div className="flex h-8 items-end gap-1.5">
+                        {(isRecordingAudio
+                          ? audioLevels.map((lvl) => 8 + Math.round(lvl * 26))
+                          : [14, 26, 20, 30, 16]
+                        ).map((h, i) => (
                           <motion.span
                             key={i}
-                            animate={{ height: [8, h, 10] }}
-                            transition={{
-                              duration: 0.65,
-                              repeat: Infinity,
-                              delay: i * 0.1,
-                            }}
+                            animate={isRecordingAudio ? { height: h } : { height: [8, h, 10] }}
+                            transition={
+                              isRecordingAudio
+                                ? { duration: 0.08 }
+                                : { duration: 0.65, repeat: Infinity, delay: i * 0.1 }
+                            }
                             className="w-1.5 rounded-full bg-rose-300"
                           />
                         ))}
                       </div>
                     ) : voiceOrbState === "speaking" ? (
-                      <div className="flex items-end gap-1.5">
+                      <div className="flex h-8 items-end gap-1.5">
                         {[14, 26, 30, 20, 14].map((h, i) => (
                           <motion.span
                             key={i}
@@ -964,17 +1381,19 @@ export function NeuraGenChatWidget() {
                     )}
                     <span className="mt-1.5 font-mono-tech text-[9px] text-[var(--text-secondary)]">
                       {isListening
-                        ? "STOP"
+                        ? isRecordingAudio
+                          ? "SEND NOW"
+                          : "STOP"
                         : isSpeaking
-                          ? "MUTE"
+                          ? "INTERRUPT"
                           : streaming
                             ? "CANCEL"
-                            : "SPEAK"}
+                            : "TAP TO TALK"}
                     </span>
                   </motion.button>
                 </div>
 
-                {/* Live Speech Captions & Latest Reply */}
+                {/* Live Speech Captions, Engine Toggle & Latest Reply */}
                 <div className="w-full space-y-2.5 text-left">
                   {(liveTranscript || latestUser) && (
                     <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)]/75 px-3.5 py-2 text-xs text-[var(--text-secondary)]">
@@ -988,20 +1407,26 @@ export function NeuraGenChatWidget() {
                   )}
 
                   {latestAssistant && (
-                    <div className="max-h-36 overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)]/80 px-3.5 py-2.5 text-xs">
+                    <div className="max-h-32 overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)]/80 px-3.5 py-2.5 text-xs">
                       <FormattedMessage content={latestAssistant.content} />
                     </div>
                   )}
 
-                  <div className="flex items-center justify-center gap-2 pt-1">
+                  <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                     {latestAssistant && ttsSupported && !streaming && (
                       <button
                         type="button"
-                        onClick={() =>
-                          isSpeaking
-                            ? stopSpeaking()
-                            : speakText(latestAssistant.content, latestAssistant.id)
-                        }
+                        onClick={() => {
+                          unlockSpeechSynthesis();
+                          if (isSpeaking) {
+                            stopSpeaking();
+                          } else {
+                            speakFullMessage(
+                              latestAssistant.content,
+                              latestAssistant.id
+                            );
+                          }
+                        }}
                         className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--surface)] px-3 py-1 text-[11px] text-[var(--text-secondary)] hover:border-[var(--blue-primary)] hover:text-[var(--text-white)]"
                       >
                         {isSpeaking ? (
@@ -1011,17 +1436,27 @@ export function NeuraGenChatWidget() {
                         ) : (
                           <>
                             <Volume2 className="h-3.5 w-3.5 text-[var(--blue-primary)]" />{" "}
-                            Replay Answer
+                            Replay
                           </>
                         )}
                       </button>
                     )}
+
                     <button
                       type="button"
-                      onClick={() => setMode("chat")}
-                      className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--text-white)]"
+                      onClick={() => {
+                        if (isListening) stopListening();
+                        setVoiceEngine((prev) =>
+                          prev === "auto" ? "direct" : "auto"
+                        );
+                      }}
+                      title="Switch between browser live STT and Direct Gemini Audio capture"
+                      className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-1 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-white)]"
                     >
-                      Type Instead
+                      Mic Engine:{" "}
+                      {voiceEngine === "direct" || !speechRecSupported
+                        ? "Direct Audio"
+                        : "Live Speech"}
                     </button>
                   </div>
                 </div>
@@ -1080,8 +1515,8 @@ export function NeuraGenChatWidget() {
                             )}
                           </div>
 
-                          {/* Contextual Route Pills + Pre-filled Contact Brief Action */}
-                          {(links.length > 0 || (idx > 0 && msg.content && !streaming)) && (
+                          {(links.length > 0 ||
+                            (idx > 0 && msg.content && !streaming)) && (
                             <div className="flex flex-wrap gap-1.5">
                               {links.map((lnk) => (
                                 <Link
@@ -1125,11 +1560,14 @@ export function NeuraGenChatWidget() {
                                 {ttsSupported && (
                                   <button
                                     type="button"
-                                    onClick={() =>
-                                      thisMsgSpeaking
-                                        ? stopSpeaking()
-                                        : speakText(msg.content, msg.id)
-                                    }
+                                    onClick={() => {
+                                      unlockSpeechSynthesis();
+                                      if (thisMsgSpeaking) {
+                                        stopSpeaking();
+                                      } else {
+                                        speakFullMessage(msg.content, msg.id);
+                                      }
+                                    }}
                                     className="inline-flex items-center gap-1 transition hover:text-[var(--text-white)]"
                                   >
                                     {thisMsgSpeaking ? (
@@ -1226,7 +1664,9 @@ export function NeuraGenChatWidget() {
                     onChange={(e) => setInput(e.target.value)}
                     placeholder={
                       isListening
-                        ? "Listening — speak now..."
+                        ? isRecordingAudio
+                          ? "Recording voice — tap mic to send..."
+                          : "Listening — speak now..."
                         : mode === "scope"
                           ? "Describe your project for a custom blueprint..."
                           : "Ask or dictate to Our Gen AI..."
@@ -1237,8 +1677,8 @@ export function NeuraGenChatWidget() {
                   <button
                     type="button"
                     onClick={() => startVoiceInput(false)}
-                    aria-label={isListening ? "Stop voice dictation" : "Speak to input"}
-                    title={isListening ? "Stop dictation" : "Dictate by voice"}
+                    aria-label={isListening ? "Stop voice input" : "Speak to input"}
+                    title={isListening ? "Stop & send" : "Dictate by voice"}
                     className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition ${
                       isListening
                         ? "animate-pulse border-rose-400 bg-rose-500/20 text-rose-200"
@@ -1279,7 +1719,10 @@ export function NeuraGenChatWidget() {
       {/* Floating Launcher Pill */}
       <button
         type="button"
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={() => {
+          unlockSpeechSynthesis();
+          setOpen((prev) => !prev);
+        }}
         aria-label={open ? "Close Our Gen AI Chat" : "Open Our Gen AI Chat & Voice"}
         aria-expanded={open}
         className="group relative flex h-14 items-center gap-2.5 rounded-full border border-[var(--blue-primary)]/45 bg-[var(--surface-elevated)]/95 px-5 text-sm font-semibold text-[var(--text-white)] shadow-[0_12px_40px_-8px_rgba(0,0,0,0.85),0_0_28px_-6px_var(--blue-primary)] backdrop-blur-xl transition-all hover:scale-[1.03] hover:border-[var(--blue-light)]"

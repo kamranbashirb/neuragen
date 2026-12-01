@@ -6,6 +6,11 @@ interface ChatMessage {
   content: string;
 }
 
+interface AudioPayload {
+  data: string;
+  mimeType: string;
+}
+
 type AssistantMode = "chat" | "scope" | "voice";
 
 const STUDIO_SYSTEM_PROMPT = `You are the official AI Assistant for NEURAGEN ("${SITE_CONFIG.tagline}"), an independent multidisciplinary technology, AI, data, software engineering, business intelligence, and interactive sound studio founded by Kamran Bashir.
@@ -36,10 +41,21 @@ export async function POST(req: NextRequest) {
     const body = (await req.json()) as {
       messages?: ChatMessage[];
       mode?: AssistantMode;
+      audio?: AudioPayload;
     };
     const messages = Array.isArray(body.messages) ? body.messages : [];
     const mode: AssistantMode =
       body.mode === "voice" || body.mode === "scope" ? body.mode : "chat";
+    const audio =
+      body.audio &&
+      typeof body.audio.data === "string" &&
+      body.audio.data.length > 0 &&
+      body.audio.data.length <= 8_000_000
+        ? {
+            data: body.audio.data,
+            mimeType: (body.audio.mimeType || "audio/webm").split(";")[0].trim(),
+          }
+        : null;
     const lastUser = [...messages].reverse().find((m) => m.role === "user");
 
     const modeDirective =
@@ -49,9 +65,9 @@ export async function POST(req: NextRequest) {
           ? `\n\nActive Mode: INTERACTIVE SCOPE ARCHITECT\n- Turn the user's goal into a practical, non-fabricated project blueprint with 4 crisp sections:\n  1. **Recommended Architecture & Stack**\n  2. **Phase 1 — Calibration Pilot**\n  3. **Phase 2 — Core Build & QA**\n  4. **Recommended NeuraGen Path** (include exact matching routes like /services/... and /contact)\n- Never invent fake budgets or guaranteed pricing; invite them to send the scope via /contact for formal estimation.`
           : "";
 
-    if (!lastUser || !lastUser.content.trim()) {
+    if (!audio && (!lastUser || !lastUser.content.trim())) {
       return NextResponse.json(
-        { error: "Please enter a message." },
+        { error: "Please enter a message or record voice audio." },
         { status: 400 }
       );
     }
@@ -79,10 +95,33 @@ export async function POST(req: NextRequest) {
       ])
     );
 
-    const contents = messages.slice(-16).map((m) => ({
+    const contents: Array<{
+      role: string;
+      parts: Array<
+        | { text: string }
+        | { inlineData: { mimeType: string; data: string } }
+      >;
+    }> = messages.slice(-16).map((m) => ({
       role: m.role === "assistant" ? "model" : "user",
       parts: [{ text: m.content }],
     }));
+
+    if (audio) {
+      contents.push({
+        role: "user",
+        parts: [
+          {
+            text: "Listen to this voice message from the website visitor and answer them directly, naturally, and concisely in plain spoken sentences.",
+          },
+          {
+            inlineData: {
+              mimeType: audio.mimeType,
+              data: audio.data,
+            },
+          },
+        ],
+      });
+    }
 
     let upstreamRes: Response | null = null;
     let lastErrorText = "";
