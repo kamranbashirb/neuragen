@@ -54,6 +54,7 @@ const TIMELINE_OPTIONS = [
 export function ContactFormClient() {
   const searchParams = useSearchParams();
   const preselected = searchParams.get("service") ?? "";
+  const prefilledBrief = searchParams.get("brief") ?? "";
 
   const [formLoadedAt] = useState(() => Date.now());
   const [started, setStarted] = useState(false);
@@ -68,7 +69,7 @@ export function ContactFormClient() {
   );
   const [budget, setBudget] = useState(BUDGET_OPTIONS[2]);
   const [timeline, setTimeline] = useState(TIMELINE_OPTIONS[1]);
-  const [description, setDescription] = useState("");
+  const [description, setDescription] = useState(prefilledBrief);
   const [attachment, setAttachment] = useState<File | null>(null);
   const [honeypot, setHoneypot] = useState("");
 
@@ -76,11 +77,18 @@ export function ContactFormClient() {
   const [feedback, setFeedback] = useState("");
   const [inquiryId, setInquiryId] = useState("");
   const [syncedPreselect, setSyncedPreselect] = useState(preselected);
+  const [syncedBrief, setSyncedBrief] = useState(prefilledBrief);
 
   if (preselected !== syncedPreselect) {
     setSyncedPreselect(preselected);
     if (preselected && SERVICE_OPTIONS.includes(preselected)) {
       setServiceCategory(preselected);
+    }
+  }
+  if (prefilledBrief !== syncedBrief) {
+    setSyncedBrief(prefilledBrief);
+    if (prefilledBrief && !description) {
+      setDescription(prefilledBrief);
     }
   }
 
