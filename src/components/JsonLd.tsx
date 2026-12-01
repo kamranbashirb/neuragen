@@ -17,6 +17,11 @@ export function organizationSchema() {
     name: SITE_CONFIG.legalName,
     url: SITE_CONFIG.url,
     description: SITE_CONFIG.description,
+    address: {
+      "@type": "PostalAddress",
+      addressCountry: "IN",
+    },
+    areaServed: "Worldwide",
     founder: {
       "@type": "Person",
       name: SITE_CONFIG.founder.name,
@@ -27,6 +32,7 @@ export function organizationSchema() {
       "@type": "ContactPoint",
       contactType: "sales",
       email: SITE_CONFIG.email,
+      areaServed: "Worldwide",
       availableLanguage: ["English"],
     },
   };

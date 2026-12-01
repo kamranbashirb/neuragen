@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowUpRight, Mail } from "lucide-react";
+import { ArrowUpRight, Globe, Mail } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
 import { SERVICE_DIVISIONS, SITE_CONFIG, SOLUTION_NAV_ITEMS } from "@/data/site";
 
@@ -30,6 +30,10 @@ export function Footer() {
                 <Mail className="h-4 w-4 text-[#91AFFF]" />
                 {SITE_CONFIG.email}
               </a>
+              <div className="flex items-center gap-2 text-[13px] text-[#A0AAC1]">
+                <Globe className="h-3.5 w-3.5 text-[#91AFFF]" />
+                <span>{SITE_CONFIG.location}</span>
+              </div>
               <div className="flex flex-wrap items-center gap-4 pt-2">
                 {SITE_CONFIG.social.map((soc) => (
                   <a

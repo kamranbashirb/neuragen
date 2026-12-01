@@ -1,6 +1,6 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
-import { ArrowUpRight, Mail, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, Globe, Mail, ShieldCheck } from "lucide-react";
 import { ContactFormClient } from "@/components/ContactFormClient";
 import { EclipseBackdrop } from "@/components/EclipseBackdrop";
 import { JsonLd, breadcrumbSchema } from "@/components/JsonLd";
@@ -68,6 +68,10 @@ export default function ContactPage() {
                   <Mail className="h-4 w-4 text-[#91AFFF]" />
                   {SITE_CONFIG.email}
                 </a>
+                <div className="flex items-start gap-2.5 text-[#A0AAC1]">
+                  <Globe className="mt-0.5 h-4 w-4 shrink-0 text-[#91AFFF]" />
+                  <span>{SITE_CONFIG.operatingModel}</span>
+                </div>
                 <a
                   href={SITE_CONFIG.founder.linkedin}
                   target="_blank"

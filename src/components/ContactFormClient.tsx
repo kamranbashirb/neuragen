@@ -257,7 +257,7 @@ export function ContactFormClient() {
           <input
             id="country"
             type="text"
-            placeholder="United States, UK, UAE..."
+            placeholder="India, United States, UAE, Europe..."
             value={country}
             onChange={(e) => setCountry(e.target.value)}
             className={inputClass}

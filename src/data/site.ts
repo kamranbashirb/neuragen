@@ -4,7 +4,11 @@ export const SITE_CONFIG = {
   tagline: "Intelligence. Engineering. Creative Experiences.",
   altTagline: "Where Technology Meets Possibility.",
   description:
-    "NeuraGen is an independent multidisciplinary technology, AI, data, software engineering, business intelligence, and creative sound studio helping businesses build digital products and experiences.",
+    "NeuraGen is an independent, remotely operated technology, AI, data, software engineering, business intelligence, and creative sound studio based in India, helping businesses worldwide build digital products and experiences.",
+  location: "India (Remotely Operated Worldwide)",
+  country: "India",
+  operatingModel:
+    "100% remotely operated digital studio based in India, collaborating with global teams across time zones.",
   url: process.env.NEXT_PUBLIC_SITE_URL || "https://neuragen.studio",
   email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@neuragen.studio",
   founder: {
