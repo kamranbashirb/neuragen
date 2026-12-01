@@ -172,19 +172,16 @@ function playVoiceCue(kind: "start" | "stop" | "done") {
   }
 }
 
-/** Synchronously unlocks browser Web Speech TTS inside a user gesture handler. */
+/** Synchronously wakes browser Web Speech TTS inside a user gesture handler. */
 function unlockSpeechSynthesis() {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   try {
-    window.speechSynthesis.resume();
-    if (!window.speechSynthesis.speaking) {
-      const primer = new SpeechSynthesisUtterance(" ");
-      primer.volume = 0;
-      primer.rate = 10;
-      window.speechSynthesis.speak(primer);
+    if (window.speechSynthesis.paused) {
+      window.speechSynthesis.resume();
     }
+    window.speechSynthesis.getVoices();
   } catch {
-    // Ignore unlock failure
+    // Ignore wake failure
   }
 }
 
@@ -312,8 +309,9 @@ export function NeuraGenChatWidget() {
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [mode, setMode] = useState<WidgetMode>("chat");
-  const [voiceEngine, setVoiceEngine] = useState<VoiceEngine>("auto");
+  const [voiceEngine, setVoiceEngine] = useState<VoiceEngine>("direct");
   const [liveLoop, setLiveLoop] = useState(true);
+  const [transcribing, setTranscribing] = useState(false);
   const [messages, setMessages] = useState<ChatEntry[]>([WELCOME_MSG]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
@@ -348,6 +346,8 @@ export function NeuraGenChatWidget() {
   const transcriptRef = useRef("");
   const ttsQueueRef = useRef<string[]>([]);
   const ttsBusyRef = useRef(false);
+  const activeUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const utterGuardTimerRef = useRef<number | null>(null);
   const onQueueEmptyCallbackRef = useRef<(() => void) | null>(null);
   const chromeKeepAliveRef = useRef<number | null>(null);
   const modeRef = useRef<WidgetMode>("chat");
@@ -390,12 +390,21 @@ export function NeuraGenChatWidget() {
   const stopSpeaking = useCallback(() => {
     ttsQueueRef.current = [];
     ttsBusyRef.current = false;
+    activeUtteranceRef.current = null;
     onQueueEmptyCallbackRef.current = null;
+    if (utterGuardTimerRef.current !== null) {
+      window.clearTimeout(utterGuardTimerRef.current);
+      utterGuardTimerRef.current = null;
+    }
     if (chromeKeepAliveRef.current !== null) {
       window.clearInterval(chromeKeepAliveRef.current);
       chromeKeepAliveRef.current = null;
     }
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    if (
+      typeof window !== "undefined" &&
+      "speechSynthesis" in window &&
+      (window.speechSynthesis.speaking || window.speechSynthesis.pending)
+    ) {
       window.speechSynthesis.cancel();
     }
     setIsSpeaking(false);
@@ -407,8 +416,14 @@ export function NeuraGenChatWidget() {
       if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
       if (ttsBusyRef.current) return;
 
+      if (utterGuardTimerRef.current !== null) {
+        window.clearTimeout(utterGuardTimerRef.current);
+        utterGuardTimerRef.current = null;
+      }
+
       const nextSentence = ttsQueueRef.current.shift();
       if (!nextSentence) {
+        activeUtteranceRef.current = null;
         setIsSpeaking(false);
         setSpeakingMsgId(null);
         if (chromeKeepAliveRef.current !== null) {
@@ -426,6 +441,7 @@ export function NeuraGenChatWidget() {
       if (msgId) setSpeakingMsgId(msgId);
 
       const utter = new SpeechSynthesisUtterance(nextSentence);
+      activeUtteranceRef.current = utter;
       const voices = window.speechSynthesis.getVoices();
       const preferred =
         voices.find(
@@ -434,7 +450,8 @@ export function NeuraGenChatWidget() {
             (v.name.includes("Natural") || v.name.includes("Google"))
         ) ?? voices.find((v) => v.lang.startsWith("en"));
       if (preferred) utter.voice = preferred;
-      utter.rate = 1.03;
+      utter.lang = preferred?.lang || "en-US";
+      utter.rate = 1.02;
       utter.pitch = 1.0;
 
       if (chromeKeepAliveRef.current === null) {
@@ -446,15 +463,26 @@ export function NeuraGenChatWidget() {
         }, 9000);
       }
 
-      utter.onend = () => {
-        ttsBusyRef.current = false;
-        runNext(msgId);
-      };
-      utter.onerror = () => {
+      const advance = () => {
+        if (activeUtteranceRef.current !== utter) return;
+        if (utterGuardTimerRef.current !== null) {
+          window.clearTimeout(utterGuardTimerRef.current);
+          utterGuardTimerRef.current = null;
+        }
         ttsBusyRef.current = false;
         runNext(msgId);
       };
 
+      utter.onend = advance;
+      utter.onerror = advance;
+      utterGuardTimerRef.current = window.setTimeout(
+        advance,
+        Math.max(4500, nextSentence.length * 105)
+      );
+
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
       window.speechSynthesis.speak(utter);
     },
     []
@@ -765,21 +793,93 @@ export function NeuraGenChatWidget() {
     ]
   );
 
+  const transcribeAudioForDictation = useCallback(
+    async (base64: string, mimeType: string) => {
+      setTranscribing(true);
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: "transcribe",
+            audio: { data: base64, mimeType },
+            messages: [],
+          }),
+        });
+        const contentType = res.headers.get("content-type") || "";
+        if (!res.ok || !contentType.includes("text/event-stream") || !res.body) {
+          setVoiceError("Could not transcribe speech right now. Try typing or switching mode.");
+          return;
+        }
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let sseBuf = "";
+        let transcript = "";
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          sseBuf += decoder.decode(value, { stream: true });
+          const parts = sseBuf.split("\n\n");
+          sseBuf = parts.pop() ?? "";
+          for (const chunk of parts) {
+            const line = chunk.trim();
+            if (!line.startsWith("data:")) continue;
+            const payload = line.slice(5).trim();
+            if (!payload || payload === "[DONE]") continue;
+            try {
+              const parsed = JSON.parse(payload);
+              if (parsed?.text) transcript += parsed.text;
+            } catch {
+              // Skip malformed SSE frame
+            }
+          }
+        }
+        const cleanTranscript = transcript.trim();
+        if (cleanTranscript) {
+          if (modeRef.current === "scope") {
+            setScopeGoal((prev) =>
+              prev.trim() ? `${prev.trim()} ${cleanTranscript}` : cleanTranscript
+            );
+          } else {
+            setInput((prev) =>
+              prev.trim() ? `${prev.trim()} ${cleanTranscript}` : cleanTranscript
+            );
+            inputRef.current?.focus();
+          }
+          playVoiceCue("done");
+        } else {
+          setVoiceError("No speech detected in mic clip. Try speaking closer to the microphone.");
+        }
+      } catch {
+        setVoiceError("Audio transcription interrupted.");
+      } finally {
+        setTranscribing(false);
+      }
+    },
+    []
+  );
+
   const startDirectAudioCapture = useCallback(
-    async (autoSendMode: WidgetMode) => {
+    async (dictateOnly: boolean) => {
       if (
         typeof navigator === "undefined" ||
         !navigator.mediaDevices?.getUserMedia ||
         typeof MediaRecorder === "undefined"
       ) {
         setVoiceError(
-          "Microphone capture is blocked or unavailable on this browser. Please check HTTPS/mic permissions."
+          "Microphone capture is blocked or unavailable in this browser view. Open in Chrome/Edge over HTTPS or localhost."
         );
         return;
       }
 
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        });
         mediaStreamRef.current = stream;
 
         const mimeCandidate = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
@@ -803,52 +903,66 @@ export function NeuraGenChatWidget() {
         let lastLoudTs = Date.now();
         const startTs = Date.now();
 
-        // Live Web Audio amplitude analyzer & automatic end-of-speech detector
+        // Time-domain RMS speech detector + 5-band live equalizer bars
         const AudioCtx =
           window.AudioContext ||
           (window as unknown as { webkitAudioContext?: typeof AudioContext })
             .webkitAudioContext;
         if (AudioCtx) {
           const actx = new AudioCtx();
+          if (actx.state === "suspended") {
+            void actx.resume().catch(() => undefined);
+          }
           meterCtxRef.current = actx;
           const src = actx.createMediaStreamSource(stream);
           const analyser = actx.createAnalyser();
           analyser.fftSize = 256;
           src.connect(analyser);
-          const dataArray = new Uint8Array(analyser.frequencyBinCount);
+          const freqData = new Uint8Array(analyser.frequencyBinCount);
+          const timeData = new Uint8Array(analyser.fftSize);
 
           const sampleMeter = () => {
-            if (!mediaRecorderRef.current || mediaRecorderRef.current.state !== "recording") {
+            if (
+              !mediaRecorderRef.current ||
+              mediaRecorderRef.current.state !== "recording"
+            ) {
               return;
             }
-            analyser.getByteFrequencyData(dataArray);
-            const sliceSize = Math.floor(dataArray.length / 5);
+            analyser.getByteTimeDomainData(timeData);
+            let sq = 0;
+            for (let i = 0; i < timeData.length; i++) {
+              const centered = (timeData[i] - 128) / 128;
+              sq += centered * centered;
+            }
+            const rms = Math.sqrt(sq / timeData.length);
+
+            analyser.getByteFrequencyData(freqData);
+            // Focus on first 30 voice-range FFT bins (~0-5kHz) for vibrant visual bars
+            const speechBins = Math.min(30, freqData.length);
+            const sliceSize = Math.max(1, Math.floor(speechBins / 5));
             const bars: number[] = [];
-            let avg = 0;
             for (let b = 0; b < 5; b++) {
               let sum = 0;
               for (let k = 0; k < sliceSize; k++) {
-                sum += dataArray[b * sliceSize + k];
+                sum += freqData[b * sliceSize + k];
               }
-              const norm = Math.min(1, sum / (sliceSize * 165));
+              const norm = Math.min(1, sum / (sliceSize * 135));
               bars.push(Math.max(0.16, norm));
-              avg += norm;
             }
-            avg /= 5;
             setAudioLevels(bars);
 
             const nowTs = Date.now();
-            if (avg > 0.14) {
+            if (rms > 0.022) {
               heardVoice = true;
               lastLoudTs = nowTs;
             } else if (
               heardVoice &&
-              nowTs - startTs > 900 &&
-              nowTs - lastLoudTs > 1550
+              nowTs - startTs > 850 &&
+              nowTs - lastLoudTs > 1350
             ) {
               recorder.stop();
               return;
-            } else if (nowTs - startTs > 15000) {
+            } else if (nowTs - startTs > 14000) {
               recorder.stop();
               return;
             }
@@ -870,28 +984,30 @@ export function NeuraGenChatWidget() {
           const blob = new Blob(chunks, {
             type: recorder.mimeType || "audio/webm",
           });
-          if (blob.size < 800) return;
+          if (blob.size < 600) return;
 
           try {
             const base64 = await blobToBase64(blob);
-            void sendMessage(
-              undefined,
-              undefined,
-              autoSendMode,
-              undefined,
-              {
-                data: base64,
-                mimeType: recorder.mimeType || "audio/webm",
-              },
-              true
-            );
+            const cleanMime = (recorder.mimeType || "audio/webm").split(";")[0];
+            if (dictateOnly) {
+              await transcribeAudioForDictation(base64, cleanMime);
+            } else {
+              void sendMessage(
+                undefined,
+                undefined,
+                "voice",
+                undefined,
+                { data: base64, mimeType: cleanMime },
+                true
+              );
+            }
           } catch {
             setVoiceError("Could not process recorded voice clip.");
           }
         };
 
         mediaRecorderRef.current = recorder;
-        recorder.start(200);
+        recorder.start(180);
         setIsRecordingAudio(true);
         setIsListening(true);
         setVoiceError("");
@@ -900,10 +1016,12 @@ export function NeuraGenChatWidget() {
         stopMeter();
         setIsRecordingAudio(false);
         setIsListening(false);
-        setVoiceError("Microphone access denied. Enable mic permissions to talk.");
+        setVoiceError(
+          "Microphone access denied or blocked. Click the lock/mic icon in your browser address bar to allow Microphone."
+        );
       }
     },
-    [sendMessage, stopMeter]
+    [sendMessage, stopMeter, transcribeAudioForDictation]
   );
 
   const startVoiceInput = useCallback(
@@ -918,28 +1036,44 @@ export function NeuraGenChatWidget() {
         return;
       }
 
-      const targetMode: WidgetMode = autoSendOnEnd ? "voice" : modeRef.current;
+      const dictateOnly = !autoSendOnEnd;
 
-      // Use universal MediaRecorder -> Gen AI Native Audio when chosen OR browser SpeechRecognition is missing
+      // Default to Direct Audio (works across Chrome, Edge, Brave, Firefox, Safari)
       if (voiceEngine === "direct" || !speechRecSupported) {
-        void startDirectAudioCapture(targetMode);
+        void startDirectAudioCapture(dictateOnly);
         return;
       }
 
       const Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!Ctor) {
-        void startDirectAudioCapture(targetMode);
+        void startDirectAudioCapture(dictateOnly);
         return;
       }
 
       const recognition = new Ctor();
       recognition.continuous = false;
       recognition.interimResults = true;
-      recognition.lang = "en-IN";
+      recognition.lang =
+        (typeof navigator !== "undefined" && navigator.language) || "en-US";
 
       autoSendVoiceRef.current = autoSendOnEnd;
       transcriptRef.current = "";
       setLiveTranscript("");
+      let settledWithText = false;
+
+      const watchdog = window.setTimeout(() => {
+        if (!settledWithText && recognitionRef.current === recognition) {
+          try {
+            recognition.abort();
+          } catch {
+            // Ignore abort failure
+          }
+          recognitionRef.current = null;
+          setIsListening(false);
+          setVoiceEngine("direct");
+          void startDirectAudioCapture(dictateOnly);
+        }
+      }, 4200);
 
       recognition.onresult = (event) => {
         let combined = "";
@@ -947,6 +1081,7 @@ export function NeuraGenChatWidget() {
           combined += event.results[i][0].transcript;
         }
         transcriptRef.current = combined.trim();
+        if (transcriptRef.current) settledWithText = true;
         setLiveTranscript(transcriptRef.current);
         if (!autoSendOnEnd) {
           setInput(transcriptRef.current);
@@ -954,20 +1089,20 @@ export function NeuraGenChatWidget() {
       };
 
       recognition.onerror = (event) => {
+        window.clearTimeout(watchdog);
         setIsListening(false);
         recognitionRef.current = null;
-        if (event.error === "network" || event.error === "service-not-allowed") {
-          // Automatically fall back to Direct Audio -> Gen AI (works in Brave, Edge, Firefox, restricted nets)
-          setVoiceEngine("direct");
-          void startDirectAudioCapture(targetMode);
-        } else if (event.error === "not-allowed") {
+        if (event.error === "not-allowed") {
           setVoiceError("Microphone permission was blocked in browser settings.");
-        } else if (event.error === "no-speech" && autoSendOnEnd && liveLoopRef.current) {
-          // Wait for manual tap if room is completely silent
+        } else {
+          // Automatically switch any Browser STT glitch ("network", "language-not-supported", etc.) to Direct Audio
+          setVoiceEngine("direct");
+          void startDirectAudioCapture(dictateOnly);
         }
       };
 
       recognition.onend = () => {
+        window.clearTimeout(watchdog);
         setIsListening(false);
         recognitionRef.current = null;
         const spoken = transcriptRef.current.trim();
@@ -976,6 +1111,9 @@ export function NeuraGenChatWidget() {
           void sendMessage(spoken, undefined, "voice", undefined, undefined, true);
         } else if (!autoSendVoiceRef.current && spoken) {
           setLiveTranscript("");
+        } else if (!spoken) {
+          setVoiceEngine("direct");
+          void startDirectAudioCapture(dictateOnly);
         }
       };
 
@@ -985,9 +1123,10 @@ export function NeuraGenChatWidget() {
         setIsListening(true);
         playVoiceCue("start");
       } catch {
+        window.clearTimeout(watchdog);
         recognitionRef.current = null;
         setVoiceEngine("direct");
-        void startDirectAudioCapture(targetMode);
+        void startDirectAudioCapture(dictateOnly);
       }
     },
     [
@@ -1450,13 +1589,13 @@ export function NeuraGenChatWidget() {
                           prev === "auto" ? "direct" : "auto"
                         );
                       }}
-                      title="Switch between browser live STT and Direct Gemini Audio capture"
+                      title="Direct Audio works in all browsers using your microphone directly; Browser STT streams text locally if supported"
                       className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-1 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-white)]"
                     >
                       Mic Engine:{" "}
                       {voiceEngine === "direct" || !speechRecSupported
-                        ? "Direct Audio"
-                        : "Live Speech"}
+                        ? "Direct Audio (Gen AI)"
+                        : "Browser STT"}
                     </button>
                   </div>
                 </div>
@@ -1657,19 +1796,21 @@ export function NeuraGenChatWidget() {
                   </div>
                 )}
                 <div className="flex items-center gap-2">
-                  <input
+                    <input
                     ref={inputRef}
                     type="text"
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     placeholder={
-                      isListening
-                        ? isRecordingAudio
-                          ? "Recording voice — tap mic to send..."
-                          : "Listening — speak now..."
-                        : mode === "scope"
-                          ? "Describe your project for a custom blueprint..."
-                          : "Ask or dictate to Our Gen AI..."
+                      transcribing
+                        ? "Transcribing your voice..."
+                        : isListening
+                          ? isRecordingAudio
+                            ? "Recording — pause or tap mic to finish..."
+                            : "Listening — speak now..."
+                          : mode === "scope"
+                            ? "Describe your project for a custom blueprint..."
+                            : "Ask or dictate to Our Gen AI..."
                     }
                     aria-label="Ask Our Gen AI Assistant"
                     className="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)]/75 px-3.5 py-2.5 text-[13.5px] text-[var(--text-white)] placeholder:text-[var(--text-muted)] focus:border-[var(--blue-primary)] focus:outline-none"

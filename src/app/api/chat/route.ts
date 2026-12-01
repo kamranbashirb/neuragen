@@ -11,7 +11,7 @@ interface AudioPayload {
   mimeType: string;
 }
 
-type AssistantMode = "chat" | "scope" | "voice";
+type AssistantMode = "chat" | "scope" | "voice" | "transcribe";
 
 const STUDIO_SYSTEM_PROMPT = `You are the official AI Assistant for NEURAGEN ("${SITE_CONFIG.tagline}"), an independent multidisciplinary technology, AI, data, software engineering, business intelligence, and interactive sound studio founded by Kamran Bashir.
 
@@ -45,7 +45,11 @@ export async function POST(req: NextRequest) {
     };
     const messages = Array.isArray(body.messages) ? body.messages : [];
     const mode: AssistantMode =
-      body.mode === "voice" || body.mode === "scope" ? body.mode : "chat";
+      body.mode === "voice" ||
+      body.mode === "scope" ||
+      body.mode === "transcribe"
+        ? body.mode
+        : "chat";
     const audio =
       body.audio &&
       typeof body.audio.data === "string" &&
@@ -59,11 +63,13 @@ export async function POST(req: NextRequest) {
     const lastUser = [...messages].reverse().find((m) => m.role === "user");
 
     const modeDirective =
-      mode === "voice"
-        ? `\n\nActive Mode: VOICE CONVERSATION\n- Reply cleanly in 2 to 4 concise, natural spoken sentences (no heavy markdown tables, raw hashes, or code fences) so your reply sounds crisp when read aloud.\n- At the end, if helpful, naturally mention at most one relevant route path such as /services/ai-development or /contact.`
-        : mode === "scope"
-          ? `\n\nActive Mode: INTERACTIVE SCOPE ARCHITECT\n- Turn the user's goal into a practical, non-fabricated project blueprint with 4 crisp sections:\n  1. **Recommended Architecture & Stack**\n  2. **Phase 1 — Calibration Pilot**\n  3. **Phase 2 — Core Build & QA**\n  4. **Recommended NeuraGen Path** (include exact matching routes like /services/... and /contact)\n- Never invent fake budgets or guaranteed pricing; invite them to send the scope via /contact for formal estimation.`
-          : "";
+      mode === "transcribe"
+        ? `\n\nActive Mode: EXACT SPEECH TRANSCRIPTION\n- Transcribe ONLY the exact words spoken in the attached audio clip. Output plain text only—no quotes, no timestamps, no commentary, and no extra explanation.`
+        : mode === "voice"
+          ? `\n\nActive Mode: VOICE CONVERSATION\n- Reply cleanly in 2 to 4 concise, natural spoken sentences (no heavy markdown tables, raw hashes, or code fences) so your reply sounds crisp when read aloud.\n- At the end, if helpful, naturally mention at most one relevant route path such as /services/ai-development or /contact.`
+          : mode === "scope"
+            ? `\n\nActive Mode: INTERACTIVE SCOPE ARCHITECT\n- Turn the user's goal into a practical, non-fabricated project blueprint with 4 crisp sections:\n  1. **Recommended Architecture & Stack**\n  2. **Phase 1 — Calibration Pilot**\n  3. **Phase 2 — Core Build & QA**\n  4. **Recommended NeuraGen Path** (include exact matching routes like /services/... and /contact)\n- Never invent fake budgets or guaranteed pricing; invite them to send the scope via /contact for formal estimation.`
+            : "";
 
     if (!audio && (!lastUser || !lastUser.content.trim())) {
       return NextResponse.json(
@@ -111,7 +117,10 @@ export async function POST(req: NextRequest) {
         role: "user",
         parts: [
           {
-            text: "Listen to this voice message from the website visitor and answer them directly, naturally, and concisely in plain spoken sentences.",
+            text:
+              mode === "transcribe"
+                ? "Transcribe verbatim what the speaker says in this audio recording. Return only the spoken words."
+                : "Listen to this voice message from the website visitor and answer them directly, naturally, and concisely in plain spoken sentences.",
           },
           {
             inlineData: {
