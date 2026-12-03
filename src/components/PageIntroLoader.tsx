@@ -37,7 +37,7 @@ export function PageIntroLoader() {
           initial={{ opacity: 1 }}
           exit={{ opacity: 0, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] } }}
           aria-hidden="true"
-          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#05091C]"
+          className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#030108]"
         >
           <motion.div
             initial={{ scale: 0.88, opacity: 0 }}
@@ -45,9 +45,9 @@ export function PageIntroLoader() {
             transition={{ duration: 0.35, ease: "easeOut" }}
             className="relative flex flex-col items-center gap-4"
           >
-            <div className="absolute -inset-10 rounded-full bg-[#7196FF]/20 blur-2xl" />
+            <div className="absolute -inset-10 rounded-full bg-[#8B5CF6]/20 blur-2xl" />
             <BrandSymbol size={48} />
-            <span className="font-mono-tech text-[11px] text-[#A0AAC1]">
+            <span className="font-mono-tech text-[11px] text-[#A89DC2]">
               NEURAGEN
             </span>
           </motion.div>

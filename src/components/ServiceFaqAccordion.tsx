@@ -14,25 +14,25 @@ export function ServiceFaqAccordion({ faqs }: { faqs: ServiceFAQ[] }) {
         return (
           <div
             key={faq.question}
-            className="overflow-hidden rounded-2xl border border-[rgba(155,180,255,0.14)] bg-[#080E24]/85"
+            className="overflow-hidden rounded-2xl border border-[rgba(196,171,228,0.14)] bg-[#0B061B]/85"
           >
             <button
               type="button"
               aria-expanded={isOpen}
               onClick={() => setOpenIndex(isOpen ? null : idx)}
-              className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left transition hover:bg-[#0D1530]/60"
+              className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left transition hover:bg-[#120A27]/60"
             >
-              <span className="font-display text-[16px] font-medium text-[#F5F7FF]">
+              <span className="font-display text-[16px] font-medium text-[#FFFFFF]">
                 {faq.question}
               </span>
               <ChevronDown
-                className={`h-5 w-5 shrink-0 text-[#91AFFF] transition-transform duration-200 ${
+                className={`h-5 w-5 shrink-0 text-[#C4ABE4] transition-transform duration-200 ${
                   isOpen ? "rotate-180" : ""
                 }`}
               />
             </button>
             {isOpen && (
-              <div className="border-t border-[rgba(155,180,255,0.1)] px-6 py-4 text-[15px] leading-relaxed text-[#A0AAC1]">
+              <div className="border-t border-[rgba(196,171,228,0.1)] px-6 py-4 text-[15px] leading-relaxed text-[#A89DC2]">
                 {faq.answer}
               </div>
             )}

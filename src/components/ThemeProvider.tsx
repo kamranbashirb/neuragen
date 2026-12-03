@@ -55,12 +55,12 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
       type="button"
       onClick={toggleTheme}
       aria-label={`Switch color scheme (currently ${
-        isObsidian ? "Obsidian Iris" : "Eclipse Blue"
+        isObsidian ? "Midnight Blue" : "Obsidian Violet"
       })`}
       title={
         isObsidian
-          ? "Active: Obsidian Iris — Click for Eclipse Blue"
-          : "Active: Eclipse Blue — Click for Obsidian Iris"
+          ? "Active: Midnight Blue — Click for Obsidian Violet"
+          : "Active: Obsidian Violet — Click for Midnight Blue"
       }
       className="group inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--surface)]/80 px-3 py-1.5 text-[11.5px] font-medium text-[var(--blue-light)] transition-all hover:border-[var(--blue-primary)]/50 hover:text-[var(--text-white)]"
     >
@@ -68,19 +68,19 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
         className="flex h-4 w-4 items-center justify-center rounded-full transition-colors"
         style={{
           background: isObsidian
-            ? "linear-gradient(135deg, #A594FF, #38BDF8)"
-            : "linear-gradient(135deg, #91AFFF, #C9DBFF)",
+            ? "linear-gradient(135deg, #91AFFF, #C9DBFF)"
+            : "linear-gradient(135deg, #C4ABE4, #8B5CF6)",
         }}
       >
         {isObsidian ? (
-          <Sparkles className="h-2.5 w-2.5 text-[#03040A]" />
-        ) : (
           <MoonStar className="h-2.5 w-2.5 text-[#05091C]" />
+        ) : (
+          <Sparkles className="h-2.5 w-2.5 text-[#030108]" />
         )}
       </span>
       {!compact && (
-        <span className="font-mono-tech text-[10px]">
-          {isObsidian ? "OBSIDIAN IRIS" : "ECLIPSE BLUE"}
+        <span className="text-[11px] font-medium">
+          {isObsidian ? "Midnight Blue" : "Obsidian Violet"}
         </span>
       )}
     </button>

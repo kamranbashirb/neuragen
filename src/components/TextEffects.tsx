@@ -140,7 +140,7 @@ export function DecodeEyebrow({
   if (prefersReduced) {
     return (
       <span
-        className={`text-[12px] font-medium tracking-[0.12em] uppercase text-[var(--blue-primary)] ${className}`}
+        className={`text-[13px] font-medium tracking-[0.02em] text-[var(--blue-primary)] ${className}`}
       >
         {text}
       </span>
@@ -153,7 +153,7 @@ export function DecodeEyebrow({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.2 }}
       transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-      className={`inline-block text-[12px] font-medium tracking-[0.12em] uppercase text-[var(--blue-primary)] ${className}`}
+      className={`inline-block text-[13px] font-medium tracking-[0.02em] text-[var(--blue-primary)] ${className}`}
     >
       {text}
     </motion.span>

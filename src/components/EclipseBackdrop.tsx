@@ -1,64 +1,73 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-
-gsap.registerPlugin(ScrollTrigger);
+import {
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "framer-motion";
 
 interface EclipseBackdropProps {
   variant?: "hero" | "division" | "cta" | "compact";
   className?: string;
 }
 
-const PARTICLES = [
-  { id: 1, left: "14%", top: "24%", size: 2, delay: "0s", dur: "6s", opacity: 0.45 },
-  { id: 2, left: "26%", top: "16%", size: 1.5, delay: "1.2s", dur: "7.5s", opacity: 0.3 },
-  { id: 3, left: "38%", top: "30%", size: 2.5, delay: "0.7s", dur: "8s", opacity: 0.5 },
-  { id: 4, left: "51%", top: "14%", size: 2, delay: "2.1s", dur: "6.8s", opacity: 0.6 },
-  { id: 5, left: "63%", top: "22%", size: 1.5, delay: "1.8s", dur: "7.2s", opacity: 0.35 },
-  { id: 6, left: "77%", top: "18%", size: 2, delay: "0.5s", dur: "8.5s", opacity: 0.45 },
-  { id: 7, left: "84%", top: "34%", size: 2.5, delay: "2.5s", dur: "6.4s", opacity: 0.4 },
-  { id: 8, left: "21%", top: "48%", size: 1.5, delay: "1.1s", dur: "9s", opacity: 0.25 },
-  { id: 9, left: "44%", top: "68%", size: 2, delay: "0.9s", dur: "7.1s", opacity: 0.55 },
-  { id: 10, left: "56%", top: "73%", size: 1.8, delay: "1.9s", dur: "6.7s", opacity: 0.65 },
-  { id: 11, left: "49%", top: "78%", size: 2.2, delay: "0.3s", dur: "7.9s", opacity: 0.7 },
-  { id: 12, left: "68%", top: "58%", size: 1.5, delay: "2.8s", dur: "8.2s", opacity: 0.3 },
-];
-
 export function EclipseBackdrop({
   variant = "hero",
   className = "",
 }: EclipseBackdropProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const bgRef = useRef<HTMLDivElement>(null);
-  const particlesRef = useRef<HTMLDivElement>(null);
-  const raysRef = useRef<HTMLDivElement>(null);
-  const planetRef = useRef<HTMLDivElement>(null);
-  const glowRef = useRef<HTMLDivElement>(null);
-
   const isHero = variant === "hero";
   const isCta = variant === "cta";
-  const isCompact = variant === "compact";
+  const prefersReduced = useReducedMotion();
 
-  // High-DPI animated starfield + luminous cosmic motes for Hero
+  const containerRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  // Smooth spring-damped pointer parallax (desktop fine pointer)
+  const mouseX = useMotionValue(0);
+  const mouseY = useMotionValue(0);
+  const smoothX = useSpring(mouseX, { stiffness: 70, damping: 22 });
+  const smoothY = useSpring(mouseY, { stiffness: 70, damping: 22 });
+
+  const sphereX = useTransform(smoothX, [-1, 1], [-18, 18]);
+  const sphereY = useTransform(smoothY, [-1, 1], [-10, 10]);
+  const raysX = useTransform(smoothX, [-1, 1], [14, -14]);
+
+  const { scrollYProgress } = useScroll();
+  const heroScrollY = useTransform(scrollYProgress, [0, 0.35], [0, 90]);
+  const heroScrollScale = useTransform(scrollYProgress, [0, 0.35], [1, 1.07]);
+
+  useEffect(() => {
+    if (!isHero || prefersReduced) return;
+    const isFine = window.matchMedia("(pointer: fine)").matches;
+    if (!isFine) return;
+
+    const onMove = (e: MouseEvent) => {
+      mouseX.set((e.clientX / window.innerWidth - 0.5) * 2);
+      mouseY.set((e.clientY / window.innerHeight - 0.5) * 2);
+    };
+    window.addEventListener("mousemove", onMove, { passive: true });
+    return () => window.removeEventListener("mousemove", onMove);
+  }, [isHero, mouseX, mouseY, prefersReduced]);
+
+  // Living interactive starfield & dust motes canvas for Hero
   useEffect(() => {
     if (!isHero) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
-
-    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const ctx2d = canvas.getContext("2d");
-    if (!ctx2d) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
 
     let width = 0;
     let height = 0;
     let dpr = 1;
-    let rafId = 0;
-    const mouse = { x: -9999, y: -9999 };
+    let raf = 0;
+    const pointer = { x: -9999, y: -9999 };
 
-    interface StarMote {
+    interface Mote {
       x: number;
       y: number;
       vx: number;
@@ -66,22 +75,22 @@ export function EclipseBackdrop({
       r: number;
       phase: number;
       speed: number;
-      baseAlpha: number;
+      alpha: number;
     }
 
-    let motes: StarMote[] = [];
+    let motes: Mote[] = [];
 
-    const initMotes = () => {
-      const count = width < 768 ? 42 : 88;
+    const seed = () => {
+      const count = width < 640 ? 34 : 74;
       motes = Array.from({ length: count }, (_, i) => ({
-        x: ((i * 197.3) % 1) * width,
-        y: ((i * 431.7) % 1) * height,
-        vx: (((i % 5) - 2) * 0.045),
-        vy: -(0.08 + (i % 7) * 0.03),
-        r: 0.7 + (i % 4) * 0.45,
-        phase: i * 0.65,
-        speed: 0.015 + (i % 5) * 0.006,
-        baseAlpha: 0.18 + (i % 6) * 0.09,
+        x: ((i * 193.7) % 1) * width,
+        y: ((i * 317.3) % 1) * (height * 0.72),
+        vx: ((i % 5) - 2) * 0.05,
+        vy: -(0.06 + (i % 6) * 0.025),
+        r: 0.75 + (i % 4) * 0.4,
+        phase: i * 0.7,
+        speed: 0.016 + (i % 5) * 0.005,
+        alpha: 0.2 + (i % 5) * 0.1,
       }));
     };
 
@@ -92,130 +101,62 @@ export function EclipseBackdrop({
       height = rect.height || window.innerHeight;
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
-      ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (motes.length === 0) initMotes();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (motes.length === 0) seed();
     };
 
     resize();
     window.addEventListener("resize", resize);
 
-    const onPointerMove = (e: MouseEvent) => {
+    const onPointer = (e: MouseEvent) => {
       const rect = canvas.getBoundingClientRect();
-      mouse.x = e.clientX - rect.left;
-      mouse.y = e.clientY - rect.top;
+      pointer.x = e.clientX - rect.left;
+      pointer.y = e.clientY - rect.top;
     };
-    window.addEventListener("mousemove", onPointerMove, { passive: true });
+    window.addEventListener("mousemove", onPointer, { passive: true });
 
-    const renderFrame = () => {
-      ctx2d.clearRect(0, 0, width, height);
-      const isObsidian =
+    const tick = () => {
+      ctx.clearRect(0, 0, width, height);
+      const isMidnight =
         document.documentElement.getAttribute("data-theme") === "obsidian";
-      const rgb = isObsidian ? "186, 178, 255" : "201, 219, 255";
+      const rgb = isMidnight ? "186, 210, 255" : "212, 194, 244";
 
       for (const m of motes) {
         if (!prefersReduced) {
           m.x += m.vx;
           m.y += m.vy;
           m.phase += m.speed;
-
-          if (m.y < -10) m.y = height + 10;
-          if (m.x < -10) m.x = width + 10;
-          if (m.x > width + 10) m.x = -10;
+          if (m.y < -8) m.y = height * 0.72;
+          if (m.x < -8) m.x = width + 8;
+          if (m.x > width + 8) m.x = -8;
         }
 
-        const dx = m.x - mouse.x;
-        const dy = m.y - mouse.y;
-        const dist = Math.hypot(dx, dy);
-        const proximityBoost = dist < 160 ? (1 - dist / 160) * 0.48 : 0;
-
-        const alpha = Math.min(
+        const dist = Math.hypot(m.x - pointer.x, m.y - pointer.y);
+        const boost = dist < 170 ? (1 - dist / 170) * 0.52 : 0;
+        const a = Math.min(
           0.95,
-          m.baseAlpha + Math.sin(m.phase) * 0.14 + proximityBoost
+          m.alpha + Math.sin(m.phase) * 0.14 + boost
         );
 
-        ctx2d.beginPath();
-        ctx2d.arc(m.x, m.y, m.r + proximityBoost * 1.1, 0, Math.PI * 2);
-        ctx2d.fillStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
-        ctx2d.fill();
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r + boost * 1.15, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${rgb}, ${a.toFixed(3)})`;
+        ctx.fill();
       }
 
       if (!prefersReduced) {
-        rafId = requestAnimationFrame(renderFrame);
+        raf = requestAnimationFrame(tick);
       }
     };
 
-    renderFrame();
+    tick();
 
     return () => {
-      cancelAnimationFrame(rafId);
+      cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
-      window.removeEventListener("mousemove", onPointerMove);
+      window.removeEventListener("mousemove", onPointer);
     };
-  }, [isHero]);
-
-  // GSAP Scroll & Cursor Parallax
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-
-    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const isDesktop = window.matchMedia("(min-width: 1024px)").matches;
-    if (prefersReduced || !isDesktop) return;
-
-    const ctx = gsap.context(() => {
-      const scrollConfig = (speed: number, extra: Record<string, unknown> = {}) => ({
-        y: () => speed * 340,
-        ease: "none",
-        ...extra,
-        scrollTrigger: {
-          trigger: el,
-          start: "top bottom",
-          end: "bottom top",
-          scrub: true,
-        },
-      });
-
-      if (bgRef.current) gsap.to(bgRef.current, scrollConfig(0.06));
-      if (particlesRef.current) gsap.to(particlesRef.current, scrollConfig(0.14));
-      if (raysRef.current) gsap.to(raysRef.current, scrollConfig(0.18));
-      if (glowRef.current) gsap.to(glowRef.current, scrollConfig(0.22, { scale: 1.08 }));
-      if (planetRef.current) gsap.to(planetRef.current, scrollConfig(0.34));
-    }, containerRef);
-
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!planetRef.current || !glowRef.current || !particlesRef.current) return;
-      const nx = (e.clientX / window.innerWidth - 0.5) * 2;
-      const ny = (e.clientY / window.innerHeight - 0.5) * 2;
-
-      gsap.to(planetRef.current, {
-        x: nx * 18,
-        y: ny * 12,
-        duration: 1.4,
-        ease: "power2.out",
-        overwrite: "auto",
-      });
-      gsap.to(glowRef.current, {
-        x: nx * 26,
-        y: ny * 16,
-        duration: 1.6,
-        ease: "power2.out",
-        overwrite: "auto",
-      });
-      gsap.to(particlesRef.current, {
-        x: -nx * 14,
-        y: -ny * 10,
-        duration: 1.8,
-        ease: "power2.out",
-        overwrite: "auto",
-      });
-    };
-
-    window.addEventListener("mousemove", handleMouseMove, { passive: true });
-    return () => {
-      window.removeEventListener("mousemove", handleMouseMove);
-      ctx.revert();
-    };
-  }, []);
+  }, [isHero, prefersReduced]);
 
   return (
     <div
@@ -223,185 +164,157 @@ export function EclipseBackdrop({
       aria-hidden="true"
       className={`pointer-events-none absolute inset-0 overflow-hidden select-none ${className}`}
     >
-      {/* Layer 1: Deep navy / obsidian + radial gradient */}
+      {/* Base obsidian radial atmosphere */}
       <div
-        ref={bgRef}
         className="absolute inset-0"
         style={{
-          background: isCta
-            ? "radial-gradient(ellipse 75% 65% at 50% 60%, var(--eclipse-bg-radial) 0%, var(--bg-secondary) 55%, var(--bg-primary) 100%)"
-            : "radial-gradient(ellipse 85% 65% at 50% 18%, var(--eclipse-bg-radial) 0%, var(--bg-secondary) 55%, var(--bg-primary) 100%)",
+          background: isHero
+            ? "radial-gradient(ellipse 85% 60% at 50% 24%, var(--eclipse-bg-radial) 0%, var(--bg-secondary) 48%, var(--bg-primary) 85%)"
+            : isCta
+              ? "radial-gradient(ellipse 80% 70% at 50% 65%, var(--eclipse-bg-radial) 0%, var(--bg-primary) 78%)"
+              : "radial-gradient(ellipse 75% 60% at 50% 20%, var(--eclipse-bg-radial) 0%, var(--bg-primary) 78%)",
         }}
       />
 
-      {/* Blended horizon reference image on hero */}
+      {/* Interactive animated volumetric rays (Hero) */}
       {isHero && (
-        <div
-          className="absolute inset-0 bg-cover bg-top opacity-25 mix-blend-screen"
-          style={{
-            backgroundImage: "url('/images/eclipse-horizon.jpg')",
-            maskImage:
-              "radial-gradient(ellipse 85% 75% at 50% 35%, rgba(0,0,0,0.9) 25%, transparent 82%)",
-            WebkitMaskImage:
-              "radial-gradient(ellipse 85% 75% at 50% 35%, rgba(0,0,0,0.9) 25%, transparent 82%)",
-          }}
-        />
+        <motion.div
+          style={prefersReduced ? undefined : { x: raysX }}
+          className="absolute inset-0"
+        >
+          <div
+            className="animate-rays-a absolute -left-24 -top-24 h-[540px] w-[540px] rotate-[28deg] opacity-45 blur-2xl"
+            style={{
+              background:
+                "linear-gradient(180deg, rgba(196,171,228,0.24) 0%, rgba(139,92,246,0.09) 55%, transparent 100%)",
+            }}
+          />
+          <div
+            className="animate-rays-b absolute -right-20 -top-28 h-[540px] w-[480px] -rotate-[26deg] opacity-40 blur-2xl"
+            style={{
+              background:
+                "linear-gradient(180deg, rgba(196,171,228,0.22) 0%, rgba(139,92,246,0.08) 55%, transparent 100%)",
+            }}
+          />
+        </motion.div>
       )}
 
-      {/* Layer 2: Live animated high-DPI starfield & luminous cosmic dust */}
+      {/* Living Starfield Canvas (Hero) */}
       {isHero && (
-        <canvas
-          ref={canvasRef}
-          className="absolute inset-0 h-full w-full"
-        />
+        <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
       )}
 
-      {/* Layer 3: Dual Shimmering Vertical Light Rays */}
-      <div ref={raysRef} className="absolute inset-x-0 top-0 h-[76%]">
+      {/* Vertical fluted shimmer for non-hero sections */}
+      {!isHero && (
         <div
-          className="animate-rays-a absolute inset-0"
+          className="absolute inset-0 opacity-45"
           style={{
             backgroundImage:
-              "linear-gradient(90deg, transparent 22%, rgba(145,175,255,0.03) 26%, transparent 30%, rgba(145,175,255,0.06) 36%, transparent 39%, rgba(201,219,255,0.08) 47%, rgba(145,175,255,0.03) 53%, transparent 57%, rgba(145,175,255,0.05) 64%, transparent 69%, rgba(145,175,255,0.03) 76%, transparent 80%)",
+              "repeating-linear-gradient(90deg, rgba(196, 171, 228, 0.05) 0px, rgba(196, 171, 228, 0.05) 1px, rgba(38, 22, 74, 0.14) 28px, transparent 54px)",
             maskImage:
-              "linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.45) 55%, transparent 100%)",
+              "radial-gradient(ellipse 82% 72% at 50% 50%, rgba(0,0,0,0.9) 10%, transparent 82%)",
             WebkitMaskImage:
-              "linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.45) 55%, transparent 100%)",
+              "radial-gradient(ellipse 82% 72% at 50% 50%, rgba(0,0,0,0.9) 10%, transparent 82%)",
           }}
         />
-        {isHero && (
-          <div
-            className="animate-rays-b absolute inset-0"
-            style={{
-              backgroundImage:
-                "linear-gradient(90deg, transparent 30%, rgba(201,219,255,0.045) 42%, transparent 48%, rgba(145,175,255,0.065) 52%, transparent 62%, rgba(201,219,255,0.04) 71%, transparent 78%)",
-              maskImage:
-                "linear-gradient(to bottom, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.3) 50%, transparent 95%)",
-              WebkitMaskImage:
-                "linear-gradient(to bottom, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.3) 50%, transparent 95%)",
-            }}
-          />
-        )}
-      </div>
+      )}
 
-      {/* Layer 4 & 5: Breathing Atmospheric Glow */}
-      <div
-        ref={glowRef}
-        className="animate-atmosphere absolute left-1/2 -translate-x-1/2"
-        style={{
-          top: isHero ? "6%" : isCompact ? "-22%" : "-8%",
-          width: isHero ? "min(1220px, 145vw)" : "min(960px, 130vw)",
-          height: isHero ? "700px" : "460px",
-          background:
-            "radial-gradient(ellipse 52% 45% at 50% 34%, var(--eclipse-glow-1) 0%, var(--eclipse-glow-2) 28%, rgba(45, 82, 185, 0.08) 55%, transparent 78%)",
-          filter: "blur(28px)",
-        }}
-      />
-
-      {/* Layer 6: Planetary Eclipse Sphere with Slowly Rotating Luminous Corona */}
-      {!isCta && (
-        <div
-          ref={planetRef}
-          className="absolute left-1/2 -translate-x-1/2"
-          style={{
-            top: isHero
-              ? "clamp(95px, 15vh, 170px)"
-              : isCompact
-                ? "-120px"
-                : "40px",
-            width: isHero
-              ? "clamp(460px, 68vw, 940px)"
-              : isCompact
-                ? "clamp(420px, 55vw, 720px)"
-                : "clamp(420px, 60vw, 820px)",
-            aspectRatio: "1 / 1",
-          }}
+      {/* Luminous Planetary Horizon Arc with Smooth Cursor & Scroll Motion */}
+      {isHero && (
+        <motion.div
+          style={
+            prefersReduced
+              ? {
+                  top: "clamp(195px, 29vh, 290px)",
+                  width: "clamp(680px, 118vw, 1540px)",
+                  aspectRatio: "1 / 1",
+                }
+              : {
+                  top: "clamp(195px, 29vh, 290px)",
+                  width: "clamp(680px, 118vw, 1540px)",
+                  aspectRatio: "1 / 1",
+                  x: sphereX,
+                  y: heroScrollY,
+                  translateY: sphereY,
+                  scale: heroScrollScale,
+                }
+          }
+          className="absolute left-1/2 -translate-x-1/2 will-change-transform"
         >
-          {/* Rotating luminous solar corona sweep */}
+          {/* Rotating subtle corona sweep */}
           <div
-            className="animate-corona absolute -inset-8 rounded-full opacity-75"
+            className="animate-corona absolute -inset-6 rounded-full opacity-55"
             style={{
               background:
-                "conic-gradient(from 0deg at 50% 50%, transparent 0deg, var(--eclipse-glow-1) 35deg, transparent 90deg, transparent 190deg, var(--eclipse-glow-2) 245deg, transparent 310deg, transparent 360deg)",
+                "conic-gradient(from 0deg at 50% 50%, transparent 0deg, var(--eclipse-glow-1) 36deg, transparent 92deg, transparent 210deg, var(--eclipse-glow-2) 260deg, transparent 320deg)",
               filter: "blur(24px)",
               maskImage:
-                "radial-gradient(circle, transparent 44%, rgba(0,0,0,0.95) 51%, transparent 66%)",
+                "radial-gradient(circle, transparent 46%, rgba(0,0,0,0.95) 51%, transparent 66%)",
               WebkitMaskImage:
-                "radial-gradient(circle, transparent 44%, rgba(0,0,0,0.95) 51%, transparent 66%)",
+                "radial-gradient(circle, transparent 46%, rgba(0,0,0,0.95) 51%, transparent 66%)",
             }}
           />
 
+          {/* Outer atmospheric halo above the rim */}
           <div
-            className="animate-atmosphere absolute -inset-6 rounded-full"
+            className="animate-atmosphere absolute -inset-x-10 -top-12 h-64 rounded-full blur-3xl"
             style={{
               background:
-                "radial-gradient(circle at 50% 0%, var(--eclipse-glow-1) 0%, var(--eclipse-glow-2) 26%, transparent 58%)",
-              filter: "blur(18px)",
+                "radial-gradient(ellipse 55% 50% at 50% 55%, var(--eclipse-glow-1) 0%, var(--eclipse-glow-2) 40%, transparent 75%)",
             }}
           />
 
+          {/* Glowing dark sphere & crisp rim arc */}
           <div
             className="relative h-full w-full rounded-full"
             style={{
               background:
-                "radial-gradient(circle at 50% 54%, var(--bg-primary) 42%, var(--bg-secondary) 78%, var(--surface) 100%)",
+                "radial-gradient(circle at 50% 35%, var(--bg-primary) 42%, var(--bg-secondary) 80%, #090517 100%)",
               boxShadow: `
-                inset 0 2px 3px 0 rgba(245, 247, 255, 0.96),
-                inset 0 8px 22px -4px var(--blue-primary),
-                inset 0 28px 65px -18px var(--blue-electric),
-                0 -6px 32px -4px var(--blue-primary),
-                0 -18px 80px -10px var(--blue-electric)
+                inset 0 2px 3px 0 rgba(255, 255, 255, 0.96),
+                inset 0 7px 18px -2px var(--blue-primary),
+                inset 0 24px 64px -16px var(--blue-electric),
+                0 -4px 24px -2px rgba(255, 255, 255, 0.55),
+                0 -12px 60px -4px var(--blue-primary),
+                0 -26px 110px -8px var(--blue-electric)
               `,
               maskImage:
-                "linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.92) 45%, rgba(0,0,0,0.18) 76%, transparent 94%)",
+                "linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.96) 42%, rgba(0,0,0,0.22) 68%, transparent 86%)",
               WebkitMaskImage:
-                "linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.92) 45%, rgba(0,0,0,0.18) 76%, transparent 94%)",
+                "linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.96) 42%, rgba(0,0,0,0.22) 68%, transparent 86%)",
             }}
           />
 
-          {/* Breathing Zenith Core Flare */}
+          {/* Zenith rim peak flare */}
           <div
             className="animate-atmosphere absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 rounded-full"
             style={{
-              width: "30%",
-              height: "20px",
+              width: "26%",
+              height: "14px",
               background:
-                "radial-gradient(ellipse at center, rgba(245, 247, 255, 0.98) 0%, var(--blue-light) 45%, transparent 78%)",
-              filter: "blur(5px)",
+                "radial-gradient(ellipse at center, rgba(255,255,255,0.98) 0%, var(--blue-primary) 48%, transparent 80%)",
+              filter: "blur(4px)",
             }}
           />
-        </div>
+        </motion.div>
       )}
 
-      {/* Animated Lower Horizon Wave */}
-      {isHero && (
+      {/* Non-hero subtle top glow */}
+      {!isHero && (
         <div
-          className="animate-horizon absolute inset-x-0 bottom-0 h-56"
+          className="animate-atmosphere absolute left-1/2 -translate-x-1/2 rounded-full blur-[90px]"
           style={{
+            top: isCta ? "18%" : "-10%",
+            width: "min(680px, 100vw)",
+            height: "280px",
             background:
-              "radial-gradient(ellipse 68% 48% at 50% 94%, var(--eclipse-glow-2) 0%, rgba(113, 150, 255, 0.12) 42%, transparent 78%)",
+              "radial-gradient(circle, var(--eclipse-glow-1) 0%, var(--eclipse-glow-2) 45%, transparent 75%)",
           }}
         />
       )}
 
-      {/* Layer 7: Subtle Floating Particles */}
-      <div ref={particlesRef} className="absolute inset-0">
-        {PARTICLES.map((p) => (
-          <span
-            key={p.id}
-            className="absolute rounded-full bg-[var(--blue-light)]"
-            style={{
-              left: p.left,
-              top: p.top,
-              width: `${p.size}px`,
-              height: `${p.size}px`,
-              opacity: p.opacity,
-              boxShadow: "0 0 8px var(--blue-primary)",
-              animation: `float-particle ${p.dur} ease-in-out ${p.delay} infinite`,
-            }}
-          />
-        ))}
-      </div>
+      {/* Clean bottom horizon fade */}
+      <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[var(--bg-primary)] to-transparent" />
     </div>
   );
 }

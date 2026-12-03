@@ -86,6 +86,7 @@ export function SpotlightTiltCard({
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!cardRef.current) return;
+    if (!window.matchMedia("(pointer: fine)").matches) return;
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const rect = cardRef.current.getBoundingClientRect();
     const px = ((e.clientX - rect.left) / rect.width) * 100;
@@ -132,14 +133,14 @@ export function SpotlightTiltCard({
 }
 
 const MARQUEE_ITEMS = [
-  "LLM AGENTS & WORKFLOWS",
-  "COMPUTER VISION & ANNOTATION",
-  "NEXT.JS & SAAS ENGINEERING",
-  "PRODUCT DESIGN SYSTEMS",
-  "BUSINESS INTELLIGENCE COCKPITS",
-  "WWISE / FMOD GAME AUDIO",
-  "SONIC BRANDING & SCORING",
-  "DATASET QUALITY ASSURANCE",
+  "Intelligent Workflows",
+  "Vision & Training Data",
+  "Web & SaaS Products",
+  "Product Design",
+  "Business Dashboards",
+  "Game & App Audio",
+  "Sonic Branding",
+  "Data Quality Review",
 ];
 
 export function CapabilityMarquee() {

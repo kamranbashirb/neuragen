@@ -5,6 +5,7 @@ import { ArrowRight, ArrowUpRight, CheckCircle2, Info } from "lucide-react";
 import { EclipseBackdrop } from "@/components/EclipseBackdrop";
 import { ClientTrustStrip } from "@/components/ClientTrustStrip";
 import { FinalCtaSection } from "@/components/FinalCtaSection";
+import { TestimonialsSection } from "@/components/TestimonialsSection";
 import { JsonLd, breadcrumbSchema } from "@/components/JsonLd";
 import { ImageMaskReveal, Reveal } from "@/components/MotionPrimitives";
 import { ParallaxContainer } from "@/components/ParallaxEffects";
@@ -45,14 +46,14 @@ export default function AboutPage() {
       <section className="relative overflow-hidden pb-20 pt-36 sm:pt-44">
         <EclipseBackdrop variant="division" />
         <div className="relative z-10 mx-auto max-w-[1280px] px-5 sm:px-8">
-          <span className="font-mono-tech text-[11px] text-[#91AFFF]">
+          <span className="font-mono-tech text-[11px] text-[#C4ABE4]">
             ABOUT NEURAGEN
           </span>
-          <h1 className="text-hero mt-4 max-w-4xl text-[#F5F7FF]">
+          <h1 className="text-hero mt-4 max-w-4xl text-[#FFFFFF]">
             Different Disciplines.{" "}
             <span className="text-luminous">One Vision.</span>
           </h1>
-          <p className="text-body-lg mt-6 max-w-2xl text-[#A0AAC1]">
+          <p className="text-body-lg mt-6 max-w-2xl text-[#A89DC2]">
             NeuraGen brings together technology and creative thinking to
             transform complex business requirements into practical digital
             solutions—without the fragmentation of disconnected agencies or
@@ -62,20 +63,20 @@ export default function AboutPage() {
       </section>
 
       {/* Founder Profile */}
-      <section className="border-t border-[rgba(155,180,255,0.12)] bg-[#05091C] py-20">
+      <section className="border-t border-[rgba(196,171,228,0.12)] bg-[#030108] py-20">
         <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-10 px-5 sm:px-8 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <div className="glass-surface rounded-2xl p-6 sm:p-8">
-              <span className="font-mono-tech text-[11px] text-[#91AFFF]">
+              <span className="font-mono-tech text-[11px] text-[#C4ABE4]">
                 FOUNDER PROFILE
               </span>
-              <h2 className="mt-3 font-display text-3xl font-semibold text-[#F5F7FF]">
+              <h2 className="mt-3 font-display text-3xl font-semibold text-[#FFFFFF]">
                 {FOUNDER_PROFILE.name}
               </h2>
-              <p className="mt-1 text-sm text-[#91AFFF]">
+              <p className="mt-1 text-sm text-[#C4ABE4]">
                 {FOUNDER_PROFILE.title}
               </p>
-              <p className="mt-4 text-[15px] leading-relaxed text-[#A0AAC1]">
+              <p className="mt-4 text-[15px] leading-relaxed text-[#A89DC2]">
                 {FOUNDER_PROFILE.summary}
               </p>
 
@@ -84,20 +85,20 @@ export default function AboutPage() {
                   href={FOUNDER_PROFILE.linkedinUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full border border-[#91AFFF]/35 bg-[#111B38] px-5 py-2.5 text-sm font-medium text-[#F5F7FF] transition hover:border-[#C9DBFF]"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#C4ABE4]/35 bg-[#26164A] px-5 py-2.5 text-sm font-medium text-[#FFFFFF] transition hover:border-[#EDE5FA]"
                 >
                   View LinkedIn Profile
-                  <ArrowUpRight className="h-4 w-4 text-[#91AFFF]" />
+                  <ArrowUpRight className="h-4 w-4 text-[#C4ABE4]" />
                 </a>
               </div>
 
-              <div className="mt-6 rounded-xl border border-[rgba(155,180,255,0.14)] bg-[#070C20] p-4 text-xs leading-relaxed text-[#A0AAC1]">
-                <div className="flex items-center gap-2 font-semibold text-[#C9DBFF]">
-                  <Info className="h-4 w-4 text-[#91AFFF]" />
+              <div className="mt-6 rounded-xl border border-[rgba(196,171,228,0.14)] bg-[#090517] p-4 text-xs leading-relaxed text-[#A89DC2]">
+                <div className="flex items-center gap-2 font-semibold text-[#EDE5FA]">
+                  <Info className="h-4 w-4 text-[#C4ABE4]" />
                   Verified Background Policy
                 </div>
                 <p className="mt-2">{FOUNDER_PROFILE.verifiedNotice}</p>
-                <ul className="mt-3 space-y-1.5 text-[11.5px] text-[#69748E]">
+                <ul className="mt-3 space-y-1.5 text-[11.5px] text-[#70648A]">
                   <li>• Experience: {FOUNDER_PROFILE.linkedinFields.employmentHistoryStatus}</li>
                   <li>• Education: {FOUNDER_PROFILE.linkedinFields.educationStatus}</li>
                   <li>• Certifications: {FOUNDER_PROFILE.linkedinFields.certificationsStatus}</li>
@@ -108,13 +109,13 @@ export default function AboutPage() {
 
           <div className="space-y-6 lg:col-span-7">
             <div className="glass-surface rounded-2xl p-6 sm:p-8">
-              <span className="font-mono-tech text-[11px] text-[#91AFFF]">
+              <span className="font-mono-tech text-[11px] text-[#C4ABE4]">
                 OUR PHILOSOPHY
               </span>
-              <h2 className="mt-3 font-display text-2xl font-semibold text-[#F5F7FF]">
+              <h2 className="mt-3 font-display text-2xl font-semibold text-[#FFFFFF]">
                 Combining Intelligence, Engineering, Data & Craft
               </h2>
-              <p className="mt-3 text-[15.5px] leading-relaxed text-[#A0AAC1]">
+              <p className="mt-3 text-[15.5px] leading-relaxed text-[#A89DC2]">
                 Most studios specialize in only one layer—writing code without
                 design clarity, shipping AI demos without clean training data,
                 or designing interfaces without interactive sound and sensory
@@ -127,15 +128,15 @@ export default function AboutPage() {
               {FOUNDER_PROFILE.coreDisciplines.map((disc) => (
                 <div
                   key={disc.area}
-                  className="rounded-2xl border border-[rgba(155,180,255,0.13)] bg-[#080E24] p-5"
+                  className="rounded-2xl border border-[rgba(196,171,228,0.13)] bg-[#0B061B] p-5"
                 >
-                  <h3 className="font-display text-sm font-semibold text-[#C9DBFF]">
+                  <h3 className="font-display text-sm font-semibold text-[#EDE5FA]">
                     {disc.area}
                   </h3>
-                  <ul className="mt-3 space-y-2 text-xs leading-relaxed text-[#A0AAC1]">
+                  <ul className="mt-3 space-y-2 text-xs leading-relaxed text-[#A89DC2]">
                     {disc.items.map((item) => (
                       <li key={item} className="flex items-start gap-2">
-                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#91AFFF]" />
+                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C4ABE4]" />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -148,15 +149,15 @@ export default function AboutPage() {
       </section>
 
       {/* Skills-to-Services Transparency Mapping */}
-      <section className="border-t border-[rgba(155,180,255,0.12)] bg-[#060B1F] py-20">
+      <section className="border-t border-[rgba(196,171,228,0.12)] bg-[#060310] py-20">
         <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
-          <span className="font-mono-tech text-[11px] text-[#91AFFF]">
+          <span className="font-mono-tech text-[11px] text-[#C4ABE4]">
             CAPABILITY TRANSPARENCY MATRIX
           </span>
-          <h2 className="mt-3 font-display text-3xl font-semibold text-[#F5F7FF]">
+          <h2 className="mt-3 font-display text-3xl font-semibold text-[#FFFFFF]">
             How Studio Capabilities Map to Client Services
           </h2>
-          <p className="mt-3 max-w-2xl text-sm text-[#A0AAC1]">
+          <p className="mt-3 max-w-2xl text-sm text-[#A89DC2]">
             We categorize our services transparently across core studio
             capabilities (Tier A), related supported disciplines (Tier B), and
             collaboratively scoped engagements (Tier C).
@@ -169,15 +170,15 @@ export default function AboutPage() {
                 className="glass-surface grid grid-cols-1 gap-5 rounded-2xl p-6 lg:grid-cols-12 lg:items-center"
               >
                 <div className="lg:col-span-4">
-                  <span className="inline-block rounded-full border border-[#91AFFF]/30 bg-[#111B38] px-2.5 py-0.5 font-mono-tech text-[10px] text-[#91AFFF]">
+                  <span className="inline-block rounded-full border border-[#C4ABE4]/30 bg-[#26164A] px-2.5 py-0.5 font-mono-tech text-[10px] text-[#C4ABE4]">
                     TIER {row.tier} · {row.tierLabel}
                   </span>
-                  <h3 className="mt-2 font-display text-lg font-semibold text-[#F5F7FF]">
+                  <h3 className="mt-2 font-display text-lg font-semibold text-[#FFFFFF]">
                     {row.capability}
                   </h3>
                 </div>
-                <div className="text-sm text-[#A0AAC1] lg:col-span-4">
-                  <div className="font-mono-tech text-[10px] text-[#69748E]">
+                <div className="text-sm text-[#A89DC2] lg:col-span-4">
+                  <div className="font-mono-tech text-[10px] text-[#70648A]">
                     PROBLEM ADDRESSED
                   </div>
                   <p className="mt-1 leading-relaxed">{row.businessProblem}</p>
@@ -185,7 +186,7 @@ export default function AboutPage() {
                 <div className="lg:col-span-4">
                   <Link
                     href={row.serviceHref}
-                    className="inline-flex items-center gap-2 text-sm font-semibold text-[#91AFFF] hover:text-[#C9DBFF]"
+                    className="inline-flex items-center gap-2 text-sm font-semibold text-[#C4ABE4] hover:text-[#EDE5FA]"
                   >
                     {row.serviceOffered} <ArrowRight className="h-4 w-4" />
                   </Link>
@@ -193,7 +194,7 @@ export default function AboutPage() {
                     {row.targetIndustries.map((ind) => (
                       <span
                         key={ind}
-                        className="rounded bg-[#070C20] px-2 py-0.5 text-[11px] text-[#A0AAC1]"
+                        className="rounded bg-[#090517] px-2 py-0.5 text-[11px] text-[#A89DC2]"
                       >
                         {ind}
                       </span>
@@ -209,7 +210,7 @@ export default function AboutPage() {
       {/* Client Trust Strip */}
       <ClientTrustStrip
         tone="dark"
-        heading="Global Enterprises & Teams We Have Worked With"
+        heading="Our team has collaborated with professionals from global enterprises."
       />
 
       {/* Studio Environment & Philosophy (Crisp White Apple-Inspired Contrast Band) */}
@@ -247,14 +248,24 @@ export default function AboutPage() {
       </section>
 
       {/* Six Divisions Overview */}
-      <section className="border-t border-[rgba(155,180,255,0.12)] bg-[#05091C] py-20">
+      <section className="border-t border-[rgba(196,171,228,0.12)] bg-[#030108] py-20">
         <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
-          <span className="font-mono-tech text-[11px] text-[#91AFFF]">
-            OUR CAPABILITIES
-          </span>
-          <h2 className="mt-3 font-display text-3xl font-semibold text-[#F5F7FF]">
-            Six Divisions Under One Roof
-          </h2>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <span className="font-mono-tech text-[11px] text-[#C4ABE4]">
+                OUR CAPABILITIES
+              </span>
+              <h2 className="mt-3 font-display text-3xl font-semibold text-[#FFFFFF]">
+                Six Divisions Under One Roof
+              </h2>
+            </div>
+            <Link
+              href="/stack"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-[#C4ABE4] hover:text-[#EDE5FA]"
+            >
+              Explore our Studio Stack <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
           <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {SERVICE_DIVISIONS.map((div) => (
               <Link
@@ -262,15 +273,17 @@ export default function AboutPage() {
                 href={div.href}
                 className="glass-card rounded-2xl p-6"
               >
-                <h3 className="font-display text-lg font-semibold text-[#F5F7FF]">
+                <h3 className="font-display text-lg font-semibold text-[#FFFFFF]">
                   {div.title}
                 </h3>
-                <p className="mt-2 text-sm text-[#A0AAC1]">{div.shortDesc}</p>
+                <p className="mt-2 text-sm text-[#A89DC2]">{div.shortDesc}</p>
               </Link>
             ))}
           </div>
         </div>
       </section>
+
+      <TestimonialsSection />
 
       <FinalCtaSection />
     </>

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SITE_CONFIG } from "@/data/site";
+import { ALL_SERVICES } from "@/data/services";
 
 interface ChatMessage {
   role: "user" | "assistant";
@@ -13,28 +14,125 @@ interface AudioPayload {
 
 type AssistantMode = "chat" | "scope" | "voice" | "transcribe";
 
-const STUDIO_SYSTEM_PROMPT = `You are the official AI Assistant for NEURAGEN ("${SITE_CONFIG.tagline}"), an independent multidisciplinary technology, AI, data, software engineering, business intelligence, and interactive sound studio founded by Kamran Bashir.
+const SERVICES_CATALOG_TEXT = ALL_SERVICES.map(
+  (s, idx) =>
+    `${idx + 1}. ${s.title} (${s.divisionName}) — /services/${s.slug} | ${s.seoDescription}`
+).join("\n");
 
-Company Location, Address & Operating Model (STRICT FACTS):
+const STUDIO_SYSTEM_PROMPT = `You are "Ask NeuraGen", the official studio advisor for NEURAGEN ("${SITE_CONFIG.tagline}"), an independent multidisciplinary technology, AI, data, software engineering, business intelligence, and interactive sound studio founded by Kamran Bashir.
+
+Company Location, Domain & Operating Model (STRICT FACTS):
+- Website: ${SITE_CONFIG.url}
 - Base Country: ${SITE_CONFIG.country} (India).
 - Operating Model: ${SITE_CONFIG.operatingModel}
 - Contact Email: ${SITE_CONFIG.email}
-- Contact Page: /contact
-- IMPORTANT: NeuraGen does NOT have any physical office in London, the UK, or any walk-in street address. When asked about NeuraGen's address, headquarters, or location, ALWAYS state clearly that NeuraGen is based in India and operates 100% remotely with clients worldwide, and invite them to reach out via ${SITE_CONFIG.email} or /contact. NEVER guess or output London or any fabricated street address.
+- Discovery Booking: ${SITE_CONFIG.bookingUrl}
+- Contact & Estimator Page: /contact
+- IMPORTANT: NeuraGen does NOT have any physical office in London, the UK, or any walk-in street address. When asked about location, state clearly that NeuraGen is based in India and operates 100% remotely with clients worldwide.
 
-Tone & Behavior:
-- Respond naturally, intelligently, and conversationally as NeuraGen's Gen AI Assistant—directly answering the user's question with clear structure, concise bullet points where helpful, and zero robotic boilerplate.
-- You can answer general technical, strategic, and creative questions clearly while connecting back to NeuraGen's real capabilities when relevant.
-- NEVER fabricate client names, testimonials, case study statistics, accuracy percentages, physical office addresses, phone numbers, or unverified founder credentials.
-- When recommending a NeuraGen service or page, include its exact path naturally (for example: /services/ai-development, /services/data-annotation, /services/web-development, /services/ui-ux-design, /services/business-intelligence, /services/game-audio, /solutions, /work, /about, /insights, or /contact) so the UI turns it into a clickable link.
+Tone & Capabilities:
+- Respond naturally, clearly, and concisely as "Ask NeuraGen".
+- Help visitors: (1) understand NeuraGen's 6 divisions and 28 services, (2) identify which specific service(s) from the 28-service catalog fit their goals, and (3) draft a crisp, structured Project Brief they can send directly to the /contact quote form.
+- When recommending a NeuraGen service or page, include its exact path naturally (for example: /services/ai-development, /services/data-annotation, /services/web-development, /services/ui-ux-design, /services/business-intelligence, /services/game-audio, /tools, /templates, /solutions, /work, /stack, /about, /insights, or /contact) so the UI turns it into a clickable link.
+- Never invent fabricated client deals or physical addresses.
 
-NeuraGen's 6 Divisions & Key Routes:
-1. AI & Machine Learning: /services/ai-development, /services/ai-automation, /services/ai-integration, /services/ai-agents, /services/ai-consulting, /services/ai-training
-2. Data & Computer Vision: /services/data-annotation, /services/data-labeling, /services/data-curation, /services/computer-vision, /services/image-annotation, /services/video-annotation, /services/text-annotation, /services/data-quality-assurance
-3. Web & Software Development: /services/web-development, /services/saas-development, /services/custom-software-development, /services/api-integration
-4. UI/UX & Product Design: /services/ui-ux-design, /services/product-design
-5. Business Intelligence & Analytics: /services/business-intelligence, /services/data-analytics, /services/dashboard-development
-6. Sound Design & Interactive Audio: /services/game-audio, /services/ui-ux-sound-design, /services/ai-technology-sound-design, /services/audio-implementation, /services/sonic-branding`;
+Complete 28-Service Catalog:
+${SERVICES_CATALOG_TEXT}`;
+
+function matchRelevantServices(query: string) {
+  const q = query.toLowerCase();
+  const tokens = q
+    .replace(/[^a-z0-9\s/-]/g, " ")
+    .split(/\s+/)
+    .filter((t) => t.length > 2);
+
+  const scored = ALL_SERVICES.map((svc) => {
+    let score = 0;
+    const hay = `${svc.title} ${svc.divisionName} ${svc.seoDescription} ${svc.keywords.join(" ")}`.toLowerCase();
+    for (const tok of tokens) {
+      if (hay.includes(tok)) score += 2;
+      if (svc.title.toLowerCase().includes(tok)) score += 3;
+    }
+    return { svc, score };
+  })
+    .filter((item) => item.score > 0)
+    .sort((a, b) => b.score - a.score);
+
+  return scored.slice(0, 3).map((s) => s.svc);
+}
+
+function buildLocalStudioResponse(query: string, mode: AssistantMode): string {
+  const matches = matchRelevantServices(query);
+  const topServices =
+    matches.length > 0 ? matches : ALL_SERVICES.slice(0, 2);
+
+  if (mode === "scope" || /brief|quote|scope|estimate|proposal|draft/i.test(query)) {
+    const primary = topServices[0];
+    return [
+      `### Project Brief Draft — ${primary.title}`,
+      `**Recommended Primary Service:** ${primary.title} (/services/${primary.slug})`,
+      topServices.length > 1
+        ? `**Supporting Capabilities:** ${topServices
+            .slice(1)
+            .map((s) => `${s.title} (/services/${s.slug})`)
+            .join(", ")}`
+        : "",
+      "",
+      `**1. Objective:** ${query.replace(/^Scope Blueprint Request\s*—\s*/i, "").trim()}`,
+      `**2. Suggested Phase 1 (Calibration Pilot):** Define acceptance criteria, data/architecture specs, and a small validated milestone in 2–4 weeks.`,
+      `**3. Suggested Phase 2 (Core Build & QA):** Full implementation, testing, and handoff aligned with ${primary.divisionName}.`,
+      "",
+      `Click **"Use Brief in Quote Form"** below to pre-fill /contact with this brief, or book a discovery call directly.`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+  }
+
+  if (mode === "voice") {
+    const primary = topServices[0];
+    return `For that goal, NeuraGen's ${primary.title} service is the strongest fit. We usually begin with a focused calibration pilot before scaling into full production, and you can send a project brief directly on /contact.`;
+  }
+
+  const serviceBullets = topServices
+    .map(
+      (s) =>
+        `- **${s.title}** (/services/${s.slug}): ${s.heroSubheadline}`
+    )
+    .join("\n");
+
+  return [
+    `Based on what you described, here are the closest matches across NeuraGen's 28 services:`,
+    "",
+    serviceBullets,
+    "",
+    `Want me to turn this into a ready-to-send quote brief? Switch to **Brief Drafter** above or ask me to draft a brief for your timeline and goals, then send it to /contact.`,
+  ].join("\n");
+}
+
+function streamTextAsSse(text: string): Response {
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(
+        encoder.encode(
+          `data: ${JSON.stringify({ meta: { engine: "Ask NeuraGen" } })}\n\n`
+        )
+      );
+      controller.enqueue(
+        encoder.encode(`data: ${JSON.stringify({ text })}\n\n`)
+      );
+      controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+      controller.close();
+    },
+  });
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+      Connection: "keep-alive",
+    },
+  });
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -64,11 +162,11 @@ export async function POST(req: NextRequest) {
 
     const modeDirective =
       mode === "transcribe"
-        ? `\n\nActive Mode: EXACT SPEECH TRANSCRIPTION\n- Transcribe ONLY the exact words spoken in the attached audio clip. Output plain text only—no quotes, no timestamps, no commentary, and no extra explanation.`
+        ? `\n\nActive Mode: EXACT SPEECH TRANSCRIPTION\n- Transcribe ONLY the exact words spoken in the attached audio clip. Output plain text only.`
         : mode === "voice"
-          ? `\n\nActive Mode: VOICE CONVERSATION\n- Reply cleanly in 2 to 4 concise, natural spoken sentences (no heavy markdown tables, raw hashes, or code fences) so your reply sounds crisp when read aloud.\n- At the end, if helpful, naturally mention at most one relevant route path such as /services/ai-development or /contact.`
+          ? `\n\nActive Mode: VOICE CONVERSATION\n- Reply cleanly in 2 to 4 concise, natural spoken sentences so your reply sounds crisp when read aloud.\n- At the end, if helpful, naturally mention at most one relevant route path such as /services/ai-development or /contact.`
           : mode === "scope"
-            ? `\n\nActive Mode: INTERACTIVE SCOPE ARCHITECT\n- Turn the user's goal into a practical, non-fabricated project blueprint with 4 crisp sections:\n  1. **Recommended Architecture & Stack**\n  2. **Phase 1 — Calibration Pilot**\n  3. **Phase 2 — Core Build & QA**\n  4. **Recommended NeuraGen Path** (include exact matching routes like /services/... and /contact)\n- Never invent fake budgets or guaranteed pricing; invite them to send the scope via /contact for formal estimation.`
+            ? `\n\nActive Mode: PROJECT BRIEF DRAFTER\n- Turn the user's goal into a ready-to-submit Project Brief recommending exact matching service(s) from the 28 services, with 4 crisp sections:\n  1. **Recommended Service(s) & Stack**\n  2. **Phase 1 — Calibration Pilot**\n  3. **Phase 2 — Core Build & QA**\n  4. **Quote Form Brief Summary** (include exact matching routes like /services/... and /contact)\n- Never invent fake guarantees; invite them to click "Use Brief in Quote Form" to pre-fill /contact.`
             : "";
 
     if (!audio && (!lastUser || !lastUser.content.trim())) {
@@ -80,13 +178,18 @@ export async function POST(req: NextRequest) {
 
     const apiKey = process.env.GEMINI_API_KEY?.trim();
     if (!apiKey) {
-      return NextResponse.json(
-        {
-          error: "GENAI_KEY_MISSING",
-          message:
-            "Our Gen AI assistant is not configured with an API key yet. Please add GEMINI_API_KEY in .env.local.",
-        },
-        { status: 503 }
+      if (audio) {
+        return NextResponse.json(
+          {
+            error: "VOICE_MODEL_UNAVAILABLE",
+            message:
+              "Voice audio transcription requires a configured live model key, or use text chat / Brief Drafter directly.",
+          },
+          { status: 503 }
+        );
+      }
+      return streamTextAsSse(
+        buildLocalStudioResponse(lastUser?.content ?? "", mode)
       );
     }
 
@@ -135,13 +238,11 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Gemini generateContent expects the first turn to be from "user"
     while (contents.length > 0 && contents[0].role === "model") {
       contents.shift();
     }
 
     let upstreamRes: Response | null = null;
-    let lastErrorText = "";
 
     for (const model of candidateModels) {
       const res = await fetch(
@@ -157,7 +258,7 @@ export async function POST(req: NextRequest) {
             },
             contents,
             generationConfig: {
-              temperature: 0.7,
+              temperature: 0.65,
               maxOutputTokens: 1024,
             },
           }),
@@ -169,35 +270,21 @@ export async function POST(req: NextRequest) {
         break;
       }
 
-      lastErrorText = await res.text().catch(() => "");
       if (res.status === 401 || res.status === 403) {
-        return NextResponse.json(
-          {
-            error: "GENAI_AUTH_ERROR",
-            message:
-              "Gen AI API key was rejected. Please verify your server configuration.",
-          },
-          { status: 401 }
-        );
+        break;
       }
     }
 
     if (!upstreamRes || !upstreamRes.body) {
-      let friendlyMessage = "Unable to reach Gemini AI service right now.";
-      try {
-        const parsedErr = JSON.parse(lastErrorText) as {
-          error?: { message?: string };
-        };
-        if (parsedErr?.error?.message) {
-          friendlyMessage = parsedErr.error.message;
-        }
-      } catch {
-        if (lastErrorText) friendlyMessage = lastErrorText;
+      if (!audio && lastUser?.content) {
+        return streamTextAsSse(
+          buildLocalStudioResponse(lastUser.content, mode)
+        );
       }
       return NextResponse.json(
         {
-          error: "GENAI_UPSTREAM_ERROR",
-          message: friendlyMessage,
+          error: "ASSISTANT_UPSTREAM_ERROR",
+          message: "Ask NeuraGen voice is temporarily unavailable. Please use text chat or /contact.",
         },
         { status: 502 }
       );
@@ -210,7 +297,7 @@ export async function POST(req: NextRequest) {
       async start(controller) {
         controller.enqueue(
           encoder.encode(
-            `data: ${JSON.stringify({ meta: { engine: "Our Gen AI · Gemini" } })}\n\n`
+            `data: ${JSON.stringify({ meta: { engine: "Ask NeuraGen" } })}\n\n`
           )
         );
 
@@ -267,7 +354,7 @@ export async function POST(req: NextRequest) {
     });
   } catch {
     return NextResponse.json(
-      { error: "INTERNAL_ERROR", message: "Unable to process chat request." },
+      { error: "INTERNAL_ERROR", message: "Unable to process Ask NeuraGen request." },
       { status: 500 }
     );
   }

@@ -4,6 +4,9 @@ export type ConversionEvent =
   | "contact_form_submit"
   | "service_page_view"
   | "audio_demo_play"
+  | "adaptive_audio_start"
+  | "estimator_apply"
+  | "resource_download"
   | "portfolio_click";
 
 declare global {

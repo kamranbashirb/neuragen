@@ -87,14 +87,14 @@ const WELCOME_MSG: ChatEntry = {
   id: "welcome",
   role: "assistant",
   content:
-    "Hi — I'm **NeuraGen AI**, powered by **Google Gemini**. Ask in chat, map a blueprint in **Scope Builder**, or open **Live Voice** to talk hands-free.",
+    "Hi — I'm **Ask NeuraGen**, your studio advisor across all **28 services**. Ask a question, find the right service fit, or switch to **Brief Drafter** to generate a project brief for our quote form.",
 };
 
 const QUICK_PROMPTS = [
-  "How should an AI startup scope an MVP?",
+  "Which of your 28 services fits an AI copilot + UI project?",
+  "Draft a project brief for my computer vision dataset",
+  "How do you implement adaptive Wwise or FMOD game audio?",
   "Compare bounding boxes vs polygon segmentation",
-  "How do you integrate Wwise or FMOD in games?",
-  "Where is NeuraGen based & how do you work?",
 ];
 
 const SCOPE_DISCIPLINES = [
@@ -298,7 +298,7 @@ function blobToBase64(blob: Blob): Promise<string> {
 
 function extractRouteLinks(text: string): { label: string; href: string }[] {
   const matches = text.match(
-    /\/(?:services|solutions|industries|work|insights|about|contact)(?:\/[a-z0-9-]+)?/g
+    /\/(?:services|solutions|industries|work|insights|about|contact|tools|templates|stack)(?:\/[a-z0-9-]+)?/g
   );
   if (!matches) return [];
   const unique = Array.from(new Set(matches)).slice(0, 4);
@@ -778,7 +778,7 @@ export function NeuraGenChatWidget() {
                     isConfigNotice: true,
                     content:
                       errJson?.message ||
-                      "Our Gen AI assistant is temporarily unavailable. Please try again or visit /contact.",
+                      "Ask NeuraGen is temporarily unavailable. Please try again or visit /contact.",
                   }
                 : m
             )
@@ -1285,7 +1285,7 @@ export function NeuraGenChatWidget() {
             exit={{ opacity: 0, y: 16, scale: 0.96 }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
             role="dialog"
-            aria-label="NeuraGen AI Interactive & Voice Assistant"
+            aria-label="Ask NeuraGen Studio Assistant"
             className={`mb-3 flex flex-col overflow-hidden rounded-2xl border border-[var(--border-hover)] bg-[var(--bg-secondary)]/96 shadow-[0_28px_80px_-16px_rgba(0,0,0,0.92)] backdrop-blur-2xl transition-all duration-300 ${
               expanded
                 ? "h-[min(700px,86vh)] w-[min(560px,calc(100vw-2.5rem))]"
@@ -1298,10 +1298,10 @@ export function NeuraGenChatWidget() {
                 <BrandSymbol size={24} />
                 <div>
                   <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-white)]">
-                    NeuraGen AI
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[var(--blue-primary)]/35 bg-[var(--bg-primary)] px-2 py-0.5 font-mono-tech text-[9px] text-[var(--blue-primary)]">
+                    Ask NeuraGen
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[var(--blue-primary)]/35 bg-[var(--bg-primary)] px-2 py-0.5 text-[10px] font-medium text-[var(--blue-primary)]">
                       <Sparkles className="h-2.5 w-2.5" />
-                      GEMINI LIVE · GEN AI
+                      Studio Advisor
                     </span>
                   </div>
                   <div className="text-[11px] text-[var(--text-secondary)]">
@@ -1389,7 +1389,7 @@ export function NeuraGenChatWidget() {
                 {(
                   [
                     { id: "chat", label: "Chat", icon: MessageSquare },
-                    { id: "scope", label: "Scope Builder", icon: Wand2 },
+                    { id: "scope", label: "Brief Drafter", icon: Wand2 },
                     { id: "voice", label: "Live Voice", icon: AudioLines },
                   ] as const
                 ).map((tab) => {
@@ -1406,7 +1406,7 @@ export function NeuraGenChatWidget() {
                       }}
                       className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[11.5px] font-medium transition ${
                         active
-                          ? "bg-gradient-to-r from-[var(--blue-electric)] to-[var(--blue-primary)] text-[#05091C] shadow-sm"
+                          ? "bg-gradient-to-r from-[var(--blue-electric)] to-[var(--blue-primary)] text-[#030108] shadow-sm"
                           : "text-[var(--text-secondary)] hover:text-[var(--text-white)]"
                       }`}
                     >
@@ -1421,8 +1421,8 @@ export function NeuraGenChatWidget() {
             {/* Interactive Scope Builder Panel (in Scope mode) */}
             {mode === "scope" && (
               <div className="border-b border-[var(--border-subtle)] bg-[var(--surface)]/55 px-4 py-3">
-                <div className="font-mono-tech text-[9.5px] text-[var(--blue-primary)]">
-                  1 · SELECT PRIMARY DISCIPLINE
+                <div className="text-xs font-medium text-[var(--blue-primary)]">
+                  Pick an area
                 </div>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {SCOPE_DISCIPLINES.map((disc) => (
@@ -1470,9 +1470,9 @@ export function NeuraGenChatWidget() {
                     type="button"
                     disabled={streaming}
                     onClick={handleGenerateScope}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-gradient-to-r from-[var(--blue-electric)] to-[var(--blue-primary)] px-3 py-1.5 text-xs font-semibold text-[#05091C] transition hover:brightness-110 disabled:opacity-50"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-gradient-to-r from-[var(--blue-electric)] to-[var(--blue-primary)] px-3 py-1.5 text-xs font-semibold text-[#030108] transition hover:brightness-110 disabled:opacity-50"
                   >
-                    Generate
+                    Draft Brief
                     <ArrowRight className="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -1689,7 +1689,7 @@ export function NeuraGenChatWidget() {
                     >
                       Mic Engine:{" "}
                       {voiceEngine === "direct" || !speechRecSupported
-                        ? "Direct Audio (Gen AI)"
+                        ? "Direct Audio"
                         : "Browser STT"}
                     </button>
                   </div>
@@ -1719,7 +1719,7 @@ export function NeuraGenChatWidget() {
                       }`}
                     >
                       {msg.role === "user" ? (
-                        <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-gradient-to-r from-[var(--blue-electric)] to-[var(--blue-primary)] px-3.5 py-2.5 text-[13.5px] font-medium text-[#05091C]">
+                        <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-gradient-to-r from-[var(--blue-electric)] to-[var(--blue-primary)] px-3.5 py-2.5 text-[13.5px] font-medium text-[#030108]">
                           {msg.content}
                         </div>
                       ) : (
@@ -1779,7 +1779,7 @@ export function NeuraGenChatWidget() {
                                     onClick={() => setOpen(false)}
                                     className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-950/35 px-2.5 py-1 text-[11px] font-medium text-emerald-200 transition hover:border-emerald-300"
                                   >
-                                    Send Scope to Contact
+                                    Use Brief in Quote Form
                                     <ArrowRight className="h-3 w-3" />
                                   </Link>
                                 )}
@@ -1852,8 +1852,8 @@ export function NeuraGenChatWidget() {
 
                 {messages.length === 1 && !streaming && mode === "chat" && (
                   <div className="pt-1">
-                    <div className="mb-2 font-mono-tech text-[10px] text-[var(--text-muted)]">
-                      TRY ASKING OR SPEAKING TO OUR GEN AI
+                    <div className="mb-2 text-[11px] font-medium text-[var(--text-muted)]">
+                      Suggested questions
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {QUICK_PROMPTS.map((qp) => (
@@ -1904,10 +1904,10 @@ export function NeuraGenChatWidget() {
                             ? "Recording — pause or tap mic to finish..."
                             : "Listening — speak now..."
                           : mode === "scope"
-                            ? "Describe your project for a custom blueprint..."
-                            : "Ask or dictate to Our Gen AI..."
+                            ? "Describe your project to draft a brief..."
+                            : "Ask NeuraGen about services or a brief..."
                     }
-                    aria-label="Ask Our Gen AI Assistant"
+                    aria-label="Ask NeuraGen Assistant"
                     className="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)]/75 px-3.5 py-2.5 text-[13.5px] text-[var(--text-white)] placeholder:text-[var(--text-muted)] focus:border-[var(--blue-primary)] focus:outline-none"
                   />
                   <button
@@ -1940,7 +1940,7 @@ export function NeuraGenChatWidget() {
                       type="submit"
                       disabled={!input.trim()}
                       aria-label="Send message"
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-[var(--blue-electric)] to-[var(--blue-primary)] text-[#05091C] transition hover:brightness-110 disabled:opacity-45"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-[var(--blue-electric)] to-[var(--blue-primary)] text-[#030108] transition hover:brightness-110 disabled:opacity-45"
                     >
                       <Send className="h-4 w-4" />
                     </button>
@@ -1959,7 +1959,7 @@ export function NeuraGenChatWidget() {
           unlockSpeechSynthesis();
           setOpen((prev) => !prev);
         }}
-        aria-label={open ? "Close Our Gen AI Chat" : "Open Our Gen AI Chat & Voice"}
+        aria-label={open ? "Close Ask NeuraGen" : "Open Ask NeuraGen"}
         aria-expanded={open}
         className="group relative flex h-14 items-center gap-2.5 rounded-full border border-[var(--blue-primary)]/45 bg-[var(--surface-elevated)]/95 px-5 text-sm font-semibold text-[var(--text-white)] shadow-[0_12px_40px_-8px_rgba(0,0,0,0.85),0_0_28px_-6px_var(--blue-primary)] backdrop-blur-xl transition-all hover:scale-[1.03] hover:border-[var(--blue-light)]"
       >
@@ -1973,7 +1973,7 @@ export function NeuraGenChatWidget() {
           <AudioLines className="h-4 w-4 text-[var(--blue-primary)]" />
         )}
         <span className="hidden sm:inline">
-          {open ? "Close" : "Ask Gemini · Gen AI"}
+          {open ? "Close" : "Ask NeuraGen"}
         </span>
       </button>
     </div>

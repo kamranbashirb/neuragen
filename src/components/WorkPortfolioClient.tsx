@@ -37,8 +37,8 @@ export function WorkPortfolioClient() {
           onClick={() => setActiveFilter("All")}
           className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
             activeFilter === "All"
-              ? "bg-[#7196FF] text-[#05091C]"
-              : "border border-[rgba(155,180,255,0.16)] bg-[#080E24] text-[#A0AAC1] hover:text-[#F5F7FF]"
+              ? "bg-[#8B5CF6] text-[#030108]"
+              : "border border-[rgba(196,171,228,0.16)] bg-[#0B061B] text-[#A89DC2] hover:text-[#FFFFFF]"
           }`}
         >
           All ({CASE_STUDIES.length})
@@ -50,8 +50,8 @@ export function WorkPortfolioClient() {
             onClick={() => setActiveFilter(cat)}
             className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
               activeFilter === cat
-                ? "bg-[#7196FF] text-[#05091C]"
-                : "border border-[rgba(155,180,255,0.16)] bg-[#080E24] text-[#A0AAC1] hover:text-[#F5F7FF]"
+                ? "bg-[#8B5CF6] text-[#030108]"
+                : "border border-[rgba(196,171,228,0.16)] bg-[#0B061B] text-[#A89DC2] hover:text-[#FFFFFF]"
             }`}
           >
             {cat}
@@ -86,6 +86,11 @@ export function WorkPortfolioClient() {
                         sizes="(max-width: 768px) 100vw, 33vw"
                         className="object-cover transition-transform duration-700 group-hover:scale-105"
                       />
+                      {project.hasLiveDemo && (
+                        <span className="absolute right-3 top-3 rounded-full border border-emerald-400/45 bg-[#030108]/88 px-2.5 py-0.5 text-[10.5px] font-medium text-emerald-300 backdrop-blur-md">
+                          Try it live
+                        </span>
+                      )}
                     </div>
 
                     <div className="mt-5 flex items-center justify-between gap-2 text-xs">
@@ -103,6 +108,15 @@ export function WorkPortfolioClient() {
                     <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
                       {project.summary}
                     </p>
+
+                    {project.metrics[0] && (
+                      <div className="mt-4 flex items-center justify-between rounded-xl border border-[rgba(196,171,228,0.12)] bg-[#060310]/90 px-3 py-2 text-xs">
+                        <span className="text-[#A89DC2]">{project.metrics[0].label}</span>
+                        <span className="font-mono font-semibold text-[#EDE5FA]">
+                          {project.metrics[0].value}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   <div className="mt-6 inline-flex items-center gap-2 border-t border-[var(--border-subtle)] pt-4 text-sm font-medium text-[var(--blue-primary)]">

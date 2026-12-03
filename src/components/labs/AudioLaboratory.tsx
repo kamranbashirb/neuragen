@@ -259,23 +259,23 @@ export function AudioLaboratory() {
 
   return (
     <div className="glass-surface overflow-hidden rounded-2xl p-5 sm:p-7">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(155,180,255,0.12)] pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(196,171,228,0.12)] pb-5">
         <div>
-          <span className="font-mono-tech text-[11px] text-[#91AFFF]">
+          <span className="font-mono-tech text-[11px] text-[#C4ABE4]">
             INTERACTIVE AUDIO LABORATORY · LIVE WEB AUDIO SYNTHESIS
           </span>
-          <h3 className="mt-1 font-display text-xl font-semibold text-[#F5F7FF]">
+          <h3 className="mt-1 font-display text-xl font-semibold text-[#FFFFFF]">
             Audition Original Interactive Sound Demonstrations
           </h3>
         </div>
 
         {/* Before / After Comparison Toggle */}
-        <div className="flex items-center gap-2 rounded-full border border-[rgba(155,180,255,0.16)] bg-[#080E24] p-1">
+        <div className="flex items-center gap-2 rounded-full border border-[rgba(196,171,228,0.16)] bg-[#0B061B] p-1">
           <button
             type="button"
             onClick={() => setProcessed(false)}
             className={`rounded-full px-3 py-1 text-[12px] font-medium transition ${
-              !processed ? "bg-[#91AFFF] text-[#05091C]" : "text-[#A0AAC1] hover:text-[#F5F7FF]"
+              !processed ? "bg-[#C4ABE4] text-[#030108]" : "text-[#A89DC2] hover:text-[#FFFFFF]"
             }`}
           >
             Before (Dry)
@@ -284,7 +284,7 @@ export function AudioLaboratory() {
             type="button"
             onClick={() => setProcessed(true)}
             className={`rounded-full px-3 py-1 text-[12px] font-medium transition ${
-              processed ? "bg-[#7196FF] text-[#05091C]" : "text-[#A0AAC1] hover:text-[#F5F7FF]"
+              processed ? "bg-[#8B5CF6] text-[#030108]" : "text-[#A89DC2] hover:text-[#FFFFFF]"
             }`}
           >
             After (Spatial Mix)
@@ -307,31 +307,31 @@ export function AudioLaboratory() {
                 }}
                 className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition ${
                   active
-                    ? "border-[#91AFFF]/45 bg-[#111B38]/90"
-                    : "border-[rgba(155,180,255,0.1)] bg-[#070C20]/70 hover:border-[#91AFFF]/25"
+                    ? "border-[#C4ABE4]/45 bg-[#26164A]/90"
+                    : "border-[rgba(196,171,228,0.1)] bg-[#090517]/70 hover:border-[#C4ABE4]/25"
                 }`}
               >
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono-tech text-[10px] text-[#91AFFF]">
+                    <span className="font-mono-tech text-[10px] text-[#C4ABE4]">
                       {track.category}
                     </span>
-                    <span className="text-[11px] text-[#69748E]">
+                    <span className="text-[11px] text-[#70648A]">
                       {track.durationSec.toFixed(1)}s
                     </span>
                   </div>
-                  <div className="mt-0.5 text-[14.5px] font-semibold text-[#F5F7FF]">
+                  <div className="mt-0.5 text-[14.5px] font-semibold text-[#FFFFFF]">
                     {track.title}
                   </div>
-                  <div className="text-[12.5px] text-[#A0AAC1]">
+                  <div className="text-[12.5px] text-[#A89DC2]">
                     {track.description}
                   </div>
                 </div>
                 <span
                   className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border ${
                     active && isPlaying
-                      ? "border-[#C9DBFF] bg-[#7196FF] text-[#05091C]"
-                      : "border-[rgba(155,180,255,0.2)] bg-[#0D1530] text-[#C9DBFF]"
+                      ? "border-[#EDE5FA] bg-[#8B5CF6] text-[#030108]"
+                      : "border-[rgba(196,171,228,0.2)] bg-[#120A27] text-[#EDE5FA]"
                   }`}
                 >
                   {active && isPlaying ? (
@@ -346,29 +346,29 @@ export function AudioLaboratory() {
         </div>
 
         {/* Active Player & Waveform */}
-        <div className="flex flex-col justify-between rounded-xl border border-[rgba(155,180,255,0.14)] bg-[#070C20] p-5 lg:col-span-5">
+        <div className="flex flex-col justify-between rounded-xl border border-[rgba(196,171,228,0.14)] bg-[#090517] p-5 lg:col-span-5">
           <div>
-            <div className="flex items-center justify-between text-xs text-[#A0AAC1]">
-              <span className="font-mono-tech text-[10px] text-[#91AFFF]">
+            <div className="flex items-center justify-between text-xs text-[#A89DC2]">
+              <span className="font-mono-tech text-[10px] text-[#C4ABE4]">
                 {isPlaying ? "PLAYING DEMO" : "READY TO AUDITION"}
               </span>
               <span className="inline-flex items-center gap-1 text-[11px]">
-                <Sliders className="h-3.5 w-3.5 text-[#7196FF]" />
+                <Sliders className="h-3.5 w-3.5 text-[#8B5CF6]" />
                 {processed ? "Spatial Echo + Filter" : "Dry Raw Oscillator"}
               </span>
             </div>
 
-            <h4 className="mt-3 font-display text-lg font-semibold text-[#F5F7FF]">
+            <h4 className="mt-3 font-display text-lg font-semibold text-[#FFFFFF]">
               {selectedTrack.title}
             </h4>
-            <p className="mt-1 text-xs leading-relaxed text-[#A0AAC1]">
+            <p className="mt-1 text-xs leading-relaxed text-[#A89DC2]">
               {selectedTrack.description}
             </p>
 
             {/* Animated Waveform Bars */}
             <div
               aria-hidden="true"
-              className="mt-6 flex h-28 items-center justify-between gap-1.5 rounded-xl border border-[rgba(155,180,255,0.1)] bg-[#05091C] px-4"
+              className="mt-6 flex h-28 items-center justify-between gap-1.5 rounded-xl border border-[rgba(196,171,228,0.1)] bg-[#030108] px-4"
             >
               {Array.from({ length: 28 }).map((_, i) => {
                 const base = 24 + ((i * 19) % 60);
@@ -380,7 +380,7 @@ export function AudioLaboratory() {
                   <span
                     key={i}
                     className={`w-1.5 rounded-full transition-all duration-150 ${
-                      passed || isPlaying ? "bg-[#91AFFF]" : "bg-[#1A2854]"
+                      passed || isPlaying ? "bg-[#C4ABE4]" : "bg-[#1A2854]"
                     }`}
                     style={{ height: `${heightPct}%` }}
                   />
@@ -390,9 +390,9 @@ export function AudioLaboratory() {
 
             {/* Progress Bar */}
             <div className="mt-4">
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#111B38]">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#26164A]">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#7196FF] to-[#C9DBFF] transition-all duration-75"
+                  className="h-full rounded-full bg-gradient-to-r from-[#8B5CF6] to-[#EDE5FA] transition-all duration-75"
                   style={{ width: `${progress}%` }}
                 />
               </div>
@@ -400,11 +400,11 @@ export function AudioLaboratory() {
           </div>
 
           {/* Transport & Volume */}
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[rgba(155,180,255,0.1)] pt-4">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[rgba(196,171,228,0.1)] pt-4">
             <button
               type="button"
               onClick={togglePlay}
-              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#7196FF] to-[#91AFFF] px-5 py-2 text-sm font-semibold text-[#05091C] transition hover:brightness-110"
+              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#8B5CF6] to-[#C4ABE4] px-5 py-2 text-sm font-semibold text-[#030108] transition hover:brightness-110"
             >
               {isPlaying ? (
                 <>
@@ -417,8 +417,8 @@ export function AudioLaboratory() {
               )}
             </button>
 
-            <label className="flex items-center gap-2 text-xs text-[#A0AAC1]">
-              <Volume2 className="h-4 w-4 text-[#91AFFF]" />
+            <label className="flex items-center gap-2 text-xs text-[#A89DC2]">
+              <Volume2 className="h-4 w-4 text-[#C4ABE4]" />
               <span className="sr-only">Playback volume</span>
               <input
                 type="range"
@@ -427,7 +427,7 @@ export function AudioLaboratory() {
                 step={0.05}
                 value={volume}
                 onChange={(e) => setVolume(Number(e.target.value))}
-                className="w-24 accent-[#91AFFF]"
+                className="w-24 accent-[#C4ABE4]"
               />
             </label>
           </div>

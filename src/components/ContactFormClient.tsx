@@ -51,10 +51,22 @@ const TIMELINE_OPTIONS = [
   "Flexible / Advisory",
 ];
 
-export function ContactFormClient() {
+export function ContactFormClient({
+  externalPrefill,
+}: {
+  externalPrefill?: {
+    service: string;
+    budget: string;
+    timeline: string;
+    brief: string;
+    nonce: number;
+  } | null;
+}) {
   const searchParams = useSearchParams();
   const preselected = searchParams.get("service") ?? "";
   const prefilledBrief = searchParams.get("brief") ?? "";
+  const prefilledBudget = searchParams.get("budget") ?? "";
+  const prefilledTimeline = searchParams.get("timeline") ?? "";
 
   const [formLoadedAt] = useState(() => Date.now());
   const [started, setStarted] = useState(false);
@@ -67,8 +79,14 @@ export function ContactFormClient() {
   const [serviceCategory, setServiceCategory] = useState(
     SERVICE_OPTIONS.includes(preselected) ? preselected : "AI Development"
   );
-  const [budget, setBudget] = useState(BUDGET_OPTIONS[2]);
-  const [timeline, setTimeline] = useState(TIMELINE_OPTIONS[1]);
+  const [budget, setBudget] = useState(
+    BUDGET_OPTIONS.includes(prefilledBudget) ? prefilledBudget : BUDGET_OPTIONS[2]
+  );
+  const [timeline, setTimeline] = useState(
+    TIMELINE_OPTIONS.includes(prefilledTimeline)
+      ? prefilledTimeline
+      : TIMELINE_OPTIONS[1]
+  );
   const [description, setDescription] = useState(prefilledBrief);
   const [attachment, setAttachment] = useState<File | null>(null);
   const [honeypot, setHoneypot] = useState("");
@@ -78,6 +96,7 @@ export function ContactFormClient() {
   const [inquiryId, setInquiryId] = useState("");
   const [syncedPreselect, setSyncedPreselect] = useState(preselected);
   const [syncedBrief, setSyncedBrief] = useState(prefilledBrief);
+  const [syncedNonce, setSyncedNonce] = useState<number>(0);
 
   if (preselected !== syncedPreselect) {
     setSyncedPreselect(preselected);
@@ -90,6 +109,19 @@ export function ContactFormClient() {
     if (prefilledBrief && !description) {
       setDescription(prefilledBrief);
     }
+  }
+  if (externalPrefill && externalPrefill.nonce !== syncedNonce) {
+    setSyncedNonce(externalPrefill.nonce);
+    if (SERVICE_OPTIONS.includes(externalPrefill.service)) {
+      setServiceCategory(externalPrefill.service);
+    }
+    if (BUDGET_OPTIONS.includes(externalPrefill.budget)) {
+      setBudget(externalPrefill.budget);
+    }
+    if (TIMELINE_OPTIONS.includes(externalPrefill.timeline)) {
+      setTimeline(externalPrefill.timeline);
+    }
+    setDescription(externalPrefill.brief);
   }
 
   const markStarted = () => {
@@ -144,17 +176,17 @@ export function ContactFormClient() {
   if (status === "success") {
     return (
       <div className="glass-surface rounded-2xl p-8 text-center sm:p-10">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-[#91AFFF]/40 bg-[#7196FF]/20 text-[#C9DBFF]">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-[#C4ABE4]/40 bg-[#8B5CF6]/20 text-[#EDE5FA]">
           <CheckCircle2 className="h-7 w-7" />
         </div>
-        <h2 className="mt-5 font-display text-2xl font-semibold text-[#F5F7FF]">
+        <h2 className="mt-5 font-display text-2xl font-semibold text-[#FFFFFF]">
           Inquiry Received
         </h2>
-        <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#A0AAC1]">
+        <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#A89DC2]">
           {feedback}
         </p>
         {inquiryId && (
-          <div className="mt-4 inline-block rounded-full border border-[rgba(155,180,255,0.2)] bg-[#070C20] px-4 py-1 font-mono text-xs text-[#91AFFF]">
+          <div className="mt-4 inline-block rounded-full border border-[rgba(196,171,228,0.2)] bg-[#090517] px-4 py-1 font-mono text-xs text-[#C4ABE4]">
             Reference ID: {inquiryId}
           </div>
         )}
@@ -166,7 +198,7 @@ export function ContactFormClient() {
               setDescription("");
               setAttachment(null);
             }}
-            className="rounded-full border border-[#91AFFF]/35 bg-[#111B38] px-6 py-2.5 text-sm font-medium text-[#F5F7FF] hover:border-[#C9DBFF]"
+            className="rounded-full border border-[#C4ABE4]/35 bg-[#26164A] px-6 py-2.5 text-sm font-medium text-[#FFFFFF] hover:border-[#EDE5FA]"
           >
             Submit Another Inquiry
           </button>
@@ -176,13 +208,14 @@ export function ContactFormClient() {
   }
 
   const inputClass =
-    "mt-1.5 w-full rounded-xl border border-[rgba(155,180,255,0.16)] bg-[#060B1F] px-4 py-3 text-sm text-[#F5F7FF] placeholder:text-[#69748E] transition focus:border-[#91AFFF] focus:outline-none";
+    "mt-1.5 w-full rounded-xl border border-[rgba(196,171,228,0.16)] bg-[#060310] px-4 py-3 text-sm text-[#FFFFFF] placeholder:text-[#70648A] transition focus:border-[#C4ABE4] focus:outline-none";
 
   return (
     <form
+      id="quote-form"
       onSubmit={handleSubmit}
       onFocus={markStarted}
-      className="glass-surface rounded-2xl p-6 sm:p-8"
+      className="glass-surface scroll-mt-24 rounded-2xl p-6 sm:p-8"
       noValidate={false}
     >
       {/* Honeypot anti-spam field */}
@@ -201,7 +234,7 @@ export function ContactFormClient() {
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <div>
-          <label htmlFor="fullName" className="block text-xs font-medium text-[#C9DBFF]">
+          <label htmlFor="fullName" className="block text-xs font-medium text-[#EDE5FA]">
             Full Name *
           </label>
           <input
@@ -216,7 +249,7 @@ export function ContactFormClient() {
         </div>
 
         <div>
-          <label htmlFor="email" className="block text-xs font-medium text-[#C9DBFF]">
+          <label htmlFor="email" className="block text-xs font-medium text-[#EDE5FA]">
             Business Email *
           </label>
           <input
@@ -231,7 +264,7 @@ export function ContactFormClient() {
         </div>
 
         <div>
-          <label htmlFor="company" className="block text-xs font-medium text-[#C9DBFF]">
+          <label htmlFor="company" className="block text-xs font-medium text-[#EDE5FA]">
             Company Name
           </label>
           <input
@@ -245,7 +278,7 @@ export function ContactFormClient() {
         </div>
 
         <div>
-          <label htmlFor="website" className="block text-xs font-medium text-[#C9DBFF]">
+          <label htmlFor="website" className="block text-xs font-medium text-[#EDE5FA]">
             Website
           </label>
           <input
@@ -259,7 +292,7 @@ export function ContactFormClient() {
         </div>
 
         <div>
-          <label htmlFor="country" className="block text-xs font-medium text-[#C9DBFF]">
+          <label htmlFor="country" className="block text-xs font-medium text-[#EDE5FA]">
             Country
           </label>
           <input
@@ -275,7 +308,7 @@ export function ContactFormClient() {
         <div>
           <label
             htmlFor="serviceCategory"
-            className="block text-xs font-medium text-[#C9DBFF]"
+            className="block text-xs font-medium text-[#EDE5FA]"
           >
             Service Category *
           </label>
@@ -287,7 +320,7 @@ export function ContactFormClient() {
             className={inputClass}
           >
             {SERVICE_OPTIONS.map((opt) => (
-              <option key={opt} value={opt} className="bg-[#080E24] text-[#F5F7FF]">
+              <option key={opt} value={opt} className="bg-[#0B061B] text-[#FFFFFF]">
                 {opt}
               </option>
             ))}
@@ -295,7 +328,7 @@ export function ContactFormClient() {
         </div>
 
         <div>
-          <label htmlFor="budget" className="block text-xs font-medium text-[#C9DBFF]">
+          <label htmlFor="budget" className="block text-xs font-medium text-[#EDE5FA]">
             Project Budget
           </label>
           <select
@@ -305,7 +338,7 @@ export function ContactFormClient() {
             className={inputClass}
           >
             {BUDGET_OPTIONS.map((opt) => (
-              <option key={opt} value={opt} className="bg-[#080E24] text-[#F5F7FF]">
+              <option key={opt} value={opt} className="bg-[#0B061B] text-[#FFFFFF]">
                 {opt}
               </option>
             ))}
@@ -313,7 +346,7 @@ export function ContactFormClient() {
         </div>
 
         <div>
-          <label htmlFor="timeline" className="block text-xs font-medium text-[#C9DBFF]">
+          <label htmlFor="timeline" className="block text-xs font-medium text-[#EDE5FA]">
             Project Timeline
           </label>
           <select
@@ -323,7 +356,7 @@ export function ContactFormClient() {
             className={inputClass}
           >
             {TIMELINE_OPTIONS.map((opt) => (
-              <option key={opt} value={opt} className="bg-[#080E24] text-[#F5F7FF]">
+              <option key={opt} value={opt} className="bg-[#0B061B] text-[#FFFFFF]">
                 {opt}
               </option>
             ))}
@@ -332,7 +365,7 @@ export function ContactFormClient() {
       </div>
 
       <div className="mt-5">
-        <label htmlFor="description" className="block text-xs font-medium text-[#C9DBFF]">
+        <label htmlFor="description" className="block text-xs font-medium text-[#EDE5FA]">
           Project Description *
         </label>
         <textarea
@@ -350,15 +383,15 @@ export function ContactFormClient() {
       <div className="mt-5">
         <label
           htmlFor="attachment"
-          className="flex cursor-pointer items-center justify-between rounded-xl border border-dashed border-[rgba(155,180,255,0.25)] bg-[#060B1F]/70 px-4 py-3 text-xs text-[#A0AAC1] transition hover:border-[#91AFFF]/50"
+          className="flex cursor-pointer items-center justify-between rounded-xl border border-dashed border-[rgba(196,171,228,0.25)] bg-[#060310]/70 px-4 py-3 text-xs text-[#A89DC2] transition hover:border-[#C4ABE4]/50"
         >
           <span className="inline-flex items-center gap-2">
-            <Paperclip className="h-4 w-4 text-[#91AFFF]" />
+            <Paperclip className="h-4 w-4 text-[#C4ABE4]" />
             {attachment
               ? `${attachment.name} (${Math.round(attachment.size / 1024)} KB)`
               : "Optional project brief or spec attachment (PDF, DOCX, PNG, ZIP up to 5 MB)"}
           </span>
-          <span className="font-mono text-[11px] text-[#91AFFF]">Browse</span>
+          <span className="font-mono text-[11px] text-[#C4ABE4]">Browse</span>
           <input
             id="attachment"
             type="file"
@@ -379,14 +412,14 @@ export function ContactFormClient() {
       )}
 
       <div className="mt-7 flex flex-wrap items-center justify-between gap-4">
-        <p className="text-xs text-[#69748E]">
+        <p className="text-xs text-[#70648A]">
           Protected against automated spam. We never share your brief with third
           parties.
         </p>
         <button
           type="submit"
           disabled={status === "submitting"}
-          className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#7196FF] via-[#91AFFF] to-[#C9DBFF] px-7 py-3.5 text-sm font-semibold text-[#05091C] shadow-[0_0_32px_-8px_rgba(145,175,255,0.7)] transition hover:brightness-110 disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#8B5CF6] via-[#C4ABE4] to-[#EDE5FA] px-7 py-3.5 text-sm font-semibold text-[#030108] shadow-[0_0_32px_-8px_rgba(196,171,228,0.7)] transition hover:brightness-110 disabled:opacity-60"
         >
           {status === "submitting" ? (
             <>

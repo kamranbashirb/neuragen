@@ -18,10 +18,10 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: "#05091C",
+          backgroundColor: "#030108",
           backgroundImage:
-            "radial-gradient(ellipse 80% 60% at 50% 15%, rgba(113,150,255,0.35), rgba(5,9,28,0.98) 70%)",
-          color: "#F5F7FF",
+            "radial-gradient(ellipse 80% 60% at 50% 40%, rgba(139,92,246,0.34), rgba(38,22,74,0.65) 45%, #030108 80%)",
+          color: "#FFFFFF",
           fontFamily: "sans-serif",
           position: "relative",
         }}
@@ -33,9 +33,9 @@ export default function OpenGraphImage() {
             width: 680,
             height: 680,
             borderRadius: 9999,
-            borderTop: "3px solid #C9DBFF",
-            boxShadow: "0 -14px 70px rgba(145,175,255,0.5)",
-            background: "radial-gradient(circle at 50% 45%, #040716 40%, #05091C 100%)",
+            borderTop: "2px solid #C4ABE4",
+            boxShadow: "0 -14px 70px rgba(139,92,246,0.5)",
+            background: "radial-gradient(circle at 50% 45%, #090517 40%, #030108 100%)",
           }}
         />
         <div
@@ -52,7 +52,7 @@ export default function OpenGraphImage() {
             style={{
               fontSize: 16,
               letterSpacing: 6,
-              color: "#91AFFF",
+              color: "#C4ABE4",
               marginBottom: 20,
               textTransform: "uppercase",
             }}
@@ -67,12 +67,12 @@ export default function OpenGraphImage() {
               lineHeight: 1.08,
             }}
           >
-            Build Beyond The Expected.
+            Build beyond the expected.
           </div>
           <div
             style={{
               fontSize: 24,
-              color: "#A0AAC1",
+              color: "#A89DC2",
               marginTop: 22,
               maxWidth: 780,
             }}

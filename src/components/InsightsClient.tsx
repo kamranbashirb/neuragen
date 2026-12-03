@@ -36,7 +36,7 @@ export function InsightsClient() {
           onClick={() => setCategory("All")}
           className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
             category === "All"
-              ? "bg-[var(--text-white)] text-[#05091C]"
+              ? "bg-[var(--text-white)] text-[#030108]"
               : "border border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:text-[var(--text-white)]"
           }`}
         >
@@ -49,7 +49,7 @@ export function InsightsClient() {
             onClick={() => setCategory(cat)}
             className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
               category === cat
-                ? "bg-[var(--text-white)] text-[#05091C]"
+                ? "bg-[var(--text-white)] text-[#030108]"
                 : "border border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:text-[var(--text-white)]"
             }`}
           >

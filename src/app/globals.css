@@ -2,6 +2,35 @@
 
 :root,
 [data-theme="eclipse"] {
+  --bg-primary: #030108;
+  --bg-secondary: #070312;
+  --surface: #0d071d;
+  --surface-elevated: #170d31;
+  --blue-primary: #c4abe4;
+  --blue-electric: #8b5cf6;
+  --blue-light: #efe8fb;
+  --text-white: #ffffff;
+  --text-secondary: #a89dc2;
+  --text-muted: #6e638a;
+  --border-subtle: rgba(196, 171, 228, 0.13);
+  --border-hover: rgba(196, 171, 228, 0.36);
+  --spotlight-color: rgba(139, 92, 246, 0.22);
+  --eclipse-glow-1: rgba(196, 171, 228, 0.34);
+  --eclipse-glow-2: rgba(124, 58, 237, 0.28);
+  --eclipse-bg-radial: rgba(38, 22, 74, 0.65);
+  --light-bg: #060310;
+  --light-bg-alt: #0b061b;
+  --light-surface: #0d071d;
+  --light-text: #ffffff;
+  --light-text-secondary: #a89dc2;
+  --light-muted: #70648a;
+  --light-border: rgba(196, 171, 228, 0.13);
+  --light-accent: #c4abe4;
+  --light-spotlight: rgba(139, 92, 246, 0.14);
+}
+
+/* Second Color Scheme: Midnight Eclipse Blue */
+[data-theme="obsidian"] {
   --bg-primary: #05091c;
   --bg-secondary: #080e24;
   --surface: #0d1530;
@@ -18,44 +47,15 @@
   --eclipse-glow-1: rgba(201, 219, 255, 0.3);
   --eclipse-glow-2: rgba(113, 150, 255, 0.24);
   --eclipse-bg-radial: rgba(28, 49, 114, 0.44);
-  --light-bg: #ffffff;
-  --light-bg-alt: #f5f5f7;
-  --light-surface: #ffffff;
-  --light-text: #1d1d1f;
-  --light-text-secondary: #6e6e73;
-  --light-muted: #86868b;
-  --light-border: rgba(0, 0, 0, 0.06);
-  --light-accent: #0066cc;
-  --light-spotlight: rgba(0, 102, 204, 0.08);
-}
-
-/* Second Color Scheme: Obsidian Iris & Electric Cyan (Scale AI Enterprise Vibe) */
-[data-theme="obsidian"] {
-  --bg-primary: #03040a;
-  --bg-secondary: #070914;
-  --surface: #0b0f20;
-  --surface-elevated: #121730;
-  --blue-primary: #a594ff;
-  --blue-electric: #58b4ff;
-  --blue-light: #e2e8ff;
-  --text-white: #f7f8ff;
-  --text-secondary: #9da6c2;
-  --text-muted: #66708d;
-  --border-subtle: rgba(165, 148, 255, 0.16);
-  --border-hover: rgba(88, 180, 255, 0.42);
-  --spotlight-color: rgba(165, 148, 255, 0.18);
-  --eclipse-glow-1: rgba(165, 148, 255, 0.28);
-  --eclipse-glow-2: rgba(88, 180, 255, 0.24);
-  --eclipse-bg-radial: rgba(74, 52, 160, 0.34);
-  --light-bg: #ffffff;
-  --light-bg-alt: #f5f5f7;
-  --light-surface: #ffffff;
-  --light-text: #1d1d1f;
-  --light-text-secondary: #6e6e73;
-  --light-muted: #86868b;
-  --light-border: rgba(0, 0, 0, 0.06);
-  --light-accent: #5b4cf0;
-  --light-spotlight: rgba(91, 76, 240, 0.08);
+  --light-bg: #070b1f;
+  --light-bg-alt: #0b112d;
+  --light-surface: #0d1530;
+  --light-text: #f5f7ff;
+  --light-text-secondary: #a0aac1;
+  --light-muted: #69748e;
+  --light-border: rgba(155, 180, 255, 0.13);
+  --light-accent: #91afff;
+  --light-spotlight: rgba(113, 150, 255, 0.12);
 }
 
 @theme inline {
@@ -90,18 +90,18 @@ h4,
 }
 
 .font-mono-tech {
-  font-family: var(--font-ibm-plex-mono), ui-monospace, monospace;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-family: var(--font-sora), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.03em;
+  font-weight: 500;
 }
 
 /* Responsive clamp typography */
 .text-hero {
   font-family: var(--font-sora), sans-serif;
-  font-size: clamp(2.85rem, 6.2vw, 5.75rem);
-  line-height: 1.03;
-  letter-spacing: -0.035em;
-  font-weight: 600;
+  font-size: clamp(2.4rem, 4.6vw, 4.15rem);
+  line-height: 1.09;
+  letter-spacing: -0.028em;
+  font-weight: 500;
 }
 
 .text-section {
@@ -128,13 +128,11 @@ h4,
 /* Selective luminous gradient text synced to active scheme */
 .text-luminous {
   background: linear-gradient(
-    135deg,
-    var(--text-white) 12%,
-    var(--blue-light) 48%,
-    var(--blue-primary) 78%,
+    180deg,
+    #ffffff 18%,
+    var(--blue-primary) 72%,
     var(--blue-electric) 100%
   );
-  background-size: 160% 160%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -173,7 +171,7 @@ h4,
     0 0 42px -12px var(--spotlight-color);
 }
 
-/* Crisp Apple-inspired editorial white surface & cards */
+/* Soft dark contrast cards matching Obsidian Violet theme */
 .apple-light-section {
   background-color: var(--light-bg);
   color: var(--light-text);
@@ -186,31 +184,34 @@ h4,
 
 .apple-card {
   background: var(--light-bg-alt);
-  border: 1px solid transparent;
+  border: 1px solid var(--light-border);
   transition:
     transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
     background-color 0.35s ease,
+    border-color 0.35s ease,
     box-shadow 0.42s ease;
 }
 
 .apple-card:hover {
   transform: translateY(-4px);
-  background: #ebebef;
-  box-shadow: 0 22px 44px -22px rgba(0, 0, 0, 0.14);
+  border-color: var(--border-hover);
+  box-shadow: 0 22px 44px -22px rgba(0, 0, 0, 0.65);
 }
 
 .apple-white-tile {
-  background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.04);
-  box-shadow: 0 12px 32px -18px rgba(0, 0, 0, 0.08);
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 12px 32px -18px rgba(0, 0, 0, 0.45);
   transition:
     transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.35s ease,
     box-shadow 0.42s ease;
 }
 
 .apple-white-tile:hover {
   transform: translateY(-4px);
-  box-shadow: 0 24px 48px -20px rgba(0, 0, 0, 0.14);
+  border-color: var(--border-hover);
+  box-shadow: 0 24px 48px -20px rgba(0, 0, 0, 0.65);
 }
 
 .text-luminous-dark {

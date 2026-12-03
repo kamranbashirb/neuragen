@@ -1,0 +1,24 @@
+{
+  "template": "AI Copilot Usage & Token Unit Economics",
+  "version": "1.0.0",
+  "author": "NeuraGen (https://neuragen.in)",
+  "compatibleWith": ["Langfuse / Postgres", "Superset", "Grafana", "Next.js"],
+  "kpis": [
+    {
+      "id": "cost_per_cited_answer",
+      "label": "Cost per Grounded Query ($)",
+      "formula": "SUM(input_cost_usd + output_cost_usd) / NULLIF(COUNT(*) FILTER (WHERE citation_count > 0), 0)"
+    },
+    {
+      "id": "p95_ttft_ms",
+      "label": "p95 Time-to-First-Token (ms)",
+      "formula": "PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY ttft_ms)"
+    },
+    {
+      "id": "human_gate_approval_rate",
+      "label": "Action Gate Approval Rate %",
+      "formula": "COUNT(*) FILTER (WHERE action_status = 'APPROVED') * 100.0 / NULLIF(COUNT(*) FILTER (WHERE action_proposed = TRUE), 0)"
+    }
+  ],
+  "sampleSql": "SELECT DATE_TRUNC('day', created_at) AS day, model_id, COUNT(*) AS requests, AVG(citation_count) AS avg_citations, SUM(total_cost_usd) AS spend_usd FROM llm_telemetry GROUP BY 1, 2 ORDER BY 1 DESC;"
+}

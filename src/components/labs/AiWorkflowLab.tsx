@@ -40,11 +40,11 @@ export function AiWorkflowLab() {
 
   return (
     <div className="glass-surface rounded-2xl p-5 sm:p-7">
-      <div className="border-b border-[rgba(155,180,255,0.12)] pb-4">
-        <span className="font-mono-tech text-[11px] text-[#91AFFF]">
+      <div className="border-b border-[rgba(196,171,228,0.12)] pb-4">
+        <span className="font-mono-tech text-[11px] text-[#C4ABE4]">
           AI ARCHITECTURE BLUEPRINT · INTERACTIVE PIPELINE INSPECTOR
         </span>
-        <h3 className="mt-1 font-display text-xl font-semibold text-[#F5F7FF]">
+        <h3 className="mt-1 font-display text-xl font-semibold text-[#FFFFFF]">
           How NeuraGen Keeps AI Applications Dependable
         </h3>
       </div>
@@ -60,24 +60,24 @@ export function AiWorkflowLab() {
               onClick={() => setActiveId(node.id)}
               className={`rounded-xl border p-4 text-left transition ${
                 active
-                  ? "border-[#91AFFF]/50 bg-[#111B38]"
-                  : "border-[rgba(155,180,255,0.12)] bg-[#070C20]/80 hover:border-[#91AFFF]/30"
+                  ? "border-[#C4ABE4]/50 bg-[#26164A]"
+                  : "border-[rgba(196,171,228,0.12)] bg-[#090517]/80 hover:border-[#C4ABE4]/30"
               }`}
             >
-              <Icon className={`h-5 w-5 ${active ? "text-[#91AFFF]" : "text-[#69748E]"}`} />
-              <div className="mt-3 text-sm font-semibold text-[#F5F7FF]">{node.title}</div>
-              <div className="mt-1 text-xs text-[#A0AAC1]">{node.summary}</div>
+              <Icon className={`h-5 w-5 ${active ? "text-[#C4ABE4]" : "text-[#70648A]"}`} />
+              <div className="mt-3 text-sm font-semibold text-[#FFFFFF]">{node.title}</div>
+              <div className="mt-1 text-xs text-[#A89DC2]">{node.summary}</div>
             </button>
           );
         })}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[rgba(155,180,255,0.12)] bg-[#05091C] px-4 py-3 text-xs">
-        <span className="inline-flex items-center gap-2 font-medium text-[#C9DBFF]">
-          <CheckCircle2 className="h-4 w-4 text-[#91AFFF]" />
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[rgba(196,171,228,0.12)] bg-[#030108] px-4 py-3 text-xs">
+        <span className="inline-flex items-center gap-2 font-medium text-[#EDE5FA]">
+          <CheckCircle2 className="h-4 w-4 text-[#C4ABE4]" />
           {current.title} Contract:
         </span>
-        <span className="font-mono text-[#A0AAC1]">{current.contract}</span>
+        <span className="font-mono text-[#A89DC2]">{current.contract}</span>
       </div>
     </div>
   );

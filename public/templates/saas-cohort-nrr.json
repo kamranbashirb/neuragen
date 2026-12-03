@@ -1,0 +1,19 @@
+{
+  "template": "SaaS Cohort Retention & NRR Scorecard",
+  "version": "1.0.0",
+  "author": "NeuraGen (https://neuragen.in)",
+  "compatibleWith": ["dbt + PostgreSQL", "Looker", "Metabase", "Power BI"],
+  "kpis": [
+    {
+      "id": "nrr_12m",
+      "label": "Net Revenue Retention (NRR)",
+      "formula": "(starting_arr + expansion_arr - churn_arr - contraction_arr) / NULLIF(starting_arr, 0)"
+    },
+    {
+      "id": "grr_12m",
+      "label": "Gross Revenue Retention (GRR)",
+      "formula": "(starting_arr - churn_arr - contraction_arr) / NULLIF(starting_arr, 0)"
+    }
+  ],
+  "sampleSql": "SELECT cohort_month, month_number, ROUND(SUM(mrr) * 100.0 / MAX(cohort_start_mrr), 1) AS nrr_pct FROM cohort_mrr_matrix GROUP BY 1, 2 ORDER BY 1, 2;"
+}

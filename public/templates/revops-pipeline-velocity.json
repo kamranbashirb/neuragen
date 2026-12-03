@@ -1,0 +1,19 @@
+{
+  "template": "Pipeline Velocity & RevOps Funnel",
+  "version": "1.0.0",
+  "author": "NeuraGen (https://neuragen.in)",
+  "compatibleWith": ["HubSpot / Salesforce Sync", "Power BI", "Looker"],
+  "kpis": [
+    {
+      "id": "sql_to_win_rate",
+      "label": "SQL-to-Closed-Won %",
+      "formula": "COUNT(*) FILTER (WHERE stage = 'closed_won') * 100.0 / NULLIF(COUNT(*), 0)"
+    },
+    {
+      "id": "weighted_pipeline_usd",
+      "label": "Stage-Weighted Pipeline",
+      "formula": "SUM(deal_amount_usd * stage_probability)"
+    }
+  ],
+  "sampleSql": "SELECT owner_segment, stage, COUNT(*) AS deals, AVG(EXTRACT(DAY FROM NOW() - stage_entered_at)) AS avg_days_in_stage FROM crm_opportunities WHERE is_open = TRUE GROUP BY 1, 2;"
+}

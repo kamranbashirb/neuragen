@@ -1,0 +1,25 @@
+{
+  "template": "Meridian Executive BI & Revenue Cockpit",
+  "version": "1.2.0",
+  "author": "NeuraGen (https://neuragen.in)",
+  "compatibleWith": ["Power BI", "Looker", "Apache Superset", "Next.js + SVG"],
+  "kpis": [
+    {
+      "id": "mrr_net",
+      "label": "Net Monthly Recurring Revenue",
+      "formula": "SUM(new_mrr + expansion_mrr - contraction_mrr - churned_mrr)"
+    },
+    {
+      "id": "pipeline_velocity_days",
+      "label": "Median Pipeline Velocity (Days)",
+      "formula": "PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY closed_won_at - sql_created_at)"
+    },
+    {
+      "id": "cohort_retention_pct",
+      "label": "Logo Cohort Retention %",
+      "formula": "COUNT(DISTINCT active_accounts_m_n) * 100.0 / NULLIF(COUNT(DISTINCT cohort_start_accounts), 0)"
+    }
+  ],
+  "dimensions": ["horizon (30d/90d/12m)", "channel (self-serve/b2b-annual/api)", "cohort"],
+  "sampleSql": "SELECT DATE_TRUNC('week', event_date) AS period, channel, cohort, SUM(revenue_usd) AS revenue_usd FROM rev_daily_facts GROUP BY 1, 2, 3 ORDER BY 1;"
+}

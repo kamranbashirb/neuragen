@@ -1,212 +1,319 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import Image from "next/image";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight } from "lucide-react";
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from "framer-motion";
+import {
+  ArrowRight,
+  AudioWaveform,
+  BarChart3,
+  BrainCircuit,
+  Code2,
+  Layers,
+  ScanEye,
+} from "lucide-react";
 
-gsap.registerPlugin(ScrollTrigger);
-
-const SHOWCASE_SLIDES = [
+const WORKSPACE_TABS = [
   {
     id: "ai",
-    label: "AI & ML",
-    headline: "Intelligence engineered for everyday operations.",
-    description:
-      "Custom AI applications, grounded assistants, and workflow automation built around real business decisions.",
-    href: "/services/ai-development",
-    cta: "Explore AI & ML",
-    image: "/images/enterprise-agentic-orb.jpg",
-    alt: "NeuraGen AI architecture visualization",
+    label: "AI & Copilots",
+    icon: BrainCircuit,
+    headline: "Grounded assistants built on your own documents.",
+    summary:
+      "Every answer cites its source passage and asks for human approval before making changes.",
+    metricLabel: "Pilot lookup speed",
+    metricValue: "12m → 38s",
+    subMetric: "100% cited answers",
+    href: "/work/neural-knowledge-copilot",
+    cta: "Try Helios Assistant",
+    points: [32, 38, 44, 52, 61, 68, 79, 88],
   },
   {
     id: "data",
-    label: "Data & Vision",
-    headline: "Ground truth calibrated with precision.",
-    description:
-      "Structured image, video, text, and audio annotation workflows backed by disciplined quality assurance.",
-    href: "/services/data-annotation",
-    cta: "Explore Data Services",
-    image: "/images/real-data-vision-lab.jpg",
-    alt: "Computer vision calibration and sensor workbench",
+    label: "Vision & Data",
+    icon: ScanEye,
+    headline: "Clean labels and automated checks before training.",
+    summary:
+      "Spot loose bounding boxes, missing tags, and duplicate frames early with a pilot calibration batch.",
+    metricLabel: "Label error drop",
+    metricValue: "11.4% → 1.8%",
+    subMetric: "Zero schema errors",
+    href: "/work/visionguard-annotation-pipeline",
+    cta: "Try VisionGuard Canvas",
+    points: [85, 76, 68, 54, 42, 30, 22, 14],
   },
   {
     id: "software",
-    label: "Software",
-    headline: "Digital products built to feel effortless.",
-    description:
-      "Modern web platforms, multi-user SaaS systems, and clean APIs crafted for clarity and long-term scale.",
-    href: "/services/web-development",
-    cta: "Explore Development",
-    image: "/images/real-dev-coding.jpg",
-    alt: "Software engineer crafting clean code on laptop",
+    label: "Web & SaaS",
+    icon: Code2,
+    headline: "Fast, calm web apps built to last.",
+    summary:
+      "Clean interfaces, reliable APIs, and responsive dashboards designed around real team workflows.",
+    metricLabel: "Audit score",
+    metricValue: "98 / 100",
+    subMetric: "42 reusable components",
+    href: "/work/nexus-saas-command",
+    cta: "Explore SaaS Work",
+    points: [44, 50, 58, 63, 72, 81, 90, 96],
   },
   {
     id: "design",
-    label: "Design",
+    label: "Product Design",
+    icon: Layers,
     headline: "Interfaces people understand at a glance.",
-    description:
-      "Thoughtful user research, interactive prototypes, and cohesive design systems across desktop and mobile.",
-    href: "/services/ui-ux-design",
-    cta: "Explore Product Design",
-    image: "/images/real-uiux-workspace.jpg",
-    alt: "Product designer workspace with clean interface wireframes",
+    summary:
+      "Consistent typography, calm dark surfaces, and accessible interactions from wireframe to final code.",
+    metricLabel: "Handoff friction",
+    metricValue: "-45%",
+    subMetric: "WCAG AA verified",
+    href: "/work/orbital-design-system",
+    cta: "View Design System",
+    points: [40, 48, 55, 62, 70, 78, 84, 92],
   },
   {
     id: "analytics",
     label: "Analytics",
-    headline: "Clarity across every metric that matters.",
-    description:
-      "Executive KPI dashboards, automated reporting pipelines, and clean exploratory data analysis.",
-    href: "/services/business-intelligence",
-    cta: "Explore Intelligence",
-    image: "/images/bi-telemetry-prism.jpg",
-    alt: "Clean business intelligence prism and analytical curves",
+    icon: BarChart3,
+    headline: "One clear view instead of six spreadsheets.",
+    summary:
+      "Filter cohorts, channels, and timeframes interactively so leadership sees what changed in seconds.",
+    metricLabel: "Reporting saved",
+    metricValue: "9 hrs/wk",
+    subMetric: "Instant cohort slices",
+    href: "/work/meridian-bi-telemetry",
+    cta: "Open Meridian Dashboard",
+    points: [28, 35, 42, 51, 58, 66, 75, 86],
   },
   {
     id: "audio",
-    label: "Audio",
-    headline: "Sound that brings digital worlds to life.",
-    description:
-      "Original game audio, subtle UI feedback, AI voice cues, and Wwise/FMOD engine implementation.",
-    href: "/services/game-audio",
-    cta: "Explore Sound Studio",
-    image: "/images/real-sound-studio.jpg",
-    alt: "Sound designer at modern studio console with monitors",
+    label: "Game & App Audio",
+    icon: AudioWaveform,
+    headline: "Adaptive sound that responds to every moment.",
+    summary:
+      "Original game scores, calm UI chimes, and Wwise/FMOD crossfading built specifically for your product.",
+    metricLabel: "Blend speed",
+    metricValue: "< 120ms",
+    subMetric: "4 live adaptive layers",
+    href: "/work/echoes-interactive-audio",
+    cta: "Play Audio Crossfader",
+    points: [22, 34, 49, 64, 72, 81, 89, 94],
   },
 ] as const;
 
 export function HeroProductDashboard() {
-  const [activeId, setActiveId] = useState<(typeof SHOWCASE_SLIDES)[number]["id"]>("ai");
-  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [activeId, setActiveId] =
+    useState<(typeof WORKSPACE_TABS)[number]["id"]>("ai");
+  const prefersReduced = useReducedMotion();
+  const containerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const el = wrapperRef.current;
-    if (!el) return;
-    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const isDesktop = window.matchMedia("(min-width: 1024px)").matches;
-    if (prefersReduced || !isDesktop) return;
+  const { scrollYProgress } = useScroll({
+    target: containerRef,
+    offset: ["start end", "center center"],
+  });
+  const liftY = useTransform(scrollYProgress, [0, 1], [36, 0]);
+  const liftScale = useTransform(scrollYProgress, [0, 1], [0.955, 1]);
+  const liftRotateX = useTransform(scrollYProgress, [0, 1], [6, 0]);
 
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        el,
-        {
-          y: 34,
-          rotateX: 7,
-          scale: 0.97,
-          transformPerspective: 1400,
-        },
-        {
-          y: -52,
-          rotateX: 0,
-          scale: 1,
-          ease: "none",
-          scrollTrigger: {
-            trigger: el,
-            start: "top bottom",
-            end: "bottom top",
-            scrub: true,
-          },
-        }
-      );
-    }, wrapperRef);
+  const current =
+    WORKSPACE_TABS.find((t) => t.id === activeId) ?? WORKSPACE_TABS[0];
 
-    return () => ctx.revert();
-  }, []);
-
-  const current = SHOWCASE_SLIDES.find((s) => s.id === activeId) ?? SHOWCASE_SLIDES[0];
+  const w = 520;
+  const h = 150;
+  const coords = current.points.map((v, i) => ({
+    x: 16 + (i * (w - 32)) / (current.points.length - 1),
+    y: h - 18 - (v / 100) * (h - 36),
+  }));
+  const line = coords
+    .map((c, i) => `${i === 0 ? "M" : "L"} ${c.x} ${c.y}`)
+    .join(" ");
+  const area = `${line} L ${coords[coords.length - 1].x} ${h - 18} L ${coords[0].x} ${h - 18} Z`;
 
   return (
-    <div ref={wrapperRef} className="relative mx-auto mt-14 w-full max-w-[1060px]">
-      {/* Soft Horizon Aura */}
-      <div
+    <motion.div
+      ref={containerRef}
+      style={
+        prefersReduced
+          ? undefined
+          : {
+              y: liftY,
+              scale: liftScale,
+              rotateX: liftRotateX,
+              transformPerspective: 1400,
+            }
+      }
+      className="relative mx-auto mt-6 w-full max-w-[980px] will-change-transform"
+    >
+      {/* Breathing violet halo framing the window */}
+      <motion.div
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-x-10 -top-12 h-32 rounded-full bg-[radial-gradient(ellipse_at_center,var(--eclipse-glow-2),transparent_70%)] blur-2xl"
+        animate={
+          prefersReduced
+            ? undefined
+            : { opacity: [0.65, 1, 0.65], scale: [0.98, 1.03, 0.98] }
+        }
+        transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+        className="pointer-events-none absolute -inset-x-6 -top-10 h-64 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(139,92,246,0.34),rgba(38,22,74,0.38)_45%,transparent_75%)] blur-3xl"
       />
 
-      {/* Apple-style Segmented Selector Pills */}
-      <div className="mb-5 flex justify-center">
-        <div
-          role="tablist"
-          aria-label="Studio discipline showcase"
-          className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-[var(--border-subtle)] bg-[var(--surface)]/75 p-1.5 backdrop-blur-xl"
-        >
-          {SHOWCASE_SLIDES.map((slide) => {
-            const active = slide.id === activeId;
-            return (
-              <button
-                key={slide.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setActiveId(slide.id)}
-                className={`shrink-0 rounded-full px-4 py-1.5 text-[13px] font-medium transition-all duration-200 ${
-                  active
-                    ? "bg-[var(--text-white)] text-[#05091C] shadow-sm"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-white)]"
-                }`}
+      <div className="relative overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[#06030E]/95 shadow-[0_30px_100px_-20px_rgba(0,0,0,0.95),0_0_60px_-24px_rgba(139,92,246,0.45)] backdrop-blur-2xl">
+        {/* Minimal macOS-style window header */}
+        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[#0A0516]/90 px-4 py-3">
+          <div className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#FF5F56]/70" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[#FFBD2E]/70" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[#27C93F]/70" />
+          </div>
+          <span className="text-[11.5px] font-medium text-[var(--text-muted)]">
+            Studio Overview · {current.label}
+          </span>
+          <div className="w-10" />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12">
+          {/* Fluid Sidebar Tabs with Shared layoutId Pill */}
+          <div className="flex snap-x snap-mandatory gap-1.5 overflow-x-auto border-b border-[var(--border-subtle)] bg-[#05020C] p-3 lg:col-span-3 lg:flex-col lg:border-b-0 lg:border-r lg:p-4">
+            {WORKSPACE_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const isSelected = tab.id === activeId;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveId(tab.id)}
+                  className={`relative flex shrink-0 snap-start items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-medium transition-colors ${
+                    isSelected
+                      ? "text-white"
+                      : "text-[var(--text-secondary)] hover:text-white"
+                  }`}
+                >
+                  {isSelected && (
+                    <motion.span
+                      layoutId="studio-sidebar-pill"
+                      transition={{ type: "spring", stiffness: 360, damping: 30 }}
+                      className="absolute inset-0 rounded-xl border border-[var(--border-hover)] bg-[#26164A]/70 shadow-[0_0_20px_-8px_rgba(196,171,228,0.45)]"
+                    />
+                  )}
+                  <Icon
+                    className={`relative z-10 h-4 w-4 shrink-0 transition-colors ${
+                      isSelected ? "text-[var(--blue-primary)]" : "text-[var(--text-muted)]"
+                    }`}
+                  />
+                  <span className="relative z-10">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Animated Main Preview Pane */}
+          <div className="p-6 text-left sm:p-8 lg:col-span-9">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={current.id}
+                initial={prefersReduced ? false : { opacity: 0, y: 10, filter: "blur(4px)" }}
+                animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                exit={prefersReduced ? undefined : { opacity: 0, y: -8, filter: "blur(4px)" }}
+                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
               >
-                {slide.label}
-              </button>
-            );
-          })}
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-12 md:items-start">
+                  <div className="md:col-span-7">
+                    <div className="text-xs font-medium text-[var(--blue-primary)]">
+                      {current.label}
+                    </div>
+                    <h2 className="mt-2 font-display text-2xl font-semibold leading-snug tracking-tight text-white">
+                      {current.headline}
+                    </h2>
+                    <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
+                      {current.summary}
+                    </p>
+
+                    <Link
+                      href={current.href}
+                      className="btn-sheen mt-6 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#030108] transition hover:scale-[1.02] hover:bg-[var(--blue-light)]"
+                    >
+                      {current.cta} <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </div>
+
+                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[#0B0619]/85 p-4 md:col-span-5">
+                    <div className="text-[11px] text-[var(--text-muted)]">
+                      {current.metricLabel}
+                    </div>
+                    <div className="mt-1 font-display text-3xl font-semibold text-white">
+                      {current.metricValue}
+                    </div>
+                    <div className="mt-1 text-xs text-[var(--blue-primary)]">
+                      {current.subMetric}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Animated Glowing Curve Drawing */}
+                <div className="mt-6 rounded-xl border border-[var(--border-subtle)] bg-[#080412]/90 p-4">
+                  <svg
+                    viewBox={`0 0 ${w} ${h}`}
+                    className="block h-32 w-full overflow-visible"
+                    aria-hidden="true"
+                  >
+                    <defs>
+                      <linearGradient id="heroWinArea" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="rgba(139, 92, 246, 0.42)" />
+                        <stop offset="100%" stopColor="rgba(139, 92, 246, 0.0)" />
+                      </linearGradient>
+                    </defs>
+                    <motion.path
+                      d={area}
+                      fill="url(#heroWinArea)"
+                      initial={prefersReduced ? false : { opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ duration: 0.45 }}
+                    />
+                    <motion.path
+                      d={line}
+                      fill="none"
+                      stroke="#C4ABE4"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      initial={prefersReduced ? false : { pathLength: 0 }}
+                      animate={{ pathLength: 1 }}
+                      transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+                    />
+                    {coords.map((c, idx) => {
+                      const isLast = idx === coords.length - 1;
+                      return (
+                        <g key={idx}>
+                          {isLast && !prefersReduced && (
+                            <motion.circle
+                              cx={c.x}
+                              cy={c.y}
+                              r={9}
+                              fill="rgba(196, 171, 228, 0.28)"
+                              animate={{ scale: [0.85, 1.35, 0.85], opacity: [0.4, 0.85, 0.4] }}
+                              transition={{ duration: 2.2, repeat: Infinity }}
+                            />
+                          )}
+                          <circle
+                            cx={c.x}
+                            cy={c.y}
+                            r={isLast ? 4.5 : 2.5}
+                            fill={isLast ? "#FFFFFF" : "#C4ABE4"}
+                          />
+                        </g>
+                      );
+                    })}
+                  </svg>
+                </div>
+              </motion.div>
+            </AnimatePresence>
+          </div>
         </div>
       </div>
-
-      {/* Calm, High-Whitespace Apple-Inspired Showcase Frame */}
-      <div className="relative overflow-hidden rounded-[26px] border border-[var(--border-subtle)] bg-[var(--bg-secondary)]/90 shadow-[0_-16px_80px_-24px_var(--spotlight-color),0_32px_90px_-30px_rgba(0,0,0,0.92)] backdrop-blur-2xl">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={current.id}
-            initial={{ opacity: 0.4, scale: 1.01 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0.4 }}
-            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-            className="grid grid-cols-1 items-center lg:grid-cols-12"
-          >
-            {/* Left Clean Editorial Copy */}
-            <div className="p-8 text-left sm:p-11 lg:col-span-5">
-              <div className="text-[12px] font-medium tracking-wide text-[var(--blue-primary)]">
-                {current.label}
-              </div>
-              <h2 className="mt-3 font-display text-2xl font-semibold leading-snug tracking-tight text-[var(--text-white)] sm:text-[28px]">
-                {current.headline}
-              </h2>
-              <p className="mt-4 text-[15px] leading-relaxed text-[var(--text-secondary)]">
-                {current.description}
-              </p>
-              <Link
-                href={current.href}
-                className="group mt-7 inline-flex items-center gap-2 text-[14.5px] font-medium text-[var(--blue-light)] transition hover:text-[var(--text-white)]"
-              >
-                <span>{current.cta}</span>
-                <ArrowRight className="h-4 w-4 text-[var(--blue-primary)] transition-transform group-hover:translate-x-1" />
-              </Link>
-            </div>
-
-            {/* Right Edge-Blended Studio Visual */}
-            <div className="relative aspect-[16/10] w-full overflow-hidden lg:col-span-7 lg:aspect-[16/11]">
-              <Image
-                src={current.image}
-                alt={current.alt}
-                fill
-                sizes="(max-width: 1024px) 100vw, 620px"
-                className="object-cover"
-                style={{
-                  maskImage:
-                    "linear-gradient(to left, rgba(0,0,0,1) 52%, rgba(0,0,0,0.45) 82%, transparent 100%)",
-                  WebkitMaskImage:
-                    "linear-gradient(to left, rgba(0,0,0,1) 52%, rgba(0,0,0,0.45) 82%, transparent 100%)",
-                }}
-                priority
-              />
-            </div>
-          </motion.div>
-        </AnimatePresence>
-      </div>
-    </div>
+    </motion.div>
   );
 }

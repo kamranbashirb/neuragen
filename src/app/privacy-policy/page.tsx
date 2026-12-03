@@ -11,15 +11,15 @@ export const metadata: Metadata = {
 export default function PrivacyPolicyPage() {
   return (
     <section className="mx-auto max-w-[900px] px-5 pb-24 pt-36 sm:px-8 sm:pt-44">
-      <span className="font-mono-tech text-[11px] text-[#91AFFF]">
+      <span className="font-mono-tech text-[11px] text-[#C4ABE4]">
         LEGAL & TRANSPARENCY
       </span>
-      <h1 className="text-service mt-4 text-[#F5F7FF]">Privacy Policy</h1>
-      <p className="mt-3 text-xs text-[#69748E]">Last updated: November 2026</p>
+      <h1 className="text-service mt-4 text-[#FFFFFF]">Privacy Policy</h1>
+      <p className="mt-3 text-xs text-[#70648A]">Last updated: November 2026</p>
 
-      <div className="mt-10 space-y-8 text-[15.5px] leading-relaxed text-[#A0AAC1]">
+      <div className="mt-10 space-y-8 text-[15.5px] leading-relaxed text-[#A89DC2]">
         <section>
-          <h2 className="font-display text-xl font-semibold text-[#F5F7FF]">
+          <h2 className="font-display text-xl font-semibold text-[#FFFFFF]">
             1. Information You Provide
           </h2>
           <p className="mt-3">
@@ -32,7 +32,7 @@ export default function PrivacyPolicyPage() {
         </section>
 
         <section>
-          <h2 className="font-display text-xl font-semibold text-[#F5F7FF]">
+          <h2 className="font-display text-xl font-semibold text-[#FFFFFF]">
             2. How We Use Information
           </h2>
           <p className="mt-3">
@@ -44,7 +44,7 @@ export default function PrivacyPolicyPage() {
         </section>
 
         <section>
-          <h2 className="font-display text-xl font-semibold text-[#F5F7FF]">
+          <h2 className="font-display text-xl font-semibold text-[#FFFFFF]">
             3. Browser Storage & Analytics
           </h2>
           <p className="mt-3">
@@ -57,7 +57,7 @@ export default function PrivacyPolicyPage() {
         </section>
 
         <section>
-          <h2 className="font-display text-xl font-semibold text-[#F5F7FF]">
+          <h2 className="font-display text-xl font-semibold text-[#FFFFFF]">
             4. Contact & Deletion Requests
           </h2>
           <p className="mt-3">
@@ -65,7 +65,7 @@ export default function PrivacyPolicyPage() {
             contact{" "}
             <a
               href={`mailto:${SITE_CONFIG.email}`}
-              className="text-[#91AFFF] underline"
+              className="text-[#C4ABE4] underline"
             >
               {SITE_CONFIG.email}
             </a>

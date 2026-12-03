@@ -44,6 +44,122 @@ export const INSIGHT_CATEGORIES: InsightCategory[] = [
 
 export const INSIGHTS: InsightArticle[] = [
   {
+    slug: "how-we-qa-a-vision-dataset",
+    title: "How We QA a Vision Dataset",
+    seoTitle: "How We QA a Vision Dataset — Calibration, Schema & IoU Audits | NeuraGen",
+    metaDescription:
+      "Inside NeuraGen's practical computer vision QA workflow: 200-frame pilot calibration, tight-margin checks, occlusion rules, and COCO/YOLO schema validation.",
+    category: "Data & Computer Vision",
+    readTime: "4 min read",
+    publishedAt: "2026-11-28",
+    updatedAt: "2026-12-01",
+    author: "Kamran Bashir",
+    excerpt:
+      "A step-by-step look at how we catch loose bounding boxes, occlusion drift, and broken export schemas before a training run starts.",
+    sections: [
+      {
+        h2: "1. Start With a 200-Frame Calibration Batch",
+        paragraphs: [
+          "Before labeling thousands of frames, we run a 200-to-500 frame calibration batch and inspect every edge case with the ML team. Most label drift starts from ambiguous edge rules—like whether a partially occluded pedestrian behind a parked car gets a single full-body box or two visible-part masks.",
+        ],
+        h3: [
+          {
+            title: "Tight-Margin Pixel Tolerances",
+            body: "Every bounding box is audited against a strict pixel margin budget so models do not learn background sky or asphalt inside target coordinates.",
+          },
+          {
+            title: "Occlusion & Truncation Flags",
+            body: "Targets cut off by the frame border or hidden more than 40% receive explicit boolean attributes so evaluation splits can score them separately.",
+          },
+        ],
+      },
+      {
+        h2: "2. Automated Schema & Geometry Checks",
+        paragraphs: [
+          "Human review catches semantic mistakes; programmatic validators catch structural bugs. Before any dataset ships, we run automated checks for degenerate micro-boxes (<18px), duplicate IoU collisions (>0.75 overlap on the same class), self-intersecting polygons, and out-of-frame normalized coordinates.",
+        ],
+      },
+    ],
+    relatedLinks: [
+      { label: "Try VisionGuard Live QA Demo", href: "/work/visionguard-annotation-pipeline" },
+      { label: "Data Quality Assurance", href: "/services/data-quality-assurance" },
+    ],
+  },
+  {
+    slug: "designing-adaptive-audio-in-wwise",
+    title: "Designing Adaptive Audio in Wwise",
+    seoTitle: "Designing Adaptive Audio in Wwise — RTPCs, Stems & Voice Budgets | NeuraGen",
+    metaDescription:
+      "How NeuraGen architects interactive game scores in Wwise and FMOD using RTPC intensity curves, vertical stem crossfading, and clean voice-limit busing.",
+    category: "Game Audio",
+    readTime: "5 min read",
+    publishedAt: "2026-11-30",
+    updatedAt: "2026-12-02",
+    author: "Kamran Bashir",
+    excerpt:
+      "How we map gameplay telemetry to RTPC curves, crossfade synchronized stems from calm exploration to combat, and keep voice budgets lean.",
+    sections: [
+      {
+        h2: "1. Vertical Layering vs. Horizontal Transitions",
+        paragraphs: [
+          "When combat erupts mid-exploration, hard-cutting to a new music track breaks immersion. We structure cues as tempo-locked vertical stems—Ambient Pad, Tactical Pulse, Combat Percussion, and Crisis Lead—driven by a single normalized RTPC parameter (e.g., Combat_Intensity from 0 to 100).",
+        ],
+        h3: [
+          {
+            title: "RTPC Smoothing & Slew Rates",
+            body: "Applying asymmetric attack and release slew rates lets combat layers swell in quickly over ~150ms while decaying gently over 2–3 seconds once danger clears.",
+          },
+          {
+            title: "Sidechain Bus Ducking",
+            body: "Critical gameplay stingers and dialogue buses duck mid-range frequencies in the music stem by 3–4 dB so alerts cut through without raising overall loudness.",
+          },
+        ],
+      },
+      {
+        h2: "2. Voice Limits & Loudness Calibration",
+        paragraphs: [
+          "Every Wwise Actor-Mixer hierarchy sets explicit virtual-voice fallbacks and playback limits per enemy archetype, keeping peak active voices predictable while targeting -23 LUFS integrated headroom.",
+        ],
+      },
+    ],
+    relatedLinks: [
+      { label: "Play Echoes Adaptive Audio Lab", href: "/work/echoes-interactive-audio" },
+      { label: "Audio Implementation", href: "/services/audio-implementation" },
+    ],
+  },
+  {
+    slug: "building-citation-first-enterprise-copilots",
+    title: "Building Citation-First Enterprise Copilots",
+    seoTitle: "Building Citation-First Enterprise Copilots | NeuraGen",
+    metaDescription:
+      "Practical engineering patterns for grounded enterprise AI assistants: permission-scoped retrieval, inline citations, and confirmation-gated actions.",
+    category: "Artificial Intelligence",
+    readTime: "4 min read",
+    publishedAt: "2026-12-01",
+    updatedAt: "2026-12-02",
+    author: "Kamran Bashir",
+    excerpt:
+      "Why reliable internal AI assistants start with permission-scoped retrieval, verifiable passage citations, and human-confirmed write gates.",
+    sections: [
+      {
+        h2: "1. Separate Retrieval Grounding From Model Fluency",
+        paragraphs: [
+          "Fluency hides fabrication. Every enterprise copilot we build pairs hybrid keyword + semantic search with strict source-ID bindings so operators can click any claim and inspect the original policy clause side-by-side.",
+        ],
+      },
+      {
+        h2: "2. Confirmation Gates for External Writes",
+        paragraphs: [
+          "Reading a refund policy is low-risk; issuing a credit or updating a CRM record is not. Write tools return structured JSON previews that require explicit human confirmation before mutating downstream APIs.",
+        ],
+      },
+    ],
+    relatedLinks: [
+      { label: "Test Helios Copilot Live", href: "/work/neural-knowledge-copilot" },
+      { label: "AI Development", href: "/services/ai-development" },
+    ],
+  },
+  {
     slug: "how-businesses-can-start-implementing-ai",
     title: "How Businesses Can Start Implementing AI",
     seoTitle: "How Businesses Can Start Implementing AI Practically | NeuraGen",

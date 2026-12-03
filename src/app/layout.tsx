@@ -7,7 +7,9 @@ import { Footer } from "@/components/Footer";
 import { PageIntroLoader } from "@/components/PageIntroLoader";
 import { JsonLd, organizationSchema, websiteSchema } from "@/components/JsonLd";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { SoundExperienceProvider } from "@/components/SoundExperienceProvider";
 import { ScrollProgressBeam } from "@/components/TextEffects";
+import { CursorAmbientGlow } from "@/components/CursorAmbientGlow";
 import { NeuraGenChatWidget } from "@/components/NeuraGenChatWidget";
 
 const sora = Sora({
@@ -68,22 +70,25 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col bg-[var(--bg-primary)] text-[var(--text-white)] selection:bg-[var(--blue-electric)]/35 selection:text-[var(--text-white)]">
         <ThemeProvider>
-          <a
-            href="#main-content"
-            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-lg focus:bg-[var(--blue-primary)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#05091C]"
-          >
-            Skip to main content
-          </a>
-          <JsonLd data={organizationSchema()} />
-          <JsonLd data={websiteSchema()} />
-          <ScrollProgressBeam />
-          <PageIntroLoader />
-          <Navbar />
-          <main id="main-content" className="flex-1">
-            {children}
-          </main>
-          <Footer />
-          <NeuraGenChatWidget />
+          <SoundExperienceProvider>
+            <a
+              href="#main-content"
+              className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-lg focus:bg-[var(--blue-primary)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#030108]"
+            >
+              Skip to main content
+            </a>
+            <JsonLd data={organizationSchema()} />
+            <JsonLd data={websiteSchema()} />
+            <ScrollProgressBeam />
+            <CursorAmbientGlow />
+            <PageIntroLoader />
+            <Navbar />
+            <main id="main-content" className="flex-1">
+              {children}
+            </main>
+            <Footer />
+            <NeuraGenChatWidget />
+          </SoundExperienceProvider>
         </ThemeProvider>
       </body>
     </html>
