@@ -10,12 +10,16 @@ export interface SoyAudioBands {
 }
 
 interface SoyGlslOrbProps {
-  /** Real-time audio amplitude & 3-band FFT energy from ElevenLabs */
-  audioBandsRef: React.MutableRefObject<SoyAudioBands>;
+  /** Real-time audio sampler called once per animation frame (zero React re-renders) */
+  sampleAudioRef?: React.MutableRefObject<(() => SoyAudioBands) | null>;
+  /** Fallback direct ref if caller updates bands externally */
+  audioBandsRef?: React.MutableRefObject<SoyAudioBands>;
   /** Current interaction mode: 0 = idle, 1 = connecting, 2 = listening, 3 = speaking */
   modeRef: React.MutableRefObject<number>;
   /** Normalized cursor position (-1..1, -1..1) */
   mouseRef: React.MutableRefObject<{ x: number; y: number }>;
+  /** Optional halo element behind the orb driven directly by GPU transform/opacity */
+  haloRef?: React.RefObject<HTMLDivElement | null>;
   /** Respect user prefers-reduced-motion */
   reducedMotion?: boolean;
   className?: string;
@@ -30,18 +34,18 @@ void main() {
 }
 `;
 
-// Real-time 3D ray-marched SDF organic liquid-glass sphere matching the dark hollow
-// obsidian core + glowing electric ice-cyan overlapping rim folds aesthetic.
-// Light intensity, fold amplitude, and corona respond continuously to live voice FFT
-// energy for both listening (user voice) and speaking (Soy voice).
+// Real-time 3D ray-marched SDF neutral monochrome Apple Liquid Glass orb.
+// Uses monotonically integrated uPhase (never multiplies total time by speed) so
+// transitions between idle, connecting, listening, and speaking never jump or stutter.
 const FRAGMENT_SHADER = `
 precision highp float;
 
 varying vec2 vUv;
-uniform float uTime;
+uniform float uPhase;
+uniform float uOrbitPhase;
 uniform float uAudio;
-uniform vec3 uBands; // x = low, y = mid, z = high
-uniform float uMode; // 0 idle, 1 connecting, 2 listening, 3 speaking
+uniform vec3 uBands;       // x = low, y = mid, z = high
+uniform vec4 uModeWeights; // x = active, y = connecting, z = listening, w = speaking
 uniform vec2 uMouse;
 
 mat2 rot2(float a) {
@@ -50,157 +54,199 @@ mat2 rot2(float a) {
   return mat2(c, -s, s, c);
 }
 
-// Smooth organic 3D trigonometric displacement creating silky liquid folds & ridges
-float liquidDisp(vec3 p, float t, float energy) {
+// Smooth organic 3D trigonometric displacement creating silky liquid glass folds
+float liquidDisp(vec3 p, float t, float energy, float wListen, float wSpeak) {
   vec3 q = p;
-  q.xz *= rot2(t * 0.22 + uMouse.x * 0.45);
-  q.yz *= rot2(t * 0.16 - uMouse.y * 0.35);
+  q.xz *= rot2(t * 0.24 + uMouse.x * 0.38);
+  q.yz *= rot2(t * 0.17 - uMouse.y * 0.30);
 
-  // Broad undulating base lobes (creates the sweeping curved folds around silhouette)
-  float f1 = sin(q.x * 2.25 + t * 0.65) * cos(q.y * 2.10 - t * 0.48) * sin(q.z * 2.05 + t * 0.52);
+  // Broad undulating base lobes
+  float f1 = sin(q.x * 2.15 + t * 0.62) * cos(q.y * 2.02 - t * 0.44) * sin(q.z * 1.98 + t * 0.48);
   // Secondary flowing ridge folding organically over the sphere shoulders
-  float f2 = sin((q.x * 1.4 - q.y * 1.9) * 2.0 + t * 0.85 + f1 * 1.5);
-  // Tertiary fine liquid contour ripple (responds strongly to mid/high voice frequencies)
-  float f3 = cos((q.y * 2.2 + q.z * 2.0 - q.x * 1.1) * 1.65 - t * 1.15 + f2 * 0.9);
+  float f2 = sin((q.x * 1.35 - q.y * 1.85) * 1.95 + t * 0.80 + f1 * 1.35);
+  // Tertiary liquid contour ripple reacting visibly to mid/high voice frequencies
+  float f3 = cos((q.y * 2.15 + q.z * 1.95 - q.x * 1.05) * 1.65 - t * 1.08 + f2 * 0.82);
 
-  // Very slow, calm organic 3D liquid-glass displacement (smooth breathing folds)
-  float lowAmp  = 0.095 + uBands.x * 0.055 + energy * 0.022;
-  float midAmp  = 0.048 + uBands.y * 0.038 + energy * 0.014;
-  float highAmp = 0.016 + uBands.z * 0.022;
+  // Responsive yet serene amplitude: breathes calmly at idle, sculpts unmistakably with voice
+  float listenBoost = wListen * 0.035;
+  float speakBoost  = wSpeak  * 0.042;
+  float lowAmp  = 0.068 + uBands.x * 0.105 + energy * 0.035 + listenBoost * 0.35;
+  float midAmp  = 0.036 + uBands.y * 0.072 + energy * 0.022 + speakBoost * 0.25;
+  float highAmp = 0.012 + uBands.z * 0.048 + (wListen + wSpeak) * uAudio * 0.016;
 
   return f1 * lowAmp + f2 * midAmp + f3 * highAmp;
 }
 
-float mapSDF(vec3 p, float t, float energy) {
-  float baseR = 0.94 + uAudio * 0.038 + sin(t * 0.95) * 0.008;
+float mapSDF(vec3 p, float t, float energy, float wListen, float wSpeak) {
+  float breathe = sin(t * 0.82) * 0.012;
+  float swell = uAudio * (0.065 + wListen * 0.025 + wSpeak * 0.032);
+  float baseR = 0.92 + breathe + swell;
   float d = length(p) - baseR;
-  d += liquidDisp(normalize(p + 1e-5), t, energy);
-  return d * 0.68; // Conservative Lipschitz step so overlapping ridges never artifact
+  d += liquidDisp(normalize(p + 1e-5), t, energy, wListen, wSpeak);
+  return d * 0.72;
 }
 
-vec3 calcNormal(vec3 p, float t, float energy) {
-  float e = 0.0028;
-  return normalize(vec3(
-    mapSDF(p + vec3(e, 0.0, 0.0), t, energy) - mapSDF(p - vec3(e, 0.0, 0.0), t, energy),
-    mapSDF(p + vec3(0.0, e, 0.0), t, energy) - mapSDF(p - vec3(0.0, e, 0.0), t, energy),
-    mapSDF(p + vec3(0.0, 0.0, e), t, energy) - mapSDF(p - vec3(0.0, 0.0, e), t, energy)
-  ));
+// 4-tap tetrahedron normal (33% fewer SDF evaluations than 6-tap central difference)
+vec3 calcNormal(vec3 p, float t, float energy, float wListen, float wSpeak) {
+  const float e = 0.0032;
+  vec2 k = vec2(1.0, -1.0);
+  return normalize(
+    k.xyy * mapSDF(p + k.xyy * e, t, energy, wListen, wSpeak) +
+    k.yyx * mapSDF(p + k.yyx * e, t, energy, wListen, wSpeak) +
+    k.yxy * mapSDF(p + k.yxy * e, t, energy, wListen, wSpeak) +
+    k.xxx * mapSDF(p + k.xxx * e, t, energy, wListen, wSpeak)
+  );
 }
 
 void main() {
   vec2 uv = vUv;
-  float isActive = uMode > 0.5 ? 1.0 : 0.0;
-  float isListening = (uMode > 1.5 && uMode < 2.5) ? 1.0 : 0.0;
-  float isSpeaking = uMode > 2.5 ? 1.0 : 0.0;
+  float uvLen = length(uv);
+  if (uvLen > 0.995) {
+    gl_FragColor = vec4(0.0);
+    return;
+  }
 
-  // Deliberately slow, serene motion even while listening or speaking
-  float t = uTime * (0.42 + uAudio * 0.22 + isSpeaking * 0.14 + isListening * 0.08);
-  float energy = clamp(uAudio * 0.85 + isActive * 0.12, 0.0, 1.15);
+  float wActive  = uModeWeights.x;
+  float wConnect = uModeWeights.y;
+  float wListen  = uModeWeights.z;
+  float wSpeak   = uModeWeights.w;
 
-  // Perspective camera centered cleanly so bigger liquid folds never clip canvas edge
+  float t = uPhase;
+  float energy = clamp(uAudio * 1.15 + wActive * 0.14, 0.0, 1.35);
+
   vec3 ro = vec3(0.0, 0.0, 2.95);
   vec3 rd = normalize(vec3(uv * 1.12, -1.76));
 
-  // Pure neutral monochrome Apple Liquid Glass palette (zero saturated hue)
-  vec3 cDeepGlass  = vec3(0.11, 0.12, 0.14);
-  vec3 cSilver     = vec3(0.66, 0.68, 0.72);
-  vec3 cPearl      = vec3(0.89, 0.90, 0.93);
-  vec3 cWhite      = vec3(0.99, 0.99, 1.00);
+  // Analytical bounding-sphere early exit to skip empty outer pixels (huge FPS boost)
+  float b = dot(ro, rd);
+  float h = b * b - (dot(ro, ro) - 1.56 * 1.56);
+  if (h < 0.0) {
+    gl_FragColor = vec4(0.0);
+    return;
+  }
+  float tStart = max(0.0, -b - sqrt(h));
 
-  // Subtle neutral luminosity boost when listening vs speaking (no neon color tint)
-  vec3 activeSilver = mix(cSilver, cPearl, isSpeaking * 0.35 + isListening * 0.2);
-  vec3 activeDeep   = mix(cDeepGlass, vec3(0.18, 0.19, 0.22), isActive * 0.4);
+  // Pure neutral monochrome Apple Liquid Glass palette
+  vec3 cDeepGlass = vec3(0.11, 0.118, 0.135);
+  vec3 cSilver    = vec3(0.68, 0.70, 0.74);
+  vec3 cPearl     = vec3(0.91, 0.92, 0.94);
+  vec3 cWhite     = vec3(0.995, 0.995, 1.00);
 
-  // Ray-march SDF while accumulating soft luminous edge glow along grazing ridges
-  float dist = 0.0;
+  vec3 activeSilver = mix(cSilver, cPearl, clamp(wSpeak * 0.42 + wListen * 0.34 + uAudio * 0.28, 0.0, 1.0));
+  vec3 activeDeep   = mix(cDeepGlass, vec3(0.20, 0.21, 0.24), clamp(wActive * 0.45 + uAudio * 0.35, 0.0, 1.0));
+
+  // Ray-march SDF starting right at the bounding shell
+  float dist = tStart;
   float minD = 999.0;
   float hit = 0.0;
   vec3 glowAccum = vec3(0.0);
 
-  for (int i = 0; i < 46; i++) {
+  for (int i = 0; i < 34; i++) {
     vec3 p = ro + rd * dist;
-    float d = mapSDF(p, t, energy);
+    float d = mapSDF(p, t, energy, wListen, wSpeak);
     minD = min(minD, d);
 
-    // Accumulate ultra-soft neutral silver-white optical aura hugging liquid ridges
-    if (d < 0.24) {
-      float prox = exp(-max(d, 0.0) * (14.5 - uAudio * 2.5));
-      glowAccum += mix(activeDeep, activeSilver, prox) * prox * 0.017;
+    if (d < 0.26) {
+      float prox = exp(-max(d, 0.0) * (13.8 - uAudio * 3.0));
+      glowAccum += mix(activeDeep, activeSilver, prox) * prox * 0.021;
     }
 
-    if (d < 0.0022) {
+    if (d < 0.0028) {
       hit = 1.0;
       break;
     }
-    if (dist > 4.6) break;
-    dist += max(d, 0.008);
+    if (dist > 4.4) break;
+    dist += max(d, 0.011);
   }
 
   vec3 col = vec3(0.0);
 
   if (hit > 0.5) {
     vec3 p = ro + rd * dist;
-    vec3 N = calcNormal(p, t, energy);
+    vec3 N = calcNormal(p, t, energy, wListen, wSpeak);
     vec3 V = -rd;
 
     float NoV = clamp(dot(N, V), 0.0, 1.0);
 
-    // Core signature: glossy liquid-glass Fresnel rim leaving deep smoked obsidian center
-    float fresnelBroad = pow(1.0 - NoV, 2.4);
-    float fresnelMid   = pow(1.0 - NoV, 4.6);
-    float fresnelRazor = pow(1.0 - NoV, 10.5);
+    float fresnelBroad = pow(1.0 - NoV, 2.35);
+    float fresnelMid   = pow(1.0 - NoV, 4.4);
+    float fresnelRazor = pow(1.0 - NoV, 9.8);
 
-    // Smoked translucent neutral dark crystal core (Apple Liquid Glass look)
-    col = mix(vec3(0.012, 0.013, 0.016), vec3(0.06, 0.064, 0.072), fresnelBroad * 0.75);
+    // Smoked translucent dark crystal core with gentle voice-responsive inner sheen
+    float innerPulse = (wListen + wSpeak) * uAudio * 0.085 * pow(NoV, 1.2);
+    col = mix(
+      vec3(0.012, 0.013, 0.016) + vec3(0.045, 0.048, 0.055) * innerPulse,
+      vec3(0.068, 0.072, 0.082),
+      fresnelBroad * 0.78
+    );
 
-    // Multi-layered soft frosted refraction ribbons hugging curved glass folds
-    float ridgeA = pow(0.5 + 0.5 * sin(N.x * 5.0 - N.y * 4.2 + t * 0.65 + uBands.y * 1.6), 7.0);
-    float ridgeB = pow(0.5 + 0.5 * cos(N.y * 5.8 + N.z * 3.6 - t * 0.5 + uBands.x * 1.4), 9.0);
-    col += activeDeep * fresnelBroad * (0.95 + ridgeA * 0.75 + ridgeB * 0.45) * (0.92 + energy * 0.42);
+    // Multi-layered soft frosted refraction ribbons driven smoothly by audio bands
+    float ridgeA = pow(0.5 + 0.5 * sin(N.x * 4.8 - N.y * 4.0 + t * 0.60 + uBands.y * 2.2), 6.2);
+    float ridgeB = pow(0.5 + 0.5 * cos(N.y * 5.4 + N.z * 3.5 - t * 0.46 + uBands.x * 1.9), 8.2);
+    col += activeDeep * fresnelBroad * (0.95 + ridgeA * 0.85 + ridgeB * 0.55) * (0.94 + energy * 0.58);
 
-    // Main luminous neutral frosted-silver contour glow along silhouette & overlapping folds
-    col += activeSilver * fresnelMid * (1.18 + uAudio * 0.52 + isSpeaking * 0.22);
+    // Listening / speaking orbital shimmer hugging the glass meniscus
+    float ang = atan(p.y, p.x);
+    float connectWave = (0.5 + 0.5 * sin(ang * 2.0 - uOrbitPhase * 2.4)) * wConnect;
+    float listenWave  = (0.5 + 0.5 * sin(ang * 3.0 + uOrbitPhase * 1.35)) * wListen * (0.28 + uAudio * 0.95);
+    float speakWave   = (0.5 + 0.5 * sin(ang * 4.0 - uOrbitPhase * 1.95)) * wSpeak  * (0.24 + uAudio * 1.05);
+
+    // Main luminous frosted-silver contour glow along silhouette & overlapping folds
+    col += activeSilver * fresnelMid * (
+      1.18 +
+      uAudio * 0.95 +
+      connectWave * 0.55 +
+      listenWave * 0.62 +
+      speakWave * 0.72
+    );
 
     // Crisp incandescent frosted-white liquid meniscus edge highlight
-    col += mix(cPearl, cWhite, clamp(0.35 + uAudio * 0.45 + isSpeaking * 0.2, 0.0, 1.0)) * fresnelRazor * (1.55 + uAudio * 0.62);
+    col += mix(cPearl, cWhite, clamp(0.35 + uAudio * 0.55 + wSpeak * 0.18 + wListen * 0.14, 0.0, 1.0))
+      * fresnelRazor
+      * (1.52 + uAudio * 0.95 + (connectWave + listenWave + speakWave) * 0.45);
 
-    // Dual glossy studio softbox reflections (neutral white Apple glass curvature)
+    // Dual glossy studio softbox reflections
     vec3 L1 = normalize(vec3(0.56 + uMouse.x * 0.42, 0.72 - uMouse.y * 0.28, 0.42));
     vec3 L2 = normalize(vec3(-0.68 - uMouse.x * 0.16, -0.52, 0.40));
     vec3 L3 = normalize(vec3(-0.42, 0.68, 0.56));
-    float rim1 = pow(max(0.0, dot(N, L1)), 4.2) * pow(1.0 - NoV, 1.65);
-    float rim2 = pow(max(0.0, dot(N, L2)), 4.8) * pow(1.0 - NoV, 1.9);
-    col += mix(activeSilver, cPearl, 0.6) * (rim1 * 0.96 + rim2 * 0.55) * (1.0 + uAudio * 0.42);
+    float rim1 = pow(max(0.0, dot(N, L1)), 4.0) * pow(1.0 - NoV, 1.6);
+    float rim2 = pow(max(0.0, dot(N, L2)), 4.6) * pow(1.0 - NoV, 1.85);
+    col += mix(activeSilver, cPearl, 0.6) * (rim1 * 0.96 + rim2 * 0.55) * (1.0 + uAudio * 0.58);
 
-    // Crisp wet glass specular glints sliding slowly over bulging ridges
+    // Wet glass specular glints gliding slowly over liquid ridges
     vec3 H1 = normalize(L1 + V);
     vec3 H3 = normalize(L3 + V);
     float specBroad = pow(max(0.0, dot(N, H1)), 18.0) * pow(1.0 - NoV, 1.15);
-    float specTight = pow(max(0.0, dot(N, H1)), 64.0);
-    float specLeft  = pow(max(0.0, dot(N, H3)), 48.0) * pow(1.0 - NoV, 1.4);
-    col += cPearl * specBroad * (0.28 + uAudio * 0.2);
-    col += cWhite * specTight * (1.12 + uAudio * 0.5);
-    col += mix(cPearl, cWhite, 0.55) * specLeft * (0.68 + uAudio * 0.28);
+    float specTight = pow(max(0.0, dot(N, H1)), 60.0);
+    float specLeft  = pow(max(0.0, dot(N, H3)), 44.0) * pow(1.0 - NoV, 1.35);
+    col += cPearl * specBroad * (0.30 + uAudio * 0.28);
+    col += cWhite * specTight * (1.14 + uAudio * 0.65);
+    col += mix(cPearl, cWhite, 0.55) * specLeft * (0.68 + uAudio * 0.36);
 
-    // Blend accumulated ridge glow for silky liquid optical diffusion
-    col += glowAccum * (0.62 + uAudio * 0.35);
+    col += glowAccum * (0.68 + uAudio * 0.52);
   } else {
-    // Outside silhouette: serene neutral frosted-silver halo fading smoothly to 0
+    // Outside silhouette: serene frosted-silver halo breathing & blooming with voice
     float outerDist = max(0.0, minD);
-    float edgeBoxFade = smoothstep(0.98, 0.74, length(uv));
-    float outerGlow = exp(-outerDist * (9.5 - uAudio * 1.6)) * edgeBoxFade;
-    vec3 corona = mix(activeDeep, activeSilver, outerGlow) * outerGlow * (0.62 + uAudio * 0.34 + isSpeaking * 0.16);
-    col = corona + glowAccum * edgeBoxFade * (0.72 + uAudio * 0.28);
+    float edgeBoxFade = smoothstep(0.985, 0.72, uvLen);
+    float glowSpread = 9.2 - uAudio * 2.6 - wListen * 0.65 - wSpeak * 0.8;
+    float outerGlow = exp(-outerDist * max(4.2, glowSpread)) * edgeBoxFade;
+    vec3 corona = mix(activeDeep, activeSilver, outerGlow) * outerGlow * (
+      0.58 +
+      uAudio * 0.78 +
+      wConnect * 0.16 +
+      wListen * 0.24 +
+      wSpeak * 0.28
+    );
+    col = corona + glowAccum * edgeBoxFade * (0.76 + uAudio * 0.44);
   }
 
-  // Soft filmic roll-off so neon crests never clip harshly
+  // Soft ACES-like filmic roll-off so luminous crests stay silky
   col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
   col = clamp(col, 0.0, 1.0);
 
-  // Smooth alpha mask so the black pure-void hero seamlessly shows the glowing cyan glass orb
   float lum = max(col.r, max(col.g, col.b));
-  float alpha = hit > 0.5 ? 1.0 : smoothstep(0.008, 0.18, lum);
-  alpha *= smoothstep(1.0, 0.82, length(uv));
+  float alpha = hit > 0.5 ? 1.0 : smoothstep(0.006, 0.16, lum);
+  alpha *= smoothstep(0.995, 0.80, uvLen);
 
   gl_FragColor = vec4(col, alpha);
 }
@@ -222,10 +268,17 @@ function compileShader(
   return shader;
 }
 
+/** Frame-rate independent exponential smoothing helper */
+function damp(current: number, target: number, lambda: number, dt: number): number {
+  return current + (target - current) * (1 - Math.exp(-lambda * dt));
+}
+
 export function SoyGlslOrb({
+  sampleAudioRef,
   audioBandsRef,
   modeRef,
   mouseRef,
+  haloRef,
   reducedMotion = false,
   className = "",
 }: SoyGlslOrbProps) {
@@ -240,6 +293,7 @@ export function SoyGlslOrb({
       antialias: true,
       premultipliedAlpha: false,
       powerPreference: "high-performance",
+      preserveDrawingBuffer: false,
     });
     if (!gl) return;
 
@@ -271,20 +325,21 @@ export function SoyGlslOrb({
     gl.enableVertexAttribArray(aPosition);
     gl.vertexAttribPointer(aPosition, 2, gl.FLOAT, false, 0, 0);
 
-    const uTime = gl.getUniformLocation(program, "uTime");
+    const uPhase = gl.getUniformLocation(program, "uPhase");
+    const uOrbitPhase = gl.getUniformLocation(program, "uOrbitPhase");
     const uAudio = gl.getUniformLocation(program, "uAudio");
     const uBands = gl.getUniformLocation(program, "uBands");
-    const uMode = gl.getUniformLocation(program, "uMode");
+    const uModeWeights = gl.getUniformLocation(program, "uModeWeights");
     const uMouse = gl.getUniformLocation(program, "uMouse");
 
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const rect = canvas.getBoundingClientRect();
-      const w = Math.max(1, Math.round(rect.width * dpr));
-      const h = Math.max(1, Math.round(rect.height * dpr));
+    // Use ResizeObserver instead of per-frame getBoundingClientRect() to avoid layout thrashing
+    const applySize = (width: number, height: number) => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const w = Math.max(1, Math.round(width * dpr));
+      const h = Math.max(1, Math.round(height * dpr));
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;
         canvas.height = h;
@@ -292,46 +347,160 @@ export function SoyGlslOrb({
       gl.viewport(0, 0, canvas.width, canvas.height);
     };
 
-    resize();
-    window.addEventListener("resize", resize);
+    const initialRect = canvas.getBoundingClientRect();
+    applySize(initialRect.width, initialRect.height);
+
+    const ro =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver((entries) => {
+            const entry = entries[0];
+            if (entry) {
+              applySize(entry.contentRect.width, entry.contentRect.height);
+            }
+          })
+        : null;
+    ro?.observe(canvas);
+
+    const onWindowResize = () => {
+      const r = canvas.getBoundingClientRect();
+      applySize(r.width, r.height);
+    };
+    if (!ro) window.addEventListener("resize", onWindowResize);
+
+    // Pause animation cleanly when tab is hidden or scrolled completely offscreen
+    let isVisible = true;
+    let isTabActive = typeof document === "undefined" ? true : !document.hidden;
+
+    const io =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(
+            (entries) => {
+              isVisible = entries[0]?.isIntersecting ?? true;
+              if (isVisible && isTabActive && !reducedMotion && !rafId) {
+                lastNow = performance.now();
+                rafId = window.requestAnimationFrame(render);
+              }
+            },
+            { threshold: 0.01 }
+          )
+        : null;
+    io?.observe(canvas);
+
+    const onVisibility = () => {
+      isTabActive = !document.hidden;
+      if (isVisible && isTabActive && !reducedMotion && !rafId) {
+        lastNow = performance.now();
+        rafId = window.requestAnimationFrame(render);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
 
     let rafId = 0;
-    const startTime = performance.now();
+    let lastNow = performance.now();
+    let phase = reducedMotion ? 1.8 : 0.0;
+    let orbitPhase = 0.0;
+
     let smoothLevel = 0;
     let smoothLow = 0;
     let smoothMid = 0;
     let smoothHigh = 0;
+
+    let smoothActive = 0;
+    let smoothConnect = 0;
+    let smoothListen = 0;
+    let smoothSpeak = 0;
+
     let smoothMx = 0;
     let smoothMy = 0;
+    let smoothSpeed = 0.42;
 
     const render = (now: number) => {
-      resize();
-      const elapsed = reducedMotion ? 1.8 : (now - startTime) * 0.001;
+      rafId = 0;
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) * 0.001));
+      lastNow = now;
 
-      const bands = audioBandsRef.current;
-      // Extra-smooth slow exponential damping so voice reactivity feels liquid & serene
-      smoothLevel += (bands.level - smoothLevel) * 0.045;
-      smoothLow += (bands.low - smoothLow) * 0.055;
-      smoothMid += (bands.mid - smoothMid) * 0.06;
-      smoothHigh += (bands.high - smoothHigh) * 0.065;
+      // Sample audio directly at display refresh rate (no setInterval jitter, no React re-renders)
+      const rawBands = sampleAudioRef?.current
+        ? sampleAudioRef.current()
+        : audioBandsRef?.current ?? { level: 0, low: 0, mid: 0, high: 0 };
 
-      const targetMx = mouseRef.current?.x ?? 0;
-      const targetMy = mouseRef.current?.y ?? 0;
-      smoothMx += (targetMx - smoothMx) * 0.08;
-      smoothMy += (targetMy - smoothMy) * 0.08;
+      // Fast liquid attack so orb reacts immediately to voice; slow viscous release
+      smoothLevel = damp(
+        smoothLevel,
+        rawBands.level,
+        rawBands.level > smoothLevel ? 11.0 : 3.8,
+        dt
+      );
+      smoothLow = damp(
+        smoothLow,
+        rawBands.low,
+        rawBands.low > smoothLow ? 10.0 : 3.2,
+        dt
+      );
+      smoothMid = damp(
+        smoothMid,
+        rawBands.mid,
+        rawBands.mid > smoothMid ? 11.5 : 3.6,
+        dt
+      );
+      smoothHigh = damp(
+        smoothHigh,
+        rawBands.high,
+        rawBands.high > smoothHigh ? 13.0 : 4.2,
+        dt
+      );
+
+      // Smooth continuous mode weights (zero binary popping between states)
+      const m = modeRef.current || 0;
+      smoothActive = damp(smoothActive, m > 0.5 ? 1 : 0, 4.2, dt);
+      smoothConnect = damp(smoothConnect, m === 1 ? 1 : 0, 4.8, dt);
+      smoothListen = damp(smoothListen, m === 2 ? 1 : 0, 4.5, dt);
+      smoothSpeak = damp(smoothSpeak, m === 3 ? 1 : 0, 4.5, dt);
+
+      // Smooth cursor light tracking
+      smoothMx = damp(smoothMx, mouseRef.current?.x ?? 0, 6.2, dt);
+      smoothMy = damp(smoothMy, mouseRef.current?.y ?? 0, 6.2, dt);
+
+      // Monotonic phase integration — NEVER jumps when voice volume or mode changes!
+      const targetSpeed =
+        0.44 +
+        smoothConnect * 0.24 +
+        smoothListen * 0.14 +
+        smoothSpeak * 0.26 +
+        smoothLevel * 0.72;
+      smoothSpeed = damp(smoothSpeed, targetSpeed, 3.8, dt);
+
+      if (!reducedMotion) {
+        phase += dt * smoothSpeed;
+        orbitPhase += dt * (0.9 + smoothConnect * 1.15 + smoothLevel * 0.9);
+      }
+
+      // Drive background soft pearl halo directly on GPU (zero React re-renders)
+      const haloEl = haloRef?.current;
+      if (haloEl) {
+        const breath = Math.sin(phase * 0.85) * 0.025;
+        const haloScale = 0.98 + breath + smoothActive * 0.08 + smoothLevel * 0.24;
+        const haloOpacity = Math.min(
+          0.72,
+          0.22 + smoothActive * 0.16 + smoothLevel * 0.34
+        );
+        haloEl.style.transform = `translate3d(0, 0, 0) scale(${haloScale.toFixed(4)})`;
+        haloEl.style.opacity = haloOpacity.toFixed(3);
+      }
 
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
 
-      gl.uniform1f(uTime, elapsed);
+      gl.uniform1f(uPhase, phase);
+      gl.uniform1f(uOrbitPhase, orbitPhase);
       gl.uniform1f(uAudio, smoothLevel);
       gl.uniform3f(uBands, smoothLow, smoothMid, smoothHigh);
-      gl.uniform1f(uMode, modeRef.current || 0);
+      gl.uniform4f(uModeWeights, smoothActive, smoothConnect, smoothListen, smoothSpeak);
       gl.uniform2f(uMouse, smoothMx, smoothMy);
 
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
-      if (!reducedMotion) {
+      if (!reducedMotion && isVisible && isTabActive) {
         rafId = window.requestAnimationFrame(render);
       }
     };
@@ -340,19 +509,22 @@ export function SoyGlslOrb({
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
-      window.removeEventListener("resize", resize);
+      ro?.disconnect();
+      io?.disconnect();
+      window.removeEventListener("resize", onWindowResize);
+      document.removeEventListener("visibilitychange", onVisibility);
       gl.deleteBuffer(posBuffer);
       gl.deleteProgram(program);
       gl.deleteShader(vert);
       gl.deleteShader(frag);
     };
-  }, [audioBandsRef, modeRef, mouseRef, reducedMotion]);
+  }, [audioBandsRef, haloRef, modeRef, mouseRef, reducedMotion, sampleAudioRef]);
 
   return (
     <canvas
       ref={canvasRef}
       aria-hidden
-      className={`h-full w-full ${className}`}
+      className={`h-full w-full will-change-transform ${className}`}
     />
   );
 }

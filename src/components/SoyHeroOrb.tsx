@@ -167,7 +167,7 @@ function renderFormattedInline(text: string): React.ReactNode[] {
       return (
         <code
           key={i}
-          className="rounded bg-black/50 px-1.5 py-0.5 font-mono text-[12px] text-[#7DD3FC]"
+          className="rounded bg-black/50 px-1.5 py-0.5 font-mono text-[12px] text-[#E5E5EA]"
         >
           {tok.slice(1, -1)}
         </code>
@@ -203,7 +203,6 @@ function SoyHeroOrbInner() {
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [selectedMicId, setSelectedMicId] = useState<string>("");
   const [pulseKey, setPulseKey] = useState(0);
-  const [audioLevel, setAudioLevel] = useState(0);
 
   // Discreet optional text fallback drawer
   const [textOpen, setTextOpen] = useState(false);
@@ -214,15 +213,13 @@ function SoyHeroOrbInner() {
 
   // Smooth mouse-tracked 3D light tilt & GLSL shader uniform refs
   const stageRef = useRef<HTMLElement>(null);
+  const haloRef = useRef<HTMLDivElement>(null);
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
   const mouseRef = useRef({ x: 0, y: 0 });
-  const audioBandsRef = useRef<SoyAudioBands>({
-    level: 0,
-    low: 0,
-    mid: 0,
-    high: 0,
-  });
+  const sampleAudioRef = useRef<(() => SoyAudioBands) | null>(null);
+  const inputPeakRef = useRef(0.32);
+  const outputPeakRef = useRef(0.45);
   const modeRef = useRef(0);
   const tiltX = useSpring(useTransform(mouseY, [-1, 1], [8, -8]), {
     stiffness: 110,
@@ -255,7 +252,6 @@ function SoyHeroOrbInner() {
       playCrystalTone("connect");
     },
     onDisconnect: () => {
-      setAudioLevel(0);
       playCrystalTone("end");
     },
     onMessage: (msg) => {
@@ -277,59 +273,93 @@ function SoyHeroOrbInner() {
   const isSpeaking = isConnected && conversation.isSpeaking;
   const isListening = isConnected && !conversation.isSpeaking;
 
-  // Live audio volume & 3-band FFT tracking from ElevenLabs (drives SDF folds + light)
+  const conversationRef = useRef(conversation);
   useEffect(() => {
-    if (!isConnected) {
-      audioBandsRef.current = { level: 0, low: 0, mid: 0, high: 0 };
-      return;
-    }
+    conversationRef.current = conversation;
+  }, [conversation]);
 
-    const avgBand = (arr: Uint8Array, startFrac: number, endFrac: number) => {
+  // Frame-accurate audio sampler pulled straight inside SoyGlslOrb's rAF loop.
+  // Eliminates 20Hz setInterval staircase jitter and React re-render overhead.
+  useEffect(() => {
+    const avgBand = (arr: Uint8Array | undefined, startFrac: number, endFrac: number) => {
       if (!arr || arr.length === 0) return 0;
       const start = Math.floor(arr.length * startFrac);
       const end = Math.max(start + 1, Math.floor(arr.length * endFrac));
       let sum = 0;
       for (let i = start; i < end; i++) sum += arr[i];
-      return Math.min(1, sum / ((end - start) * 200));
+      return Math.min(1, sum / ((end - start) * 210));
     };
 
-    const timer = window.setInterval(() => {
-      try {
-        const speaking = conversation.isSpeaking;
-        const rawVol = speaking
-          ? conversation.getOutputVolume()
-          : conversation.getInputVolume();
-        const level = Number.isFinite(rawVol)
-          ? Math.max(0, Math.min(1, rawVol * 1.9))
-          : 0;
+    const shapeVoice = (val: number, floor: number, exp: number) => {
+      if (!Number.isFinite(val) || val <= floor) return 0;
+      const norm = Math.min(1, (val - floor) / (1 - floor));
+      return Math.pow(norm, exp);
+    };
 
-        const freq = speaking
-          ? conversation.getOutputByteFrequencyData()
-          : conversation.getInputByteFrequencyData();
-
-        const low = Math.max(level * 0.65, avgBand(freq, 0.0, 0.18));
-        const mid = Math.max(level * 0.55, avgBand(freq, 0.18, 0.48));
-        const high = Math.max(level * 0.35, avgBand(freq, 0.48, 0.85));
-
-        const prev = audioBandsRef.current;
-        // Very slow smooth damping so liquid glass swells gracefully instead of jittering
-        audioBandsRef.current = {
-          level: prev.level * 0.8 + level * 0.2,
-          low: prev.low * 0.82 + low * 0.18,
-          mid: prev.mid * 0.82 + mid * 0.18,
-          high: prev.high * 0.84 + high * 0.16,
-        };
-        setAudioLevel((p) => p * 0.8 + level * 0.2);
-      } catch {
-        audioBandsRef.current = { level: 0, low: 0, mid: 0, high: 0 };
-        setAudioLevel(0);
+    sampleAudioRef.current = () => {
+      const conv = conversationRef.current;
+      if (!conv || conv.status !== "connected") {
+        inputPeakRef.current = 0.32;
+        outputPeakRef.current = 0.45;
+        return { level: 0, low: 0, mid: 0, high: 0 };
       }
-    }, 50);
 
-    return () => window.clearInterval(timer);
-  }, [conversation, isConnected]);
+      try {
+        const speaking = Boolean(conv.isSpeaking);
+        if (!speaking && conv.isMuted) {
+          return { level: 0, low: 0, mid: 0, high: 0 };
+        }
 
-  const activeLevel = isConnected ? audioLevel : 0;
+        const rawVol = speaking
+          ? conv.getOutputVolume()
+          : conv.getInputVolume();
+        const freq = speaking
+          ? conv.getOutputByteFrequencyData()
+          : conv.getInputByteFrequencyData();
+
+        const rawLow = avgBand(freq, 0.0, 0.16);
+        const rawMid = avgBand(freq, 0.16, 0.46);
+        const rawHigh = avgBand(freq, 0.46, 0.85);
+
+        // Combine RMS volume with FFT energy so both quiet and bright voices register smoothly
+        const combinedRaw = Math.max(
+          Number.isFinite(rawVol) ? rawVol : 0,
+          rawLow * 0.65 + rawMid * 0.55 + rawHigh * 0.25
+        );
+
+        // Adaptive peak tracking keeps quiet laptop mics lively without amplifying silence
+        if (speaking) {
+          outputPeakRef.current = Math.max(
+            0.36,
+            Math.max(combinedRaw, outputPeakRef.current * 0.996)
+          );
+          const scaled = combinedRaw / outputPeakRef.current;
+          const level = shapeVoice(scaled, 0.04, 0.78);
+          const low = Math.max(level * 0.78, shapeVoice(rawLow * 1.45, 0.05, 0.82));
+          const mid = Math.max(level * 0.68, shapeVoice(rawMid * 1.55, 0.05, 0.82));
+          const high = Math.max(level * 0.45, shapeVoice(rawHigh * 1.75, 0.04, 0.85));
+          return { level, low, mid, high };
+        }
+
+        inputPeakRef.current = Math.max(
+          0.22,
+          Math.max(combinedRaw, inputPeakRef.current * 0.995)
+        );
+        const scaled = combinedRaw / inputPeakRef.current;
+        const level = shapeVoice(scaled, 0.055, 0.72);
+        const low = Math.max(level * 0.82, shapeVoice(rawLow * 1.85, 0.06, 0.78));
+        const mid = Math.max(level * 0.74, shapeVoice(rawMid * 2.0, 0.06, 0.78));
+        const high = Math.max(level * 0.52, shapeVoice(rawHigh * 2.2, 0.05, 0.82));
+        return { level, low, mid, high };
+      } catch {
+        return { level: 0, low: 0, mid: 0, high: 0 };
+      }
+    };
+
+    return () => {
+      sampleAudioRef.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     modeRef.current = isSpeaking
@@ -529,25 +559,31 @@ function SoyHeroOrbInner() {
     >
       {/* Architectural Dark Grid + Soft Neutral Pearl Nebula + Tactile Film Grain */}
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-        {/* Crisp Architectural Grid fading out toward viewport edges */}
-        <motion.div
-          animate={
-            prefersReduced
-              ? undefined
-              : { backgroundPosition: ["0px 0px", "52px 52px"] }
-          }
-          transition={{ duration: 48, repeat: Infinity, ease: "linear" }}
-          className="absolute inset-0 opacity-[0.38]"
+        {/* Crisp Architectural Grid fading out toward viewport edges (GPU transform drift, zero repaints) */}
+        <div
+          className="absolute inset-0 overflow-hidden opacity-[0.38]"
           style={{
-            backgroundImage:
-              "linear-gradient(to right, rgba(255,255,255,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.08) 1px, transparent 1px)",
-            backgroundSize: "52px 52px",
             WebkitMaskImage:
               "radial-gradient(ellipse 84% 76% at 50% 54%, #000 0%, rgba(0,0,0,0.55) 56%, transparent 94%)",
             maskImage:
               "radial-gradient(ellipse 84% 76% at 50% 54%, #000 0%, rgba(0,0,0,0.55) 56%, transparent 94%)",
           }}
-        />
+        >
+          <motion.div
+            animate={
+              prefersReduced
+                ? undefined
+                : { x: [0, 52], y: [0, 52] }
+            }
+            transition={{ duration: 48, repeat: Infinity, ease: "linear" }}
+            className="absolute -inset-[52px] will-change-transform"
+            style={{
+              backgroundImage:
+                "linear-gradient(to right, rgba(255,255,255,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.08) 1px, transparent 1px)",
+              backgroundSize: "52px 52px",
+            }}
+          />
+        </div>
 
         {/* Neutral Monochrome Ambient Glass Sheen */}
         <motion.div
@@ -630,28 +666,14 @@ function SoyHeroOrbInner() {
             </span>
           </motion.div>
 
-          {/* Soft Neutral Halo Glow separating Liquid-Glass Orb cleanly from giant letters */}
-          <motion.div
+          {/* Soft Neutral Halo Glow driven smoothly at 60fps directly by SoyGlslOrb */}
+          <div
+            ref={haloRef}
             aria-hidden
-            animate={
-              prefersReduced
-                ? undefined
-                : {
-                    scale: isConnected
-                      ? [1.0, 1.12 + activeLevel * 0.14, 1.0]
-                      : [0.97, 1.04, 0.97],
-                    opacity: isConnected ? [0.34, 0.56, 0.34] : [0.2, 0.34, 0.2],
-                  }
-            }
-            transition={{
-              duration: isConnected ? 4.8 : 7.5,
-              repeat: Infinity,
-              ease: "easeInOut",
-            }}
-            className="pointer-events-none absolute z-[5] h-[270px] w-[270px] rounded-full blur-[90px] sm:h-[360px] sm:w-[360px]"
+            className="pointer-events-none absolute z-[5] h-[270px] w-[270px] rounded-full opacity-25 blur-[90px] will-change-transform sm:h-[360px] sm:w-[360px]"
             style={{
               background:
-                "radial-gradient(circle, rgba(255,255,255,0.42) 0%, rgba(161,161,166,0.16) 52%, transparent 76%)",
+                "radial-gradient(circle, rgba(255,255,255,0.44) 0%, rgba(161,161,166,0.18) 52%, transparent 76%)",
             }}
           />
 
@@ -715,9 +737,10 @@ function SoyHeroOrbInner() {
               className="group relative flex h-[300px] w-[300px] cursor-pointer items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-white/55 sm:h-[405px] sm:w-[405px] lg:h-[435px] lg:w-[435px]"
             >
               <SoyGlslOrb
-                audioBandsRef={audioBandsRef}
+                sampleAudioRef={sampleAudioRef}
                 modeRef={modeRef}
                 mouseRef={mouseRef}
+                haloRef={haloRef}
                 reducedMotion={prefersReduced}
               />
             </motion.button>
@@ -956,7 +979,7 @@ function SoyHeroOrbInner() {
                                 key={lnk.href}
                                 type="button"
                                 onClick={() => router.push(lnk.href)}
-                                className="inline-flex items-center gap-1 rounded-full border border-white/[0.12] bg-black/40 px-2.5 py-0.5 text-[11px] text-[#E5E7EB] transition hover:border-[#2997FF]/55 hover:text-white"
+                                className="inline-flex items-center gap-1 rounded-full border border-white/[0.12] bg-black/40 px-2.5 py-0.5 text-[11px] text-[#E5E7EB] transition hover:border-white/40 hover:text-white"
                               >
                                 {lnk.label}
                                 <ArrowUpRight className="h-3 w-3 text-[#A1A1A6]" />
@@ -975,7 +998,7 @@ function SoyHeroOrbInner() {
                   value={textInput}
                   onChange={(e) => setTextInput(e.target.value)}
                   placeholder='Ask about services or say "Open Game Audio"...'
-                  className="flex-1 rounded-full border border-white/[0.12] bg-black/50 px-3.5 py-2 text-[13.5px] text-white placeholder:text-[#86868B] focus:border-[#2997FF]/60 focus:outline-none"
+                  className="flex-1 rounded-full border border-white/[0.12] bg-black/50 px-3.5 py-2 text-[13.5px] text-white placeholder:text-[#86868B] focus:border-white/45 focus:outline-none"
                 />
                 <button
                   type="submit"
