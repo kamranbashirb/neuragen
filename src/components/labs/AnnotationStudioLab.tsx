@@ -400,9 +400,9 @@ export function AnnotationStudioLab({
 
   return (
     <div className="glass-surface overflow-hidden rounded-2xl p-5 sm:p-7">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(196,171,228,0.12)] pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(255,255,255,0.12)] pb-5">
         <div>
-          <span className="text-xs font-medium text-[#C4ABE4]">
+          <span className="text-xs font-medium text-[#E5E5EA]">
             VisionGuard Visual Annotation Studio
           </span>
           <h3 className="mt-1 font-display text-xl font-semibold text-[#FFFFFF]">
@@ -417,8 +417,8 @@ export function AnnotationStudioLab({
               onClick={() => setMode(layer.id)}
               className={`rounded-full px-3.5 py-1.5 text-[12px] font-medium transition ${
                 mode === layer.id
-                  ? "border border-[#C4ABE4]/50 bg-[#8B5CF6]/25 text-[#FFFFFF]"
-                  : "border border-[rgba(196,171,228,0.14)] bg-[#0B061B] text-[#A89DC2] hover:text-[#FFFFFF]"
+                  ? "border border-white/50 bg-[#F5F5F7]/25 text-black"
+                  : "border border-[rgba(255,255,255,0.14)] bg-[#111112] text-[#A1A1A6] hover:text-[#FFFFFF]"
               }`}
             >
               {layer.label}
@@ -429,7 +429,7 @@ export function AnnotationStudioLab({
 
       {/* Interactive Draw Toolbar */}
       {isDrawMode && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[rgba(196,171,228,0.15)] bg-[#060310] px-4 py-3">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[rgba(255,255,255,0.15)] bg-[#0A0A0B] px-4 py-3">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -439,8 +439,8 @@ export function AnnotationStudioLab({
               }}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                 tool === "box"
-                  ? "bg-[#8B5CF6] text-[#030108]"
-                  : "border border-[rgba(196,171,228,0.16)] bg-[#0B061B] text-[#EDE5FA]"
+                  ? "bg-[#F5F5F7] text-black"
+                  : "border border-[rgba(255,255,255,0.16)] bg-[#111112] text-[#F5F5F7]"
               }`}
             >
               <Square className="h-3.5 w-3.5" /> Bounding Box
@@ -450,8 +450,8 @@ export function AnnotationStudioLab({
               onClick={() => setTool("polygon")}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                 tool === "polygon"
-                  ? "bg-[#8B5CF6] text-[#030108]"
-                  : "border border-[rgba(196,171,228,0.16)] bg-[#0B061B] text-[#EDE5FA]"
+                  ? "bg-[#F5F5F7] text-black"
+                  : "border border-[rgba(255,255,255,0.16)] bg-[#111112] text-[#F5F5F7]"
               }`}
             >
               <PenTool className="h-3.5 w-3.5" /> Polygon
@@ -461,7 +461,7 @@ export function AnnotationStudioLab({
               <button
                 type="button"
                 onClick={finishPolygon}
-                className="rounded-lg bg-emerald-400 px-3 py-1.5 text-xs font-semibold text-[#030108] hover:bg-emerald-300"
+                className="rounded-lg bg-emerald-400 px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] hover:bg-emerald-300"
               >
                 Close Polygon ({polyDraft.length} pts)
               </button>
@@ -471,7 +471,7 @@ export function AnnotationStudioLab({
               aria-label="Select annotation class"
               value={activeClass}
               onChange={(e) => setActiveClass(e.target.value as LabelClass)}
-              className="rounded-lg border border-[rgba(196,171,228,0.2)] bg-[#0B061B] px-2.5 py-1.5 text-xs text-[#FFFFFF] focus:border-[#C4ABE4] focus:outline-none"
+              className="rounded-lg border border-[rgba(255,255,255,0.2)] bg-[#111112] px-2.5 py-1.5 text-xs text-[#FFFFFF] focus:border-white focus:outline-none"
             >
               <option value="vehicle">Class: vehicle</option>
               <option value="pedestrian">Class: pedestrian</option>
@@ -500,7 +500,7 @@ export function AnnotationStudioLab({
               type="button"
               onClick={() => setShapes((prev) => prev.slice(0, -1))}
               disabled={shapes.length === 0}
-              className="inline-flex items-center gap-1 rounded-lg border border-[rgba(196,171,228,0.16)] bg-[#0B061B] px-2.5 py-1.5 text-[11.5px] text-[#A89DC2] hover:text-[#FFFFFF] disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-lg border border-[rgba(255,255,255,0.16)] bg-[#111112] px-2.5 py-1.5 text-[11.5px] text-[#A1A1A6] hover:text-[#FFFFFF] disabled:opacity-40"
             >
               <RotateCcw className="h-3 w-3" /> Undo
             </button>
@@ -510,7 +510,7 @@ export function AnnotationStudioLab({
                 setShapes([]);
                 setPolyDraft([]);
               }}
-              className="inline-flex items-center gap-1 rounded-lg border border-[rgba(196,171,228,0.16)] bg-[#0B061B] px-2.5 py-1.5 text-[11.5px] text-[#A89DC2] hover:text-[#FFFFFF]"
+              className="inline-flex items-center gap-1 rounded-lg border border-[rgba(255,255,255,0.16)] bg-[#111112] px-2.5 py-1.5 text-[11.5px] text-[#A1A1A6] hover:text-[#FFFFFF]"
             >
               <Trash2 className="h-3 w-3" /> Clear
             </button>
@@ -521,7 +521,7 @@ export function AnnotationStudioLab({
       <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Visual Canvas */}
         <div className="lg:col-span-7">
-          <div className="relative overflow-hidden rounded-xl border border-[rgba(196,171,228,0.18)] bg-[#040819]">
+          <div className="relative overflow-hidden rounded-xl border border-[rgba(255,255,255,0.18)] bg-[#040819]">
             <svg
               ref={svgRef}
               viewBox="0 0 800 440"
@@ -542,11 +542,11 @@ export function AnnotationStudioLab({
               <defs>
                 <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#091334" />
-                  <stop offset="100%" stopColor="#030108" />
+                  <stop offset="100%" stopColor="#000000" />
                 </linearGradient>
                 <linearGradient id="roadGrad" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#0D1633" />
-                  <stop offset="100%" stopColor="#090517" />
+                  <stop offset="100%" stopColor="#0D0D0E" />
                 </linearGradient>
               </defs>
 
@@ -557,9 +557,9 @@ export function AnnotationStudioLab({
               <rect x="300" y="140" width="80" height="130" fill="#0B132E" />
               <rect x="520" y="110" width="120" height="160" fill="#0E183A" />
               <rect x="665" y="135" width="95" height="135" fill="#0B132E" />
-              <line x1="0" y1="270" x2="800" y2="270" stroke="rgba(196,171,228,0.22)" />
-              <line x1="80" y1="435" x2="360" y2="270" stroke="rgba(196,171,228,0.25)" strokeDasharray="10 8" strokeWidth="2" />
-              <line x1="720" y1="435" x2="440" y2="270" stroke="rgba(196,171,228,0.25)" strokeDasharray="10 8" strokeWidth="2" />
+              <line x1="0" y1="270" x2="800" y2="270" stroke="rgba(255,255,255,0.22)" />
+              <line x1="80" y1="435" x2="360" y2="270" stroke="rgba(255,255,255,0.25)" strokeDasharray="10 8" strokeWidth="2" />
+              <line x1="720" y1="435" x2="440" y2="270" stroke="rgba(255,255,255,0.25)" strokeDasharray="10 8" strokeWidth="2" />
 
               {/* Subject 1: Autonomous Vehicle */}
               <g>
@@ -570,10 +570,10 @@ export function AnnotationStudioLab({
                   strokeWidth="1.5"
                 />
                 <path d="M168 253 L278 249 L325 276 L158 278 Z" fill="#0A122C" />
-                <circle cx="178" cy="342" r="24" fill="#070C1D" stroke="#70648A" strokeWidth="4" />
-                <circle cx="342" cy="342" r="24" fill="#070C1D" stroke="#70648A" strokeWidth="4" />
-                <rect x="235" y="303" width="46" height="16" rx="2" fill="#EDE5FA" fillOpacity="0.85" />
-                <text x="241" y="314" fontSize="9" fill="#030108" fontFamily="monospace" fontWeight="bold">
+                <circle cx="178" cy="342" r="24" fill="#070C1D" stroke="#86868B" strokeWidth="4" />
+                <circle cx="342" cy="342" r="24" fill="#070C1D" stroke="#86868B" strokeWidth="4" />
+                <rect x="235" y="303" width="46" height="16" rx="2" fill="#F5F5F7" fillOpacity="0.85" />
+                <text x="241" y="314" fontSize="9" fill="#000000" fontFamily="monospace" fontWeight="bold">
                   NG-402
                 </text>
               </g>
@@ -593,7 +593,7 @@ export function AnnotationStudioLab({
                 <rect x="618" y="84" width="40" height="106" rx="6" fill="#131E44" stroke="#39529E" />
                 <circle cx="638" cy="108" r="9" fill="#293B75" />
                 <circle cx="638" cy="136" r="9" fill="#293B75" />
-                <circle cx="638" cy="164" r="9" fill="#C4ABE4" />
+                <circle cx="638" cy="164" r="9" fill="#2997FF" />
               </g>
 
               {/* INTERACTIVE USER DRAWN SHAPES */}
@@ -629,7 +629,7 @@ export function AnnotationStudioLab({
                             x={s.x + 5}
                             y={Math.max(13, s.y - 5)}
                             fontSize="10.5"
-                            fill="#030108"
+                            fill="#000000"
                             fontFamily="monospace"
                             fontWeight="bold"
                           >
@@ -672,8 +672,8 @@ export function AnnotationStudioLab({
                       y={previewRect.y}
                       width={previewRect.w}
                       height={previewRect.h}
-                      fill="rgba(196,171,228,0.18)"
-                      stroke="#EDE5FA"
+                      fill="rgba(255,255,255,0.18)"
+                      stroke="#F5F5F7"
                       strokeWidth="2"
                       strokeDasharray="4 4"
                     />
@@ -685,7 +685,7 @@ export function AnnotationStudioLab({
                       <polyline
                         points={polyDraft.map((p) => `${p[0]},${p[1]}`).join(" ")}
                         fill="none"
-                        stroke="#EDE5FA"
+                        stroke="#F5F5F7"
                         strokeWidth="2"
                         strokeDasharray="5 4"
                       />
@@ -695,7 +695,7 @@ export function AnnotationStudioLab({
                           cx={px}
                           cy={py}
                           r={idx === 0 ? 5.5 : 4}
-                          fill={idx === 0 ? "#34D399" : "#EDE5FA"}
+                          fill={idx === 0 ? "#34D399" : "#F5F5F7"}
                         />
                       ))}
                     </g>
@@ -731,8 +731,8 @@ export function AnnotationStudioLab({
                 <g>
                   <path
                     d="M125 320 L155 245 L285 240 L345 275 L395 285 L395 352 L120 352 Z"
-                    fill="rgba(139,92,246,0.38)"
-                    stroke="#EDE5FA"
+                    fill="rgba(0,113,227,0.38)"
+                    stroke="#F5F5F7"
                     strokeWidth="2"
                   />
                   <path
@@ -747,8 +747,8 @@ export function AnnotationStudioLab({
                     width="44"
                     height="110"
                     rx="6"
-                    fill="rgba(196,171,228,0.34)"
-                    stroke="#C4ABE4"
+                    fill="rgba(255,255,255,0.34)"
+                    stroke="#2997FF"
                     strokeWidth="2"
                   />
                 </g>
@@ -756,19 +756,19 @@ export function AnnotationStudioLab({
 
               {showBoxes && (
                 <g>
-                  <rect x="118" y="236" width="282" height="132" fill="rgba(139,92,246,0.08)" stroke="#C4ABE4" strokeWidth="2" />
-                  <rect x="118" y="216" width="150" height="20" fill="#C4ABE4" />
-                  <text x="124" y="230" fontSize="11" fill="#030108" fontFamily="monospace" fontWeight="bold">
+                  <rect x="118" y="236" width="282" height="132" fill="rgba(0,113,227,0.08)" stroke="#2997FF" strokeWidth="2" />
+                  <rect x="118" y="216" width="150" height="20" fill="#2997FF" />
+                  <text x="124" y="230" fontSize="11" fill="#000000" fontFamily="monospace" fontWeight="bold">
                     vehicle #01
                   </text>
-                  <rect x="488" y="194" width="64" height="176" fill="rgba(201,219,255,0.08)" stroke="#EDE5FA" strokeWidth="2" />
-                  <rect x="488" y="174" width="108" height="20" fill="#EDE5FA" />
-                  <text x="494" y="188" fontSize="11" fill="#030108" fontFamily="monospace" fontWeight="bold">
+                  <rect x="488" y="194" width="64" height="176" fill="rgba(201,219,255,0.08)" stroke="#F5F5F7" strokeWidth="2" />
+                  <rect x="488" y="174" width="108" height="20" fill="#F5F5F7" />
+                  <text x="494" y="188" fontSize="11" fill="#000000" fontFamily="monospace" fontWeight="bold">
                     pedestrian #02
                   </text>
-                  <rect x="614" y="80" width="48" height="114" fill="rgba(139,92,246,0.08)" stroke="#8B5CF6" strokeWidth="2" />
-                  <rect x="614" y="60" width="98" height="20" fill="#8B5CF6" />
-                  <text x="620" y="74" fontSize="11" fill="#030108" fontFamily="monospace" fontWeight="bold">
+                  <rect x="614" y="80" width="48" height="114" fill="rgba(0,113,227,0.08)" stroke="#0071E3" strokeWidth="2" />
+                  <rect x="614" y="60" width="98" height="20" fill="#0071E3" />
+                  <text x="620" y="74" fontSize="11" fill="#000000" fontFamily="monospace" fontWeight="bold">
                     signal #03
                   </text>
                 </g>
@@ -776,10 +776,10 @@ export function AnnotationStudioLab({
 
               {showKeypoints && (
                 <g>
-                  <line x1="520" y1="212" x2="520" y2="292" stroke="#EDE5FA" strokeWidth="2" />
-                  <line x1="498" y1="242" x2="542" y2="242" stroke="#EDE5FA" strokeWidth="2" />
-                  <line x1="520" y1="292" x2="500" y2="360" stroke="#EDE5FA" strokeWidth="2" />
-                  <line x1="520" y1="292" x2="524" y2="360" stroke="#EDE5FA" strokeWidth="2" />
+                  <line x1="520" y1="212" x2="520" y2="292" stroke="#F5F5F7" strokeWidth="2" />
+                  <line x1="498" y1="242" x2="542" y2="242" stroke="#F5F5F7" strokeWidth="2" />
+                  <line x1="520" y1="292" x2="500" y2="360" stroke="#F5F5F7" strokeWidth="2" />
+                  <line x1="520" y1="292" x2="524" y2="360" stroke="#F5F5F7" strokeWidth="2" />
                   {[
                     [520, 212],
                     [520, 242],
@@ -789,11 +789,11 @@ export function AnnotationStudioLab({
                     [500, 360],
                     [524, 360],
                   ].map(([cx, cy], idx) => (
-                    <circle key={idx} cx={cx} cy={cy} r="4.5" fill="#FFFFFF" stroke="#8B5CF6" strokeWidth="2" />
+                    <circle key={idx} cx={cx} cy={cy} r="4.5" fill="#FFFFFF" stroke="#0071E3" strokeWidth="2" />
                   ))}
-                  <rect x="231" y="299" width="54" height="24" fill="rgba(196,171,228,0.22)" stroke="#FFFFFF" strokeWidth="1.5" />
+                  <rect x="231" y="299" width="54" height="24" fill="rgba(255,255,255,0.22)" stroke="#FFFFFF" strokeWidth="1.5" />
                   <rect x="231" y="279" width="96" height="18" fill="#FFFFFF" />
-                  <text x="236" y="292" fontSize="10" fill="#030108" fontFamily="monospace" fontWeight="bold">
+                  <text x="236" y="292" fontSize="10" fill="#000000" fontFamily="monospace" fontWeight="bold">
                     OCR: NG-402
                   </text>
                 </g>
@@ -801,27 +801,27 @@ export function AnnotationStudioLab({
 
               {showQa && (
                 <g>
-                  <rect x="16" y="16" width="248" height="32" rx="6" fill="rgba(3,1,8,0.88)" stroke="#C4ABE4" />
-                  <text x="28" y="36" fontSize="11" fill="#EDE5FA" fontFamily="monospace">
+                  <rect x="16" y="16" width="248" height="32" rx="6" fill="rgba(3,1,8,0.88)" stroke="#2997FF" />
+                  <text x="28" y="36" fontSize="11" fill="#F5F5F7" fontFamily="monospace">
                     QA AUDIT: 0 SCHEMA ERRORS · TIGHT MARGINS
                   </text>
                 </g>
               )}
             </svg>
           </div>
-          <p className="mt-3 flex items-center gap-2 text-[13px] text-[#A89DC2]">
-            <Eye className="h-4 w-4 text-[#C4ABE4]" />
+          <p className="mt-3 flex items-center gap-2 text-[13px] text-[#A1A1A6]">
+            <Eye className="h-4 w-4 text-[#E5E5EA]" />
             {LAYERS.find((l) => l.id === mode)?.desc}
           </p>
         </div>
 
         {/* Live QA Validator + Structured Output Panel */}
-        <div className="flex flex-col justify-between gap-4 rounded-xl border border-[rgba(196,171,228,0.13)] bg-[#090517] p-4 sm:p-5 lg:col-span-5">
+        <div className="flex flex-col justify-between gap-4 rounded-xl border border-[rgba(255,255,255,0.13)] bg-[#0D0D0E] p-4 sm:p-5 lg:col-span-5">
           {isDrawMode && (
-            <div className="rounded-xl border border-[rgba(196,171,228,0.14)] bg-[#030108] p-3.5">
+            <div className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#000000] p-3.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2 text-xs font-semibold text-[#FFFFFF]">
-                  <ShieldCheck className="h-4 w-4 text-[#C4ABE4]" />
+                  <ShieldCheck className="h-4 w-4 text-[#E5E5EA]" />
                   Quality Check ({shapes.length} shapes)
                 </span>
                 <span
@@ -876,15 +876,15 @@ export function AnnotationStudioLab({
           <div>
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-semibold text-[#FFFFFF]">
-                <Layers className="h-4 w-4 text-[#C4ABE4]" />
+                <Layers className="h-4 w-4 text-[#E5E5EA]" />
                 Saved Output
               </div>
-              <div className="flex rounded-lg border border-[rgba(196,171,228,0.14)] bg-[#120A27] p-0.5 text-[11px]">
+              <div className="flex rounded-lg border border-[rgba(255,255,255,0.14)] bg-[#161617] p-0.5 text-[11px]">
                 <button
                   type="button"
                   onClick={() => setFormat("coco")}
                   className={`rounded-md px-2.5 py-1 font-mono ${
-                    format === "coco" ? "bg-[#8B5CF6] text-[#030108] font-semibold" : "text-[#A89DC2]"
+                    format === "coco" ? "bg-[#F5F5F7] text-black font-semibold" : "text-[#A1A1A6]"
                   }`}
                 >
                   COCO JSON
@@ -893,7 +893,7 @@ export function AnnotationStudioLab({
                   type="button"
                   onClick={() => setFormat("yolo")}
                   className={`rounded-md px-2.5 py-1 font-mono ${
-                    format === "yolo" ? "bg-[#8B5CF6] text-[#030108] font-semibold" : "text-[#A89DC2]"
+                    format === "yolo" ? "bg-[#F5F5F7] text-black font-semibold" : "text-[#A1A1A6]"
                   }`}
                 >
                   YOLO TXT
@@ -901,14 +901,14 @@ export function AnnotationStudioLab({
               </div>
             </div>
 
-            <pre className="mt-3 max-h-52 overflow-auto rounded-lg border border-[rgba(196,171,228,0.1)] bg-[#030108] p-3.5 font-mono text-[11px] leading-relaxed text-[#EDE5FA]">
+            <pre className="mt-3 max-h-52 overflow-auto rounded-lg border border-[rgba(255,255,255,0.1)] bg-[#000000] p-3.5 font-mono text-[11px] leading-relaxed text-[#F5F5F7]">
               {format === "coco" ? JSON.stringify(cocoOutput, null, 2) : yoloOutput}
             </pre>
           </div>
 
-          <div className="space-y-1.5 border-t border-[rgba(196,171,228,0.1)] pt-3 text-[12px] text-[#A89DC2]">
+          <div className="space-y-1.5 border-t border-[rgba(255,255,255,0.1)] pt-3 text-[12px] text-[#A1A1A6]">
             <div className="flex items-center gap-2">
-              <Scan className="h-3.5 w-3.5 text-[#8B5CF6]" />
+              <Scan className="h-3.5 w-3.5 text-[#0071E3]" />
               <span>Checks margin padding, duplicate IoU, polygon closure &amp; missing labels</span>
             </div>
           </div>

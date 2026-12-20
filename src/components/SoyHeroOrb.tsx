@@ -1,0 +1,1003 @@
+"use client";
+
+import React, {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  ConversationProvider,
+  useConversation,
+} from "@elevenlabs/react";
+import {
+  AnimatePresence,
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useSpring,
+  useTransform,
+} from "framer-motion";
+import {
+  ArrowUp,
+  ArrowUpRight,
+  Mic,
+  MicOff,
+  PhoneOff,
+  Settings2,
+  Sparkles,
+  X,
+} from "lucide-react";
+import { SoyGlslOrb, type SoyAudioBands } from "./SoyGlslOrb";
+
+const ELEVENLABS_AGENT_ID =
+  process.env.NEXT_PUBLIC_ELEVENLABS_AGENT_ID?.trim() || "";
+
+// Asymmetric floating frosted-glass capability tiles framing the Soy orb
+const ORBIT_TILES = [
+  {
+    label: "AI",
+    href: "/services/ai-development",
+    className: "left-[4%] top-[16%] h-16 w-16 sm:left-[12%] sm:top-[14%] sm:h-20 sm:w-20 lg:left-[16%]",
+    dur: 6.2,
+    dy: -8,
+    delay: 0,
+    depth: 26,
+  },
+  {
+    label: "AUDIO",
+    href: "/services/game-audio",
+    className: "right-[5%] top-[10%] h-14 w-14 sm:right-[13%] sm:top-[8%] sm:h-[74px] sm:w-[74px] lg:right-[18%]",
+    dur: 7.0,
+    dy: 9,
+    delay: 0.4,
+    depth: -22,
+  },
+  {
+    label: "DATA",
+    href: "/services/data-annotation",
+    className: "left-[2%] bottom-[26%] hidden h-14 w-14 sm:flex sm:left-[6%] sm:h-16 sm:w-16 lg:left-[10%]",
+    dur: 5.8,
+    dy: -7,
+    delay: 0.9,
+    depth: 18,
+  },
+  {
+    label: "SAAS",
+    href: "/services/saas-development",
+    className: "right-[2%] top-[44%] hidden h-16 w-16 sm:flex sm:right-[7%] sm:h-[72px] sm:w-[72px] lg:right-[11%]",
+    dur: 6.6,
+    dy: 8,
+    delay: 1.2,
+    depth: -26,
+  },
+  {
+    label: "UX",
+    href: "/services/ui-ux-design",
+    className: "left-[8%] bottom-[12%] h-12 w-12 sm:left-[20%] sm:bottom-[14%] sm:h-16 sm:w-16 lg:left-[24%]",
+    dur: 6.8,
+    dy: -6,
+    delay: 0.6,
+    depth: 22,
+  },
+  {
+    label: "BI",
+    href: "/services/business-intelligence",
+    className: "right-[8%] bottom-[10%] h-14 w-14 sm:right-[19%] sm:bottom-[10%] sm:h-20 sm:w-20 lg:right-[23%]",
+    dur: 5.9,
+    dy: 7,
+    delay: 1.5,
+    depth: -18,
+  },
+];
+
+interface SuggestedLink {
+  label: string;
+  href: string;
+}
+
+interface TextMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  suggestedLinks?: SuggestedLink[];
+  navigatedTo?: SuggestedLink;
+}
+
+function playCrystalTone(kind: "open" | "connect" | "end" | "mute") {
+  if (typeof window === "undefined") return;
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const now = ctx.currentTime;
+
+    osc.type = "sine";
+    if (kind === "connect") {
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.16);
+      gain.gain.setValueAtTime(0.032, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+    } else if (kind === "end") {
+      osc.frequency.setValueAtTime(440, now);
+      osc.frequency.exponentialRampToValueAtTime(293.66, now + 0.18);
+      gain.gain.setValueAtTime(0.025, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+    } else if (kind === "mute") {
+      osc.frequency.setValueAtTime(360, now);
+      gain.gain.setValueAtTime(0.018, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
+    } else {
+      osc.frequency.setValueAtTime(493.88, now);
+      osc.frequency.exponentialRampToValueAtTime(659.25, now + 0.14);
+      gain.gain.setValueAtTime(0.026, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+    }
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.3);
+    window.setTimeout(() => {
+      void ctx.close().catch(() => {});
+    }, 360);
+  } catch {
+    // Ignore audio context restriction
+  }
+}
+
+function renderFormattedInline(text: string): React.ReactNode[] {
+  const pattern = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g;
+  return text.split(pattern).map((tok, i) => {
+    if (tok.startsWith("**") && tok.endsWith("**")) {
+      return (
+        <strong key={i} className="font-semibold text-[#F5F5F7]">
+          {tok.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (tok.startsWith("`") && tok.endsWith("`")) {
+      return (
+        <code
+          key={i}
+          className="rounded bg-black/50 px-1.5 py-0.5 font-mono text-[12px] text-[#7DD3FC]"
+        >
+          {tok.slice(1, -1)}
+        </code>
+      );
+    }
+    const linkMatch = tok.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+    if (linkMatch) {
+      const [, label, href] = linkMatch;
+      const isExternal = /^https?:\/\//i.test(href);
+      return (
+        <a
+          key={i}
+          href={href}
+          target={isExternal ? "_blank" : undefined}
+          rel={isExternal ? "noopener noreferrer" : undefined}
+          className="font-medium text-white underline decoration-white/35 underline-offset-2 transition hover:decoration-white"
+        >
+          {label}
+        </a>
+      );
+    }
+    return <React.Fragment key={i}>{tok}</React.Fragment>;
+  });
+}
+
+function SoyHeroOrbInner() {
+  const router = useRouter();
+  const prefersReduced = useReducedMotion() ?? false;
+
+  const [transcriptLine, setTranscriptLine] = useState("");
+  const [errorNote, setErrorNote] = useState("");
+  const [showDevices, setShowDevices] = useState(false);
+  const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
+  const [selectedMicId, setSelectedMicId] = useState<string>("");
+  const [pulseKey, setPulseKey] = useState(0);
+  const [audioLevel, setAudioLevel] = useState(0);
+
+  // Discreet optional text fallback drawer
+  const [textOpen, setTextOpen] = useState(false);
+  const [textInput, setTextInput] = useState("");
+  const [textMessages, setTextMessages] = useState<TextMessage[]>([]);
+  const [textStreaming, setTextStreaming] = useState(false);
+  const idRef = useRef(0);
+
+  // Smooth mouse-tracked 3D light tilt & GLSL shader uniform refs
+  const stageRef = useRef<HTMLElement>(null);
+  const mouseX = useMotionValue(0);
+  const mouseY = useMotionValue(0);
+  const mouseRef = useRef({ x: 0, y: 0 });
+  const audioBandsRef = useRef<SoyAudioBands>({
+    level: 0,
+    low: 0,
+    mid: 0,
+    high: 0,
+  });
+  const modeRef = useRef(0);
+  const tiltX = useSpring(useTransform(mouseY, [-1, 1], [8, -8]), {
+    stiffness: 110,
+    damping: 20,
+  });
+  const tiltY = useSpring(useTransform(mouseX, [-1, 1], [-8, 8]), {
+    stiffness: 110,
+    damping: 20,
+  });
+  const tileParallaxX = useSpring(useTransform(mouseX, [-1, 1], [-18, 18]), {
+    stiffness: 75,
+    damping: 22,
+  });
+  const tileParallaxY = useSpring(useTransform(mouseY, [-1, 1], [-12, 12]), {
+    stiffness: 75,
+    damping: 22,
+  });
+  const tileParallaxInvX = useSpring(useTransform(mouseX, [-1, 1], [16, -16]), {
+    stiffness: 75,
+    damping: 22,
+  });
+  const tileParallaxInvY = useSpring(useTransform(mouseY, [-1, 1], [10, -10]), {
+    stiffness: 75,
+    damping: 22,
+  });
+
+  const conversation = useConversation({
+    onConnect: () => {
+      setErrorNote("");
+      playCrystalTone("connect");
+    },
+    onDisconnect: () => {
+      setAudioLevel(0);
+      playCrystalTone("end");
+    },
+    onMessage: (msg) => {
+      if (typeof msg.message === "string" && msg.message.trim()) {
+        setTranscriptLine(msg.message.trim());
+      }
+    },
+    onError: (err) => {
+      setErrorNote(
+        typeof err === "string" && err
+          ? err
+          : "Could not connect to Soy voice right now. Check microphone access or ask by text."
+      );
+    },
+  });
+
+  const isConnected = conversation.status === "connected";
+  const isConnecting = conversation.status === "connecting";
+  const isSpeaking = isConnected && conversation.isSpeaking;
+  const isListening = isConnected && !conversation.isSpeaking;
+
+  // Live audio volume & 3-band FFT tracking from ElevenLabs (drives SDF folds + light)
+  useEffect(() => {
+    if (!isConnected) {
+      audioBandsRef.current = { level: 0, low: 0, mid: 0, high: 0 };
+      return;
+    }
+
+    const avgBand = (arr: Uint8Array, startFrac: number, endFrac: number) => {
+      if (!arr || arr.length === 0) return 0;
+      const start = Math.floor(arr.length * startFrac);
+      const end = Math.max(start + 1, Math.floor(arr.length * endFrac));
+      let sum = 0;
+      for (let i = start; i < end; i++) sum += arr[i];
+      return Math.min(1, sum / ((end - start) * 200));
+    };
+
+    const timer = window.setInterval(() => {
+      try {
+        const speaking = conversation.isSpeaking;
+        const rawVol = speaking
+          ? conversation.getOutputVolume()
+          : conversation.getInputVolume();
+        const level = Number.isFinite(rawVol)
+          ? Math.max(0, Math.min(1, rawVol * 1.9))
+          : 0;
+
+        const freq = speaking
+          ? conversation.getOutputByteFrequencyData()
+          : conversation.getInputByteFrequencyData();
+
+        const low = Math.max(level * 0.65, avgBand(freq, 0.0, 0.18));
+        const mid = Math.max(level * 0.55, avgBand(freq, 0.18, 0.48));
+        const high = Math.max(level * 0.35, avgBand(freq, 0.48, 0.85));
+
+        const prev = audioBandsRef.current;
+        // Very slow smooth damping so liquid glass swells gracefully instead of jittering
+        audioBandsRef.current = {
+          level: prev.level * 0.8 + level * 0.2,
+          low: prev.low * 0.82 + low * 0.18,
+          mid: prev.mid * 0.82 + mid * 0.18,
+          high: prev.high * 0.84 + high * 0.16,
+        };
+        setAudioLevel((p) => p * 0.8 + level * 0.2);
+      } catch {
+        audioBandsRef.current = { level: 0, low: 0, mid: 0, high: 0 };
+        setAudioLevel(0);
+      }
+    }, 50);
+
+    return () => window.clearInterval(timer);
+  }, [conversation, isConnected]);
+
+  const activeLevel = isConnected ? audioLevel : 0;
+
+  useEffect(() => {
+    modeRef.current = isSpeaking
+      ? 3
+      : isListening
+        ? 2
+        : isConnecting
+          ? 1
+          : 0;
+  }, [isConnecting, isListening, isSpeaking]);
+
+  const loadAudioInputs = useCallback(async () => {
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.enumerateDevices) {
+      return;
+    }
+    try {
+      const list = await navigator.mediaDevices.enumerateDevices();
+      setDevices(list.filter((d) => d.kind === "audioinput"));
+    } catch {
+      // Ignore enumerate failure
+    }
+  }, []);
+
+  const handleOrbClick = useCallback(async () => {
+    setPulseKey((k) => k + 1);
+    setErrorNote("");
+
+    if (isConnected || isConnecting) {
+      conversation.endSession();
+      setTranscriptLine("");
+      return;
+    }
+
+    if (!ELEVENLABS_AGENT_ID) {
+      playCrystalTone("open");
+      setTextOpen(true);
+      setErrorNote("ElevenLabs agent ID missing — opening text chat.");
+      return;
+    }
+
+    playCrystalTone("open");
+
+    try {
+      if (typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia) {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach((track) => track.stop());
+      }
+      await loadAudioInputs();
+
+      conversation.startSession({
+        agentId: ELEVENLABS_AGENT_ID,
+        connectionType: "webrtc",
+      });
+    } catch {
+      setErrorNote(
+        "Allow microphone access to talk live with Soy — or ask by text below."
+      );
+      setTextOpen(true);
+    }
+  }, [conversation, isConnected, isConnecting, loadAudioInputs]);
+
+  const handleMicSwitch = useCallback(
+    async (deviceId: string) => {
+      setSelectedMicId(deviceId);
+      if (!isConnected) return;
+      try {
+        await conversation.changeInputDevice({ inputDeviceId: deviceId });
+      } catch {
+        setErrorNote("Could not switch microphone device.");
+      }
+    },
+    [conversation, isConnected]
+  );
+
+  const sendTextFallback = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
+      const q = textInput.trim();
+      if (!q || textStreaming) return;
+
+      idRef.current += 1;
+      const uId = `u_${idRef.current}`;
+      idRef.current += 1;
+      const aId = `a_${idRef.current}`;
+
+      const history = textMessages.slice(-6).map((m) => ({
+        role: m.role,
+        content: m.content,
+      }));
+
+      setTextMessages((prev) => [
+        ...prev,
+        { id: uId, role: "user", content: q },
+        { id: aId, role: "assistant", content: "" },
+      ]);
+      setTextInput("");
+      setTextStreaming(true);
+
+      let navHref: string | null = null;
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            messages: [...history, { role: "user", content: q }],
+            mode: "chat",
+            currentPath: "/",
+          }),
+        });
+        if (!res.ok || !res.body) throw new Error("offline");
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const events = buffer.split("\n\n");
+          buffer = events.pop() || "";
+          for (const evt of events) {
+            const line = evt.trim();
+            if (!line.startsWith("data: ")) continue;
+            const payload = line.slice(6);
+            if (!payload || payload === "[DONE]") continue;
+            try {
+              const parsed = JSON.parse(payload) as {
+                meta?: { navigateTo?: SuggestedLink | null; suggestedLinks?: SuggestedLink[] };
+                text?: string;
+              };
+              if (parsed.meta) {
+                const { navigateTo, suggestedLinks } = parsed.meta;
+                setTextMessages((prev) =>
+                  prev.map((m) =>
+                    m.id === aId
+                      ? {
+                          ...m,
+                          navigatedTo: navigateTo ?? m.navigatedTo,
+                          suggestedLinks: suggestedLinks ?? m.suggestedLinks,
+                        }
+                      : m
+                  )
+                );
+                if (navigateTo?.href) navHref = navigateTo.href;
+              }
+              if (parsed.text) {
+                setTextMessages((prev) =>
+                  prev.map((m) =>
+                    m.id === aId ? { ...m, content: m.content + parsed.text } : m
+                  )
+                );
+              }
+            } catch {
+              // ignore chunk error
+            }
+          }
+        }
+        if (navHref) {
+          window.setTimeout(() => {
+            if (navHref) router.push(navHref);
+          }, 560);
+        }
+      } catch {
+        setTextMessages((prev) =>
+          prev.map((m) =>
+            m.id === aId
+              ? { ...m, content: "Unable to reply right now — visit /contact or /services." }
+              : m
+          )
+        );
+      } finally {
+        setTextStreaming(false);
+      }
+    },
+    [router, textInput, textMessages, textStreaming]
+  );
+
+  return (
+    <section
+      ref={stageRef}
+      onPointerMove={(e) => {
+        if (prefersReduced || !stageRef.current) return;
+        const r = stageRef.current.getBoundingClientRect();
+        const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
+        const ny = ((e.clientY - r.top) / r.height) * 2 - 1;
+        mouseX.set(nx);
+        mouseY.set(ny);
+        mouseRef.current = { x: nx, y: ny };
+      }}
+      onPointerLeave={() => {
+        mouseX.set(0);
+        mouseY.set(0);
+        mouseRef.current = { x: 0, y: 0 };
+      }}
+      className="relative flex min-h-[min(100svh,790px)] flex-col items-center justify-center overflow-hidden bg-black pb-10 pt-20 text-[#F5F5F7] sm:pb-12 sm:pt-22"
+    >
+      {/* Architectural Dark Grid + Soft Neutral Pearl Nebula + Tactile Film Grain */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        {/* Crisp Architectural Grid fading out toward viewport edges */}
+        <motion.div
+          animate={
+            prefersReduced
+              ? undefined
+              : { backgroundPosition: ["0px 0px", "52px 52px"] }
+          }
+          transition={{ duration: 48, repeat: Infinity, ease: "linear" }}
+          className="absolute inset-0 opacity-[0.38]"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, rgba(255,255,255,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.08) 1px, transparent 1px)",
+            backgroundSize: "52px 52px",
+            WebkitMaskImage:
+              "radial-gradient(ellipse 84% 76% at 50% 54%, #000 0%, rgba(0,0,0,0.55) 56%, transparent 94%)",
+            maskImage:
+              "radial-gradient(ellipse 84% 76% at 50% 54%, #000 0%, rgba(0,0,0,0.55) 56%, transparent 94%)",
+          }}
+        />
+
+        {/* Neutral Monochrome Ambient Glass Sheen */}
+        <motion.div
+          animate={
+            prefersReduced
+              ? undefined
+              : {
+                  scale: [0.98, 1.08, 0.98],
+                  opacity: isConnected ? [0.28, 0.48, 0.28] : [0.16, 0.28, 0.16],
+                }
+          }
+          transition={{ duration: 12, repeat: Infinity, ease: "easeInOut" }}
+          className="absolute left-1/2 top-[56%] h-[460px] w-[580px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[135px]"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(245,245,247,0.34) 0%, rgba(161,161,166,0.14) 48%, transparent 76%)",
+          }}
+        />
+
+        {/* Tactile Anodized Film Grain */}
+        <div
+          className="absolute inset-0 opacity-[0.05] mix-blend-screen"
+          style={{
+            backgroundImage:
+              "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E\")",
+          }}
+        />
+      </div>
+
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-white/[0.1] to-transparent"
+      />
+
+      {/* Cohesive Apple-Style Top Heading & Short Description (exact site font stack) */}
+      <div className="relative z-20 mx-auto mb-1 max-w-[680px] px-5 text-center sm:mb-2">
+        <motion.h1
+          initial={prefersReduced ? false : { opacity: 0, y: 12, filter: "blur(6px)" }}
+          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+          transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+          className="font-display text-[36px] font-semibold leading-[1.06] tracking-[-0.032em] text-[#F5F5F7] sm:text-[48px] lg:text-[54px]"
+        >
+          Meet{" "}
+          <span className="bg-gradient-to-b from-white via-[#F5F5F7] to-[#86868B] bg-clip-text text-transparent">
+            Soy.
+          </span>
+        </motion.h1>
+        <motion.p
+          initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.75, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+          className="mx-auto mt-2 max-w-[460px] text-[15px] font-normal leading-[1.48] tracking-[-0.012em] text-[#A1A1A6] sm:text-[17px]"
+        >
+          NeuraGen&apos;s voice intelligence. Calm, natural, and built to listen.
+        </motion.p>
+      </div>
+
+      {/* Full-Width Layered Editorial Hero Stage */}
+      <div className="relative z-10 flex w-full max-w-[1440px] flex-1 flex-col items-center justify-center px-4 sm:px-8">
+        <div className="relative flex h-[340px] w-full items-center justify-center sm:h-[420px] lg:h-[445px]">
+          {/* BACK LAYER (z-0): Giant Edge-to-Edge Luminous "NEURAGEN" Wordmark behind the Orb */}
+          <motion.div
+            aria-hidden
+            initial={prefersReduced ? false : { opacity: 0, scale: 0.96, filter: "blur(8px)" }}
+            animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
+            transition={{ duration: 1.0, ease: [0.22, 1, 0.36, 1] }}
+            className="pointer-events-none absolute inset-0 z-0 flex select-none items-center justify-center"
+          >
+            <span
+              className="whitespace-nowrap font-display text-[clamp(3.6rem,15.6vw,13rem)] font-bold leading-none tracking-[-0.045em] text-transparent"
+              style={{
+                backgroundImage:
+                  "linear-gradient(180deg, #FFFFFF 0%, #E5E5EA 58%, #8E8E93 100%)",
+                WebkitBackgroundClip: "text",
+                backgroundClip: "text",
+                filter: "drop-shadow(0 0 34px rgba(245,245,247,0.2))",
+              }}
+            >
+              NEURAGEN
+            </span>
+          </motion.div>
+
+          {/* Soft Neutral Halo Glow separating Liquid-Glass Orb cleanly from giant letters */}
+          <motion.div
+            aria-hidden
+            animate={
+              prefersReduced
+                ? undefined
+                : {
+                    scale: isConnected
+                      ? [1.0, 1.12 + activeLevel * 0.14, 1.0]
+                      : [0.97, 1.04, 0.97],
+                    opacity: isConnected ? [0.34, 0.56, 0.34] : [0.2, 0.34, 0.2],
+                  }
+            }
+            transition={{
+              duration: isConnected ? 4.8 : 7.5,
+              repeat: Infinity,
+              ease: "easeInOut",
+            }}
+            className="pointer-events-none absolute z-[5] h-[270px] w-[270px] rounded-full blur-[90px] sm:h-[360px] sm:w-[360px]"
+            style={{
+              background:
+                "radial-gradient(circle, rgba(255,255,255,0.42) 0%, rgba(161,161,166,0.16) 52%, transparent 76%)",
+            }}
+          />
+
+          {/* MIDDLE LAYER (z-10): Slow, Serene Neutral Apple Liquid-Glass Soy Orb */}
+          <div
+            style={{ perspective: 1100 }}
+            className="relative z-10 flex items-center justify-center"
+          >
+            {/* Gentle Click / Connect Optical Shockwaves */}
+            <AnimatePresence mode="popLayout">
+              <motion.span
+                key={`orb-shock-a-${pulseKey}`}
+                initial={prefersReduced ? false : { scale: 0.88, opacity: 0.48 }}
+                animate={{ scale: 1.52, opacity: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 1.45, ease: [0.16, 1, 0.3, 1] }}
+                className="pointer-events-none absolute h-[240px] w-[240px] rounded-full border border-white/40 sm:h-[310px] sm:w-[310px]"
+              />
+            </AnimatePresence>
+            <AnimatePresence mode="popLayout">
+              <motion.span
+                key={`orb-shock-b-${pulseKey}`}
+                initial={prefersReduced ? false : { scale: 0.85, opacity: 0.26 }}
+                animate={{ scale: 1.76, opacity: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 1.85, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                className="pointer-events-none absolute h-[240px] w-[240px] rounded-full border border-white/20 sm:h-[310px] sm:w-[310px]"
+              />
+            </AnimatePresence>
+
+            <motion.button
+              type="button"
+              onClick={() => void handleOrbClick()}
+              style={prefersReduced ? undefined : { rotateX: tiltX, rotateY: tiltY }}
+              animate={
+                prefersReduced
+                  ? undefined
+                  : isConnected
+                    ? { y: [-2, -7, -2] }
+                    : { y: [0, -6, 0] }
+              }
+              transition={{
+                duration: isConnected ? 5.2 : 7.8,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
+              whileHover={{ scale: 1.025 }}
+              whileTap={{ scale: 0.965 }}
+              aria-label={
+                isConnected
+                  ? "End live voice call with Soy"
+                  : isConnecting
+                    ? "Connecting to Soy voice agent"
+                    : "Tap Soy orb to speak"
+              }
+              title={
+                isConnected
+                  ? "Tap orb to end voice call"
+                  : "Tap orb to talk live with Soy (ElevenLabs)"
+              }
+              className="group relative flex h-[300px] w-[300px] cursor-pointer items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-white/55 sm:h-[405px] sm:w-[405px] lg:h-[435px] lg:w-[435px]"
+            >
+              <SoyGlslOrb
+                audioBandsRef={audioBandsRef}
+                modeRef={modeRef}
+                mouseRef={mouseRef}
+                reducedMotion={prefersReduced}
+              />
+            </motion.button>
+          </div>
+
+          {/* Crisp Editorial Hairline Callout Bisecting the Orb (like reference) */}
+          <div className="pointer-events-none absolute inset-x-0 top-1/2 z-20 mx-auto hidden max-w-[460px] -translate-y-1/2 items-center justify-between gap-4 px-4 sm:flex">
+            <span className="text-[10.5px] font-semibold uppercase tracking-[0.22em] text-white/90 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+              Soy Voice AI
+            </span>
+            <span className="h-px flex-1 bg-gradient-to-r from-white/55 via-white/30 to-white/55" />
+            <span className="text-[10.5px] font-semibold uppercase tracking-[0.22em] text-white/90 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+              28 Services
+            </span>
+          </div>
+
+          {/* FOREGROUND LAYER (z-20): Floating Frosted Square Capability Tiles */}
+          {ORBIT_TILES.map((tile) => (
+            <motion.div
+              key={tile.label}
+              style={
+                prefersReduced
+                  ? undefined
+                  : {
+                      x: tile.depth > 0 ? tileParallaxX : tileParallaxInvX,
+                      y: tile.depth > 0 ? tileParallaxY : tileParallaxInvY,
+                    }
+              }
+              className={`absolute z-20 ${tile.className}`}
+            >
+              <motion.div
+                animate={
+                  prefersReduced
+                    ? undefined
+                    : { y: [0, tile.dy, 0] }
+                }
+                transition={{
+                  duration: tile.dur,
+                  repeat: Infinity,
+                  delay: tile.delay,
+                  ease: "easeInOut",
+                }}
+                whileHover={{ scale: 1.08, y: -4 }}
+                className="h-full w-full"
+              >
+                <Link
+                  href={tile.href}
+                  className="flex h-full w-full items-center justify-center rounded-sm border border-white/[0.14] bg-white/[0.045] text-[10.5px] font-semibold tracking-[0.14em] text-[#F5F5F7] shadow-[0_18px_40px_-14px_rgba(0,0,0,0.92),inset_0_1px_0_rgba(255,255,255,0.14)] backdrop-blur-xl transition hover:border-white/45 hover:bg-white/[0.1] hover:text-white sm:text-[11.5px]"
+                >
+                  {tile.label}
+                </Link>
+              </motion.div>
+            </motion.div>
+          ))}
+        </div>
+
+        {/* Ultra-Minimal Voice Controls & Optional Text Chat */}
+        <div className="relative z-20 -mt-2 flex flex-col items-center gap-3">
+          {!isConnected && !isConnecting ? (
+            <div className="flex flex-wrap items-center justify-center gap-4 text-[13px]">
+              <button
+                type="button"
+                onClick={() => void handleOrbClick()}
+                className="inline-flex items-center gap-2 rounded-full border border-white/[0.16] bg-white/[0.04] px-5 py-2 font-medium text-[#F5F5F7] backdrop-blur-md transition hover:border-white/35 hover:bg-white/[0.09]"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-[#F5F5F7] shadow-[0_0_8px_rgba(255,255,255,0.75)]" />
+                Talk to Soy
+              </button>
+              <button
+                type="button"
+                onClick={() => setTextOpen((v) => !v)}
+                className="px-2 py-2 font-normal text-[#86868B] transition hover:text-[#F5F5F7]"
+              >
+                {textOpen ? "Hide chat" : "Ask by text"}
+              </button>
+            </div>
+          ) : (
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex flex-col items-center gap-2.5"
+            >
+              <div className="flex items-center gap-2 rounded-full border border-white/[0.14] bg-[#161617]/90 px-4 py-1.5 backdrop-blur-2xl">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    isConnecting
+                      ? "animate-pulse bg-white/50"
+                      : conversation.isSpeaking
+                        ? "animate-pulse bg-[#F5F5F7]"
+                        : "bg-white/80"
+                  }`}
+                />
+                <span className="text-[12.5px] font-medium text-[#F5F5F7]">
+                  {isConnecting
+                    ? "Connecting Soy..."
+                    : conversation.isSpeaking
+                      ? "Soy is speaking..."
+                      : "Listening..."}
+                </span>
+
+                {isConnected && (
+                  <>
+                    <span className="h-3.5 w-[1px] bg-white/15" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playCrystalTone("mute");
+                        conversation.setMuted(!conversation.isMuted);
+                      }}
+                      aria-label={conversation.isMuted ? "Unmute mic" : "Mute mic"}
+                      className="rounded-full p-1.5 text-[#D1D5DB] transition hover:bg-white/10 hover:text-white"
+                    >
+                      {conversation.isMuted ? (
+                        <MicOff className="h-3.5 w-3.5 text-rose-300" />
+                      ) : (
+                        <Mic className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+
+                    {devices.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowDevices((v) => !v)}
+                        aria-label="Choose microphone"
+                        className="rounded-full p-1.5 text-[#D1D5DB] transition hover:bg-white/10 hover:text-white"
+                      >
+                        <Settings2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        conversation.endSession();
+                        setTranscriptLine("");
+                      }}
+                      aria-label="End voice call"
+                      className="rounded-full bg-rose-500/20 p-1.5 text-rose-200 transition hover:bg-rose-500/35"
+                    >
+                      <PhoneOff className="h-3.5 w-3.5" />
+                    </button>
+                  </>
+                )}
+              </div>
+
+              {showDevices && devices.length > 0 && (
+                <select
+                  value={selectedMicId}
+                  onChange={(e) => void handleMicSwitch(e.target.value)}
+                  aria-label="Select microphone input"
+                  className="rounded-full border border-white/[0.15] bg-[#161617] px-3 py-1 text-[12px] text-[#E5E7EB] focus:outline-none"
+                >
+                  <option value="">Default Microphone</option>
+                  {devices.map((d) => (
+                    <option key={d.deviceId} value={d.deviceId}>
+                      {d.label || `Microphone ${d.deviceId.slice(0, 5)}`}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {transcriptLine && (
+                <p className="max-w-[540px] text-center text-[13px] leading-relaxed text-[#D1D5DB]">
+                  “{transcriptLine}”
+                </p>
+              )}
+            </motion.div>
+          )}
+
+          {errorNote && (
+            <p className="max-w-[460px] text-center text-[12px] text-amber-300/90">
+              {errorNote}
+            </p>
+          )}
+        </div>
+
+        {/* Discreet Optional Text Chat Sheet */}
+        <AnimatePresence>
+          {textOpen && (
+            <motion.div
+              key="soy-minimal-chat"
+              initial={{ opacity: 0, y: 12, filter: "blur(6px)" }}
+              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              exit={{ opacity: 0, y: 8, filter: "blur(4px)" }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="mt-5 w-full max-w-[560px] overflow-hidden rounded-[22px] border border-white/[0.12] bg-[#161617]/90 p-4 text-left shadow-[0_28px_70px_-16px_rgba(0,0,0,0.94)] backdrop-blur-2xl"
+            >
+              <div className="mb-2.5 flex items-center justify-between border-b border-white/[0.08] pb-2">
+                <span className="flex items-center gap-2 text-[12px] font-medium text-[#A1A1A6]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#F5F5F7]" />
+                  Ask Soy · NeuraGen
+                </span>
+                <button
+                  type="button"
+                  aria-label="Close chat"
+                  onClick={() => setTextOpen(false)}
+                  className="rounded-full p-1 text-[#86868B] transition hover:bg-white/[0.08] hover:text-white"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              {textMessages.length > 0 && (
+                <div className="mb-3 max-h-[190px] space-y-2.5 overflow-y-auto pr-1 text-[13.5px] leading-relaxed text-[#D1D5DB]">
+                  {textMessages.map((m) => (
+                    <div
+                      key={m.id}
+                      className={`flex flex-col ${
+                        m.role === "user" ? "items-end" : "items-start"
+                      }`}
+                    >
+                      <div
+                        className={`max-w-[92%] rounded-2xl px-3.5 py-2 ${
+                          m.role === "user"
+                            ? "bg-[#F5F5F7] text-black"
+                            : "border border-white/[0.08] bg-black/45"
+                        }`}
+                      >
+                        {m.content ? (
+                          m.role === "assistant" ? (
+                            renderFormattedInline(m.content)
+                          ) : (
+                            m.content
+                          )
+                        ) : (
+                          <Sparkles className="h-3.5 w-3.5 animate-spin text-white/75" />
+                        )}
+                      </div>
+                      {m.role === "assistant" &&
+                        m.suggestedLinks &&
+                        m.suggestedLinks.length > 0 &&
+                        m.content && (
+                          <div className="mt-1.5 flex flex-wrap gap-1.5">
+                            {m.suggestedLinks.map((lnk) => (
+                              <button
+                                key={lnk.href}
+                                type="button"
+                                onClick={() => router.push(lnk.href)}
+                                className="inline-flex items-center gap-1 rounded-full border border-white/[0.12] bg-black/40 px-2.5 py-0.5 text-[11px] text-[#E5E7EB] transition hover:border-[#2997FF]/55 hover:text-white"
+                              >
+                                {lnk.label}
+                                <ArrowUpRight className="h-3 w-3 text-[#A1A1A6]" />
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <form onSubmit={(e) => void sendTextFallback(e)} className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={textInput}
+                  onChange={(e) => setTextInput(e.target.value)}
+                  placeholder='Ask about services or say "Open Game Audio"...'
+                  className="flex-1 rounded-full border border-white/[0.12] bg-black/50 px-3.5 py-2 text-[13.5px] text-white placeholder:text-[#86868B] focus:border-[#2997FF]/60 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={!textInput.trim() || textStreaming}
+                  aria-label="Send message"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F5F5F7] text-black transition hover:bg-white disabled:opacity-40"
+                >
+                  <ArrowUp className="h-4 w-4" />
+                </button>
+              </form>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </section>
+  );
+}
+
+export function SoyHeroOrb() {
+  return (
+    <ConversationProvider>
+      <SoyHeroOrbInner />
+    </ConversationProvider>
+  );
+}

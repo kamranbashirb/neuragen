@@ -107,14 +107,14 @@ export function DashboardTemplateGallery({
       {showEmbeddedMeridian && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#C4ABE4]/40 bg-[#26164A] px-3.5 py-1 font-mono-tech text-[10.5px] text-[#EDE5FA]">
-              <Sparkles className="h-3.5 w-3.5 text-[#C4ABE4]" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/40 bg-[#1D1D1F] px-3.5 py-1 font-mono-tech text-[10.5px] text-[#F5F5F7]">
+              <Sparkles className="h-3.5 w-3.5 text-[#E5E5EA]" />
               FLAGSHIP TEMPLATE · INTERACTIVE MERIDIAN COCKPIT
             </div>
             <button
               type="button"
               onClick={() => handleDownload(TEMPLATES[0])}
-              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#8B5CF6] via-[#C4ABE4] to-[#EDE5FA] px-5 py-2 text-xs font-semibold text-[#030108] transition hover:brightness-110"
+              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#0071E3] via-[#2997FF] to-[#F5F5F7] px-5 py-2 text-xs font-semibold text-[#FFFFFF] transition hover:brightness-110"
             >
               <Download className="h-3.5 w-3.5" />
               Download Meridian Schema (JSON + SQL)
@@ -134,17 +134,17 @@ export function DashboardTemplateGallery({
               key={tpl.id}
               className={`glass-surface flex flex-col justify-between rounded-2xl p-6 transition ${
                 tpl.flagship
-                  ? "border-[#C4ABE4]/45"
-                  : "border-[rgba(196,171,228,0.14)]"
+                  ? "border-white/45"
+                  : "border-[rgba(255,255,255,0.14)]"
               }`}
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 font-mono-tech text-[10px] text-[#C4ABE4]">
+                  <span className="inline-flex items-center gap-1.5 font-mono-tech text-[10px] text-[#E5E5EA]">
                     <BarChart3 className="h-3.5 w-3.5" />
                     {tpl.badge}
                   </span>
-                  <span className="font-mono text-[10.5px] text-[#70648A]">
+                  <span className="font-mono text-[10.5px] text-[#86868B]">
                     JSON + SQL Spec
                   </span>
                 </div>
@@ -152,7 +152,7 @@ export function DashboardTemplateGallery({
                 <h3 className="mt-3 font-display text-xl font-semibold text-[#FFFFFF]">
                   {tpl.title}
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#A89DC2]">
+                <p className="mt-2 text-sm leading-relaxed text-[#A1A1A6]">
                   {tpl.summary}
                 </p>
 
@@ -160,9 +160,9 @@ export function DashboardTemplateGallery({
                   {tpl.metrics.map((m) => (
                     <span
                       key={m}
-                      className="inline-flex items-center gap-1 rounded-full border border-[rgba(196,171,228,0.15)] bg-[#060310] px-2.5 py-0.5 text-[11px] text-[#EDE5FA]"
+                      className="inline-flex items-center gap-1 rounded-full border border-[rgba(255,255,255,0.15)] bg-[#0A0A0B] px-2.5 py-0.5 text-[11px] text-[#F5F5F7]"
                     >
-                      <CheckCircle2 className="h-3 w-3 text-[#C4ABE4]" />
+                      <CheckCircle2 className="h-3 w-3 text-[#E5E5EA]" />
                       {m}
                     </span>
                   ))}
@@ -172,7 +172,7 @@ export function DashboardTemplateGallery({
                   {tpl.compatible.map((tool) => (
                     <span
                       key={tool}
-                      className="rounded-md bg-[#0B061B] px-2 py-0.5 font-mono text-[10.5px] text-[#70648A]"
+                      className="rounded-md bg-[#111112] px-2 py-0.5 font-mono text-[10.5px] text-[#86868B]"
                     >
                       {tool}
                     </span>
@@ -180,14 +180,14 @@ export function DashboardTemplateGallery({
                 </div>
               </div>
 
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(196,171,228,0.1)] pt-4">
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[rgba(255,255,255,0.1)] pt-4">
                 <button
                   type="button"
                   onClick={() => setInspectId(tpl.id)}
                   className={`inline-flex items-center gap-1.5 text-xs font-medium transition ${
                     isInspected
                       ? "text-emerald-300"
-                      : "text-[#C4ABE4] hover:text-[#EDE5FA]"
+                      : "text-[#E5E5EA] hover:text-[#F5F5F7]"
                   }`}
                 >
                   <Code2 className="h-3.5 w-3.5" />
@@ -197,9 +197,9 @@ export function DashboardTemplateGallery({
                 <button
                   type="button"
                   onClick={() => handleDownload(tpl)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#C4ABE4]/40 bg-[#26164A] px-4 py-1.5 text-xs font-semibold text-[#FFFFFF] transition hover:border-[#EDE5FA]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-[#1D1D1F] px-4 py-1.5 text-xs font-semibold text-[#FFFFFF] transition hover:border-[#F5F5F7]"
                 >
-                  <Download className="h-3.5 w-3.5 text-[#C4ABE4]" />
+                  <Download className="h-3.5 w-3.5 text-[#E5E5EA]" />
                   Download JSON
                 </button>
               </div>
@@ -209,13 +209,13 @@ export function DashboardTemplateGallery({
       </div>
 
       {/* Inline SQL & Schema Inspector */}
-      <div className="rounded-2xl border border-[rgba(196,171,228,0.18)] bg-[#030108] p-5 sm:p-6">
+      <div className="rounded-2xl border border-[rgba(255,255,255,0.18)] bg-[#000000] p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span className="font-mono-tech text-[10px] text-[#C4ABE4]">
+            <span className="font-mono-tech text-[10px] text-[#E5E5EA]">
               SQL QUERY PREVIEW · {inspected.title.toUpperCase()}
             </span>
-            <p className="mt-1 text-xs text-[#A89DC2]">
+            <p className="mt-1 text-xs text-[#A1A1A6]">
               Each JSON download includes canonical KPI formulas, dimensions, and base SQL transforms.
             </p>
           </div>
@@ -225,12 +225,12 @@ export function DashboardTemplateGallery({
             )}&brief=${encodeURIComponent(
               `Interested in customizing the "${inspected.title}" BI template for our data stack.`
             )}#quote-form`}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C4ABE4] hover:text-[#EDE5FA]"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#E5E5EA] hover:text-[#F5F5F7]"
           >
             Customize this dashboard with NeuraGen <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
-        <pre className="mt-4 overflow-x-auto rounded-xl border border-[rgba(196,171,228,0.12)] bg-[#090517] p-4 font-mono text-xs leading-relaxed text-[#EDE5FA]">
+        <pre className="mt-4 overflow-x-auto rounded-xl border border-[rgba(255,255,255,0.12)] bg-[#0D0D0E] p-4 font-mono text-xs leading-relaxed text-[#F5F5F7]">
           {inspected.sqlPreview}
         </pre>
       </div>

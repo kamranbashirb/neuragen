@@ -12,6 +12,7 @@ import {
 import { EclipseBackdrop } from "@/components/EclipseBackdrop";
 import { FinalCtaSection } from "@/components/FinalCtaSection";
 import { JsonLd, breadcrumbSchema } from "@/components/JsonLd";
+import { HeroContentParallax } from "@/components/MotionPrimitives";
 
 export const metadata: Metadata = {
   title: "Studio Stack — Tools & Technologies Behind NeuraGen",
@@ -41,7 +42,7 @@ const STACK_GROUPS = [
     href: "/services/ai-development",
     summary: "Grounded retrieval, structured tool calling, and evaluation harnesses.",
     tools: [
-      { name: "Gemini & OpenAI APIs", role: "Multimodal reasoning & streaming UX" },
+      { name: "Foundation & Multimodal LLMs", role: "Reasoning, tool use & streaming UX" },
       { name: "Python & PyTorch", role: "Custom inference & model fine-tuning" },
       { name: "pgvector / Hybrid BM25", role: "Permission-scoped semantic retrieval" },
       { name: "JSON Schema / Zod", role: "Deterministic structured tool outputs" },
@@ -118,24 +119,24 @@ export default function StudioStackPage() {
       />
 
       <section className="relative overflow-hidden pb-16 pt-36 sm:pt-44">
-        <EclipseBackdrop variant="compact" />
-        <div className="relative z-10 mx-auto max-w-[1280px] px-5 sm:px-8">
-          <span className="font-mono-tech text-[11px] text-[#C4ABE4]">
+        <EclipseBackdrop variant="division" />
+        <HeroContentParallax className="relative z-10 mx-auto max-w-[1280px] px-5 sm:px-8">
+          <span className="font-mono-tech text-[11px] text-[#E5E5EA]">
             STUDIO STACK &amp; TOOLING
           </span>
           <h1 className="text-hero mt-4 max-w-4xl text-[#FFFFFF]">
             The Tools Behind{" "}
             <span className="text-luminous">Six Disciplines.</span>
           </h1>
-          <p className="text-body-lg mt-6 max-w-2xl text-[#A89DC2]">
+          <p className="text-body-lg mt-6 max-w-2xl text-[#A1A1A6]">
             From Next.js and PyTorch to CVAT, Wwise, FMOD, and dbt—every tool in
             our stack is chosen for reliability, clean handoff, and long-term
             maintainability.
           </p>
-        </div>
+        </HeroContentParallax>
       </section>
 
-      <section className="border-t border-[rgba(196,171,228,0.12)] bg-[#030108] py-16">
+      <section className="border-t border-[rgba(255,255,255,0.12)] bg-[#000000] py-16">
         <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-6 px-5 sm:px-8 lg:grid-cols-2">
           {STACK_GROUPS.map((group) => {
             const Icon = group.icon;
@@ -147,14 +148,14 @@ export default function StudioStackPage() {
                 <div>
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#C4ABE4]/30 bg-[#26164A] text-[#C4ABE4]">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/30 bg-[#1D1D1F] text-[#E5E5EA]">
                         <Icon className="h-5 w-5" />
                       </span>
                       <div>
                         <h2 className="font-display text-xl font-semibold text-[#FFFFFF]">
                           {group.division}
                         </h2>
-                        <p className="text-xs text-[#A89DC2]">{group.summary}</p>
+                        <p className="text-xs text-[#A1A1A6]">{group.summary}</p>
                       </div>
                     </div>
                   </div>
@@ -163,12 +164,12 @@ export default function StudioStackPage() {
                     {group.tools.map((tool) => (
                       <div
                         key={tool.name}
-                        className="rounded-xl border border-[rgba(196,171,228,0.12)] bg-[#090517]/90 p-3.5"
+                        className="rounded-xl border border-[rgba(255,255,255,0.12)] bg-[#0D0D0E]/90 p-3.5"
                       >
-                        <div className="font-display text-sm font-semibold text-[#EDE5FA]">
+                        <div className="font-display text-sm font-semibold text-[#F5F5F7]">
                           {tool.name}
                         </div>
-                        <div className="mt-1 text-xs text-[#A89DC2]">
+                        <div className="mt-1 text-xs text-[#A1A1A6]">
                           {tool.role}
                         </div>
                       </div>
@@ -176,10 +177,10 @@ export default function StudioStackPage() {
                   </div>
                 </div>
 
-                <div className="mt-6 border-t border-[rgba(196,171,228,0.1)] pt-4">
+                <div className="mt-6 border-t border-[rgba(255,255,255,0.1)] pt-4">
                   <Link
                     href={group.href}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#C4ABE4] hover:text-[#EDE5FA]"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#E5E5EA] hover:text-[#F5F5F7]"
                   >
                     Explore {group.division} services{" "}
                     <ArrowRight className="h-3.5 w-3.5" />

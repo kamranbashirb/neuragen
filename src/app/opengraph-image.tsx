@@ -18,26 +18,14 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: "#030108",
+          backgroundColor: "#000000",
           backgroundImage:
-            "radial-gradient(ellipse 80% 60% at 50% 40%, rgba(139,92,246,0.34), rgba(38,22,74,0.65) 45%, #030108 80%)",
-          color: "#FFFFFF",
-          fontFamily: "sans-serif",
+            "radial-gradient(ellipse 80% 60% at 50% 10%, rgba(255,255,255,0.12), #000000 75%)",
+          color: "#F5F5F7",
+          fontFamily: "-apple-system, BlinkMacSystemFont, sans-serif",
           position: "relative",
         }}
       >
-        <div
-          style={{
-            position: "absolute",
-            top: 72,
-            width: 680,
-            height: 680,
-            borderRadius: 9999,
-            borderTop: "2px solid #C4ABE4",
-            boxShadow: "0 -14px 70px rgba(139,92,246,0.5)",
-            background: "radial-gradient(circle at 50% 45%, #090517 40%, #030108 100%)",
-          }}
-        />
         <div
           style={{
             position: "relative",
@@ -50,19 +38,19 @@ export default function OpenGraphImage() {
         >
           <div
             style={{
-              fontSize: 16,
-              letterSpacing: 6,
-              color: "#C4ABE4",
-              marginBottom: 20,
-              textTransform: "uppercase",
+              fontSize: 18,
+              letterSpacing: 1,
+              color: "#2997FF",
+              marginBottom: 18,
+              fontWeight: 600,
             }}
           >
-            NEURAGEN STUDIO
+            NeuraGen Studio
           </div>
           <div
             style={{
               fontSize: 64,
-              fontWeight: 700,
+              fontWeight: 600,
               letterSpacing: -2,
               lineHeight: 1.08,
             }}
@@ -72,7 +60,7 @@ export default function OpenGraphImage() {
           <div
             style={{
               fontSize: 24,
-              color: "#A89DC2",
+              color: "#A1A1A6",
               marginTop: 22,
               maxWidth: 780,
             }}

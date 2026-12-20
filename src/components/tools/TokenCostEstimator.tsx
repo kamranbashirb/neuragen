@@ -64,16 +64,16 @@ export function TokenCostEstimator() {
 
   return (
     <div className="glass-surface overflow-hidden rounded-2xl p-6 sm:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(196,171,228,0.12)] pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(255,255,255,0.12)] pb-5">
         <div>
-          <span className="inline-flex items-center gap-1.5 font-mono-tech text-[11px] text-[#C4ABE4]">
+          <span className="inline-flex items-center gap-1.5 font-mono-tech text-[11px] text-[#E5E5EA]">
             <Coins className="h-3.5 w-3.5" /> TOKEN &amp; API COST ESTIMATOR
           </span>
           <h2 className="mt-1.5 font-display text-2xl font-semibold text-[#FFFFFF]">
             Size Prompt Tokens &amp; Monthly LLM Inference Spend
           </h2>
         </div>
-        <span className="rounded-full border border-[rgba(196,171,228,0.2)] bg-[#090517] px-3 py-1 font-mono text-[11px] text-[#EDE5FA]">
+        <span className="rounded-full border border-[rgba(255,255,255,0.2)] bg-[#0D0D0E] px-3 py-1 font-mono text-[11px] text-[#F5F5F7]">
           ~{promptTokens} base prompt tokens
         </span>
       </div>
@@ -82,10 +82,10 @@ export function TokenCostEstimator() {
         <div className="space-y-4 lg:col-span-6">
           <div>
             <div className="flex items-center justify-between text-xs">
-              <label htmlFor="tok-prompt" className="font-medium text-[#EDE5FA]">
+              <label htmlFor="tok-prompt" className="font-medium text-[#F5F5F7]">
                 Paste System / Base Prompt (live ~4 chars/token estimate)
               </label>
-              <span className="font-mono text-[#C4ABE4]">
+              <span className="font-mono text-[#E5E5EA]">
                 {samplePrompt.length} chars · ~{promptTokens} tok
               </span>
             </div>
@@ -94,13 +94,13 @@ export function TokenCostEstimator() {
               rows={3}
               value={samplePrompt}
               onChange={(e) => setSamplePrompt(e.target.value)}
-              className="mt-2 w-full rounded-xl border border-[rgba(196,171,228,0.16)] bg-[#030108] p-3 text-xs leading-relaxed text-[#FFFFFF] focus:border-[#C4ABE4] focus:outline-none"
+              className="mt-2 w-full rounded-xl border border-[rgba(255,255,255,0.16)] bg-[#000000] p-3 text-xs leading-relaxed text-[#FFFFFF] focus:border-white focus:outline-none"
             />
           </div>
 
           <div>
             <div className="flex justify-between text-xs">
-              <label htmlFor="tok-ctx" className="font-medium text-[#EDE5FA]">
+              <label htmlFor="tok-ctx" className="font-medium text-[#F5F5F7]">
                 Retrieved RAG Context + User Message / Request
               </label>
               <span className="font-mono text-[#FFFFFF]">
@@ -115,13 +115,13 @@ export function TokenCostEstimator() {
               step={100}
               value={contextTokens}
               onChange={(e) => setContextTokens(Number(e.target.value))}
-              className="mt-1.5 w-full accent-[#C4ABE4]"
+              className="mt-1.5 w-full accent-[#2997FF]"
             />
           </div>
 
           <div>
             <div className="flex justify-between text-xs">
-              <label htmlFor="tok-out" className="font-medium text-[#EDE5FA]">
+              <label htmlFor="tok-out" className="font-medium text-[#F5F5F7]">
                 Average Output Completion / Request
               </label>
               <span className="font-mono text-[#FFFFFF]">
@@ -136,14 +136,14 @@ export function TokenCostEstimator() {
               step={25}
               value={outputTokens}
               onChange={(e) => setOutputTokens(Number(e.target.value))}
-              className="mt-1.5 w-full accent-[#C4ABE4]"
+              className="mt-1.5 w-full accent-[#2997FF]"
             />
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <div className="flex justify-between text-xs">
-                <label htmlFor="tok-vol" className="font-medium text-[#EDE5FA]">
+                <label htmlFor="tok-vol" className="font-medium text-[#F5F5F7]">
                   Monthly Requests
                 </label>
                 <span className="font-mono text-[#FFFFFF]">
@@ -158,13 +158,13 @@ export function TokenCostEstimator() {
                 step={1000}
                 value={monthlyRequests}
                 onChange={(e) => setMonthlyRequests(Number(e.target.value))}
-                className="mt-1.5 w-full accent-[#C4ABE4]"
+                className="mt-1.5 w-full accent-[#2997FF]"
               />
             </div>
 
             <div>
               <div className="flex justify-between text-xs">
-                <label htmlFor="tok-cache" className="font-medium text-[#EDE5FA]">
+                <label htmlFor="tok-cache" className="font-medium text-[#F5F5F7]">
                   Prompt Cache Hit Rate
                 </label>
                 <span className="font-mono text-[#FFFFFF]">{cacheHitPct}%</span>
@@ -177,7 +177,7 @@ export function TokenCostEstimator() {
                 step={5}
                 value={cacheHitPct}
                 onChange={(e) => setCacheHitPct(Number(e.target.value))}
-                className="mt-1.5 w-full accent-[#C4ABE4]"
+                className="mt-1.5 w-full accent-[#2997FF]"
               />
             </div>
           </div>
@@ -185,8 +185,8 @@ export function TokenCostEstimator() {
 
         {/* Tier Cost Cards */}
         <div className="space-y-3 lg:col-span-6">
-          <div className="flex items-center justify-between rounded-xl border border-[rgba(196,171,228,0.14)] bg-[#030108] px-4 py-2.5 text-xs">
-            <span className="text-[#A89DC2]">
+          <div className="flex items-center justify-between rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#000000] px-4 py-2.5 text-xs">
+            <span className="text-[#A1A1A6]">
               Monthly Volume:{" "}
               <strong className="text-[#FFFFFF]">
                 {monthlyInputM.toFixed(1)}M in
@@ -196,7 +196,7 @@ export function TokenCostEstimator() {
                 {monthlyOutputM.toFixed(1)}M out
               </strong>
             </span>
-            <span className="font-mono text-[11px] text-[#C4ABE4]">
+            <span className="font-mono text-[11px] text-[#E5E5EA]">
               {effectiveInputPerReq.toLocaleString()} eff. in-tok/req
             </span>
           </div>
@@ -208,27 +208,27 @@ export function TokenCostEstimator() {
             return (
               <div
                 key={tier.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[rgba(196,171,228,0.14)] bg-[#090517] p-4"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0D0D0E] p-4"
               >
                 <div className="max-w-sm">
                   <div className="flex items-center gap-2">
-                    <Cpu className="h-4 w-4 text-[#C4ABE4]" />
+                    <Cpu className="h-4 w-4 text-[#E5E5EA]" />
                     <span className="font-display text-sm font-semibold text-[#FFFFFF]">
                       {tier.name}
                     </span>
-                    <span className="rounded-full bg-[#26164A] px-2 py-0.5 font-mono-tech text-[9px] text-[#C4ABE4]">
+                    <span className="rounded-full bg-[#1D1D1F] px-2 py-0.5 font-mono-tech text-[9px] text-[#E5E5EA]">
                       {tier.badge}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-[#A89DC2]">{tier.notes}</p>
+                  <p className="mt-1 text-xs text-[#A1A1A6]">{tier.notes}</p>
                 </div>
 
                 <div className="text-right">
-                  <div className="font-display text-xl font-semibold text-[#EDE5FA]">
+                  <div className="font-display text-xl font-semibold text-[#F5F5F7]">
                     ${cost.toFixed(2)}
-                    <span className="text-xs font-normal text-[#70648A]">/mo</span>
+                    <span className="text-xs font-normal text-[#86868B]">/mo</span>
                   </div>
-                  <div className="font-mono text-[10.5px] text-[#70648A]">
+                  <div className="font-mono text-[10.5px] text-[#86868B]">
                     ${per1k.toFixed(2)} / 1k reqs
                   </div>
                 </div>

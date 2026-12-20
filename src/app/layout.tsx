@@ -10,7 +10,6 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { SoundExperienceProvider } from "@/components/SoundExperienceProvider";
 import { ScrollProgressBeam } from "@/components/TextEffects";
 import { CursorAmbientGlow } from "@/components/CursorAmbientGlow";
-import { NeuraGenChatWidget } from "@/components/NeuraGenChatWidget";
 
 const sora = Sora({
   subsets: ["latin"],
@@ -73,7 +72,7 @@ export default function RootLayout({
           <SoundExperienceProvider>
             <a
               href="#main-content"
-              className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-lg focus:bg-[var(--blue-primary)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#030108]"
+              className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-lg focus:bg-[#F5F5F7] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-black"
             >
               Skip to main content
             </a>
@@ -87,7 +86,6 @@ export default function RootLayout({
               {children}
             </main>
             <Footer />
-            <NeuraGenChatWidget />
           </SoundExperienceProvider>
         </ThemeProvider>
       </body>

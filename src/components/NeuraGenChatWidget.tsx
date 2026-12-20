@@ -8,19 +8,21 @@ import React, {
   useSyncExternalStore,
 } from "react";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
   ArrowUpRight,
   AudioLines,
   Check,
+  Compass,
   Copy,
-  KeyRound,
   Maximize2,
   MessageSquare,
   Mic,
   MicOff,
   Minimize2,
+  Navigation,
   Radio,
   RotateCcw,
   Send,
@@ -34,14 +36,19 @@ import {
 import { BrandSymbol } from "./BrandLogo";
 
 type WidgetMode = "chat" | "scope" | "voice";
-type VoiceEngine = "auto" | "direct";
+
+interface SuggestedLink {
+  label: string;
+  href: string;
+}
 
 interface ChatEntry {
   id: string;
   role: "user" | "assistant";
   content: string;
-  isConfigNotice?: boolean;
   serviceHint?: string;
+  suggestedLinks?: SuggestedLink[];
+  navigatedTo?: SuggestedLink;
 }
 
 interface SpeechRecognitionResultItem {
@@ -83,18 +90,26 @@ declare global {
   }
 }
 
+const GREETING_STORAGE_KEY = "neuragen_assistant_greeted_v1";
+
 const WELCOME_MSG: ChatEntry = {
   id: "welcome",
   role: "assistant",
   content:
-    "Hi — I'm **Ask NeuraGen**, your studio advisor across all **28 services**. Ask a question, find the right service fit, or switch to **Brief Drafter** to generate a project brief for our quote form.",
+    "Hey! I'm **Soy**, your NeuraGen studio AI. Ask me anything about our 28 services, pricing, free tools, or tell me where you want to go (*\"Take me to Game Audio\"*, *\"Open the ROI calculator\"*) and I'll navigate right there.",
+  suggestedLinks: [
+    { label: "All 28 Services", href: "/services" },
+    { label: "Free AI & Audio Tools", href: "/tools" },
+    { label: "Work & Live Demos", href: "/work" },
+    { label: "Get a Quote", href: "/contact" },
+  ],
 };
 
 const QUICK_PROMPTS = [
-  "Which of your 28 services fits an AI copilot + UI project?",
-  "Draft a project brief for my computer vision dataset",
-  "How do you implement adaptive Wwise or FMOD game audio?",
-  "Compare bounding boxes vs polygon segmentation",
+  "What does NeuraGen do?",
+  "Take me to Game Audio",
+  "How do pilots & pricing work?",
+  "Open the AI ROI Calculator",
 ];
 
 const SCOPE_DISCIPLINES = [
@@ -132,7 +147,9 @@ function useSpeechSynthesisSupport() {
   );
 }
 
-function playVoiceCue(kind: "start" | "stop" | "done") {
+function playUiTone(
+  kind: "open" | "start" | "stop" | "done" | "navigate"
+) {
   try {
     const AudioCtx =
       window.AudioContext ||
@@ -140,39 +157,50 @@ function playVoiceCue(kind: "start" | "stop" | "done") {
         .webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "sine";
     const now = ctx.currentTime;
 
-    if (kind === "start") {
-      osc.frequency.setValueAtTime(520, now);
-      osc.frequency.exponentialRampToValueAtTime(780, now + 0.11);
+    const triggerNote = (
+      freq: number,
+      endFreq: number,
+      delay: number,
+      dur: number,
+      vol = 0.032
+    ) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now + delay);
+      osc.frequency.exponentialRampToValueAtTime(endFreq, now + delay + dur);
+      gain.gain.setValueAtTime(0.0005, now + delay);
+      gain.gain.exponentialRampToValueAtTime(vol, now + delay + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + delay);
+      osc.stop(now + delay + dur + 0.02);
+    };
+
+    if (kind === "open") {
+      triggerNote(523.25, 659.25, 0, 0.11, 0.028);
+      triggerNote(659.25, 783.99, 0.045, 0.13, 0.024);
+    } else if (kind === "navigate") {
+      triggerNote(587.33, 880, 0, 0.13, 0.028);
+    } else if (kind === "start") {
+      triggerNote(520, 760, 0, 0.1, 0.03);
     } else if (kind === "done") {
-      osc.frequency.setValueAtTime(640, now);
-      osc.frequency.exponentialRampToValueAtTime(900, now + 0.13);
+      triggerNote(640, 880, 0, 0.12, 0.028);
     } else {
-      osc.frequency.setValueAtTime(480, now);
-      osc.frequency.exponentialRampToValueAtTime(340, now + 0.1);
+      triggerNote(460, 340, 0, 0.09, 0.024);
     }
 
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.exponentialRampToValueAtTime(0.045, now + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.17);
     window.setTimeout(() => {
       void ctx.close().catch(() => undefined);
-    }, 260);
+    }, 380);
   } catch {
     // Web Audio unavailable
   }
 }
 
-/** Synchronously wakes browser Web Speech TTS inside a user gesture handler. */
 function unlockSpeechSynthesis() {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   try {
@@ -188,122 +216,27 @@ function unlockSpeechSynthesis() {
 function cleanTextForSpeech(raw: string): string {
   return raw
     .replace(/```[\s\S]*?```/g, " ")
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+|\/[^)]+)\)/g, "$1")
     .replace(/\*\*([^*]+)\*\*/g, "$1")
     .replace(/`([^`]+)`/g, "$1")
     .replace(/^#{1,6}\s+/gm, "")
     .replace(
-      /\/(services|solutions|industries|work|insights|about|contact)(\/[a-z0-9-]+)?/g,
+      /\/(services|solutions|industries|work|insights|about|contact|tools|templates|stack|privacy-policy|terms-and-conditions)(\/[a-z0-9-#]+)?/g,
       ""
     )
     .replace(/\s+/g, " ")
     .trim();
 }
 
-function encodeFloat32ToWavBase64(samples: Float32Array, sampleRate: number): string {
-  const buffer = new ArrayBuffer(44 + samples.length * 2);
-  const view = new DataView(buffer);
-  const writeStr = (offset: number, s: string) => {
-    for (let i = 0; i < s.length; i++) view.setUint8(offset + i, s.charCodeAt(i));
-  };
-
-  writeStr(0, "RIFF");
-  view.setUint32(4, 36 + samples.length * 2, true);
-  writeStr(8, "WAVE");
-  writeStr(12, "fmt ");
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true);
-  view.setUint16(22, 1, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * 2, true);
-  view.setUint16(32, 2, true);
-  view.setUint16(34, 16, true);
-  writeStr(36, "data");
-  view.setUint32(40, samples.length * 2, true);
-
-  let offset = 44;
-  for (let i = 0; i < samples.length; i++) {
-    const s = Math.max(-1, Math.min(1, samples[i]));
-    view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
-    offset += 2;
-  }
-
-  const bytes = new Uint8Array(buffer);
-  let binary = "";
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
-  }
-  return btoa(binary);
-}
-
-async function convertBlobToWavBase64(
-  blob: Blob
-): Promise<{ data: string; mimeType: string } | null> {
-  const AudioCtx =
-    window.AudioContext ||
-    (window as unknown as { webkitAudioContext?: typeof AudioContext })
-      .webkitAudioContext;
-  if (!AudioCtx) {
-    const fallbackData = await blobToBase64(blob);
-    return {
-      data: fallbackData,
-      mimeType: (blob.type || "audio/webm").split(";")[0],
-    };
-  }
-
-  const ctx = new AudioCtx();
-  try {
-    const ab = await blob.arrayBuffer();
-    const decoded = await ctx.decodeAudioData(ab);
-    const targetRate = 16000;
-    const frameCount = Math.max(1, Math.ceil(decoded.duration * targetRate));
-    const offline = new OfflineAudioContext(1, frameCount, targetRate);
-    const src = offline.createBufferSource();
-    src.buffer = decoded;
-    src.connect(offline.destination);
-    src.start(0);
-    const rendered = await offline.startRendering();
-    const pcm = rendered.getChannelData(0);
-
-    let peak = 0;
-    for (let i = 0; i < pcm.length; i++) {
-      const a = Math.abs(pcm[i]);
-      if (a > peak) peak = a;
-    }
-    if (pcm.length < 2400 || peak < 0.004) {
-      return null;
-    }
-
-    return {
-      data: encodeFloat32ToWavBase64(pcm, targetRate),
-      mimeType: "audio/wav",
-    };
-  } finally {
-    void ctx.close().catch(() => undefined);
-  }
-}
-
-function blobToBase64(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const res = typeof reader.result === "string" ? reader.result : "";
-      const comma = res.indexOf(",");
-      resolve(comma >= 0 ? res.slice(comma + 1) : res);
-    };
-    reader.onerror = () => reject(new Error("Audio read failed"));
-    reader.readAsDataURL(blob);
-  });
-}
-
-function extractRouteLinks(text: string): { label: string; href: string }[] {
+function extractRouteLinks(text: string): SuggestedLink[] {
   const matches = text.match(
-    /\/(?:services|solutions|industries|work|insights|about|contact|tools|templates|stack)(?:\/[a-z0-9-]+)?/g
+    /\/(?:services|solutions|industries|work|insights|about|contact|tools|templates|stack|privacy-policy|terms-and-conditions)(?:\/[a-z0-9-]+)?(?:#[a-z0-9-]+)?/g
   );
   if (!matches) return [];
   const unique = Array.from(new Set(matches)).slice(0, 4);
   return unique.map((href) => {
-    const tail = href.split("/").filter(Boolean).pop() ?? href;
+    const clean = href.split("#")[0];
+    const tail = clean.split("/").filter(Boolean).pop() ?? href;
     const label = tail
       .split("-")
       .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
@@ -387,15 +320,17 @@ function FormattedMessage({ content }: { content: string }) {
 }
 
 export function NeuraGenChatWidget() {
+  const router = useRouter();
+  const pathname = usePathname() || "/";
   const speechRecSupported = useSpeechRecognitionSupport();
   const ttsSupported = useSpeechSynthesisSupport();
 
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [greetingVisible, setGreetingVisible] = useState(false);
+  const [rippleKey, setRippleKey] = useState(0);
   const [mode, setMode] = useState<WidgetMode>("chat");
-  const [voiceEngine, setVoiceEngine] = useState<VoiceEngine>("direct");
   const [liveLoop, setLiveLoop] = useState(true);
-  const [transcribing, setTranscribing] = useState(false);
   const [messages, setMessages] = useState<ChatEntry[]>([WELCOME_MSG]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
@@ -403,8 +338,6 @@ export function NeuraGenChatWidget() {
 
   const [autoSpeak, setAutoSpeak] = useState(true);
   const [isListening, setIsListening] = useState(false);
-  const [isRecordingAudio, setIsRecordingAudio] = useState(false);
-  const [audioLevels, setAudioLevels] = useState<number[]>([0.2, 0.35, 0.5, 0.35, 0.2]);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
   const [liveTranscript, setLiveTranscript] = useState("");
@@ -420,12 +353,6 @@ export function NeuraGenChatWidget() {
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const mediaStreamRef = useRef<MediaStream | null>(null);
-  const audioChunksRef = useRef<Blob[]>([]);
-  const meterRafRef = useRef<number | null>(null);
-  const meterCtxRef = useRef<AudioContext | null>(null);
-
   const autoSendVoiceRef = useRef(false);
   const transcriptRef = useRef("");
   const ttsQueueRef = useRef<string[]>([]);
@@ -450,26 +377,43 @@ export function NeuraGenChatWidget() {
     openRef.current = open;
   }, [open]);
 
+  // Auto-greet visitor cleanly once per session when browsing subpages (SoyJarvisHero greets in the Home Hero)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (pathname === "/") return;
+    try {
+      if (window.sessionStorage.getItem(GREETING_STORAGE_KEY)) return;
+    } catch {
+      // SessionStorage unavailable
+    }
+
+    const showTimer = window.setTimeout(() => {
+      if (!openRef.current) {
+        setGreetingVisible(true);
+        try {
+          window.sessionStorage.setItem(GREETING_STORAGE_KEY, "1");
+        } catch {
+          // Ignore storage error
+        }
+      }
+    }, 1150);
+
+    return () => window.clearTimeout(showTimer);
+  }, [pathname]);
+
+  const dismissGreeting = useCallback(() => {
+    setGreetingVisible(false);
+    try {
+      window.sessionStorage.setItem(GREETING_STORAGE_KEY, "1");
+    } catch {
+      // Ignore storage error
+    }
+  }, []);
+
   const nextId = (prefix: string) => {
     idCounterRef.current += 1;
     return `${prefix}_${idCounterRef.current}`;
   };
-
-  const stopMeter = useCallback(() => {
-    if (meterRafRef.current !== null) {
-      cancelAnimationFrame(meterRafRef.current);
-      meterRafRef.current = null;
-    }
-    if (meterCtxRef.current) {
-      void meterCtxRef.current.close().catch(() => undefined);
-      meterCtxRef.current = null;
-    }
-    if (mediaStreamRef.current) {
-      mediaStreamRef.current.getTracks().forEach((t) => t.stop());
-      mediaStreamRef.current = null;
-    }
-    setAudioLevels([0.2, 0.35, 0.5, 0.35, 0.2]);
-  }, []);
 
   const stopSpeaking = useCallback(() => {
     ttsQueueRef.current = [];
@@ -616,21 +560,8 @@ export function NeuraGenChatWidget() {
       }
       recognitionRef.current = null;
     }
-    if (
-      mediaRecorderRef.current &&
-      mediaRecorderRef.current.state !== "inactive"
-    ) {
-      try {
-        mediaRecorderRef.current.stop();
-      } catch {
-        // Already stopped
-      }
-    } else {
-      stopMeter();
-      setIsRecordingAudio(false);
-    }
     setIsListening(false);
-  }, [stopMeter]);
+  }, []);
 
   useEffect(() => {
     if (scrollRef.current && mode !== "voice") {
@@ -657,16 +588,9 @@ export function NeuraGenChatWidget() {
     return () => {
       abortRef.current?.abort();
       recognitionRef.current?.abort();
-      if (
-        mediaRecorderRef.current &&
-        mediaRecorderRef.current.state !== "inactive"
-      ) {
-        mediaRecorderRef.current.stop();
-      }
-      stopMeter();
       stopSpeaking();
     };
-  }, [stopMeter, stopSpeaking]);
+  }, [stopSpeaking]);
 
   const stopGeneration = useCallback(() => {
     abortRef.current?.abort();
@@ -684,27 +608,35 @@ export function NeuraGenChatWidget() {
     }
   };
 
+  const navigateWithEffect = useCallback(
+    (href: string) => {
+      setRippleKey((k) => k + 1);
+      playUiTone("navigate");
+      router.push(href);
+    },
+    [router]
+  );
+
   const sendMessage = useCallback(
     async (
       textOverride?: string,
       baseHistory?: ChatEntry[],
       modeOverride?: WidgetMode,
       serviceHint?: string,
-      audioPayload?: { data: string; mimeType: string },
       speakResponseEvenInChat?: boolean
     ) => {
       const activeMode = modeOverride ?? modeRef.current;
       const trimmed = (textOverride ?? input).trim();
-      if (!audioPayload && !trimmed) return;
-      if (streaming) return;
+      if (!trimmed || streaming) return;
 
       stopSpeaking();
+      setRippleKey((k) => k + 1);
 
       const historySeed = baseHistory ?? messages;
       const userMsg: ChatEntry = {
         id: nextId("u"),
         role: "user",
-        content: audioPayload ? "🎤 Voice message" : trimmed,
+        content: trimmed,
       };
       const assistantId = nextId("a");
       const assistantStub: ChatEntry = {
@@ -714,12 +646,8 @@ export function NeuraGenChatWidget() {
         serviceHint,
       };
 
-      const conversation = audioPayload ? historySeed : [...historySeed, userMsg];
-      setMessages(
-        audioPayload
-          ? [...historySeed, userMsg, assistantStub]
-          : [...conversation, assistantStub]
-      );
+      const conversation = [...historySeed, userMsg];
+      setMessages([...conversation, assistantStub]);
       if (!textOverride) setInput("");
       setStreaming(true);
 
@@ -755,13 +683,10 @@ export function NeuraGenChatWidget() {
           signal: controller.signal,
           body: JSON.stringify({
             mode: activeMode,
-            audio: audioPayload,
+            currentPath: pathname,
             messages: conversation
               .filter(
-                (m) =>
-                  !m.isConfigNotice &&
-                  m.id !== "welcome" &&
-                  m.content.trim().length > 0
+                (m) => m.id !== "welcome" && m.content.trim().length > 0
               )
               .map((m) => ({ role: m.role, content: m.content })),
           }),
@@ -775,10 +700,9 @@ export function NeuraGenChatWidget() {
               m.id === assistantId
                 ? {
                     ...m,
-                    isConfigNotice: true,
                     content:
                       errJson?.message ||
-                      "Ask NeuraGen is temporarily unavailable. Please try again or visit /contact.",
+                      "Let's jump straight to /services or /contact if you'd like quick help.",
                   }
                 : m
             )
@@ -807,8 +731,35 @@ export function NeuraGenChatWidget() {
             if (!payload || payload === "[DONE]") continue;
 
             try {
-              const parsed = JSON.parse(payload);
-              if (parsed?.text) {
+              const parsed = JSON.parse(payload) as {
+                meta?: {
+                  navigateTo?: SuggestedLink | null;
+                  suggestedLinks?: SuggestedLink[];
+                  serviceOption?: string | null;
+                };
+                text?: string;
+              };
+
+              if (parsed.meta) {
+                const { navigateTo, suggestedLinks, serviceOption } = parsed.meta;
+                setMessages((prev) =>
+                  prev.map((m) =>
+                    m.id === assistantId
+                      ? {
+                          ...m,
+                          suggestedLinks: suggestedLinks ?? m.suggestedLinks,
+                          navigatedTo: navigateTo ?? m.navigatedTo,
+                          serviceHint: serviceOption ?? m.serviceHint,
+                        }
+                      : m
+                  )
+                );
+                if (navigateTo?.href) {
+                  navigateWithEffect(navigateTo.href);
+                }
+              }
+
+              if (parsed.text) {
                 setMessages((prev) =>
                   prev.map((m) =>
                     m.id === assistantId
@@ -817,7 +768,6 @@ export function NeuraGenChatWidget() {
                   )
                 );
 
-                // Stream-speak complete sentences in real time as chunks arrive
                 if (shouldVoiceReply) {
                   speechSentenceBuffer += parsed.text;
                   const sentenceMatch = speechSentenceBuffer.match(
@@ -831,14 +781,14 @@ export function NeuraGenChatWidget() {
                 }
               }
             } catch {
-              // Skip malformed SSE frame
+              // Ignore malformed SSE chunk
             }
           }
         }
         streamDone = true;
 
         if (shouldVoiceReply) {
-          playVoiceCue("done");
+          playUiTone("done");
           const remaining = speechSentenceBuffer.trim();
           if (remaining) {
             enqueueSpeech(remaining, assistantId, scheduleAutoReListen);
@@ -857,7 +807,7 @@ export function NeuraGenChatWidget() {
                     ...m,
                     content:
                       m.content ||
-                      "Connection interrupted. Try again or reach us at /contact.",
+                      "Connection hiccup—try asking again or visit /contact.",
                   }
                 : m
             )
@@ -876,247 +826,12 @@ export function NeuraGenChatWidget() {
       enqueueSpeech,
       input,
       messages,
+      navigateWithEffect,
+      pathname,
       stopSpeaking,
       streaming,
       ttsSupported,
     ]
-  );
-
-  const transcribeAudioForDictation = useCallback(
-    async (base64: string, mimeType: string) => {
-      setTranscribing(true);
-      try {
-        const res = await fetch("/api/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            mode: "transcribe",
-            audio: { data: base64, mimeType },
-            messages: [],
-          }),
-        });
-        const contentType = res.headers.get("content-type") || "";
-        if (!res.ok || !contentType.includes("text/event-stream") || !res.body) {
-          setVoiceError("Could not transcribe speech right now. Try typing or switching mode.");
-          return;
-        }
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder();
-        let sseBuf = "";
-        let transcript = "";
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          sseBuf += decoder.decode(value, { stream: true });
-          const parts = sseBuf.split("\n\n");
-          sseBuf = parts.pop() ?? "";
-          for (const chunk of parts) {
-            const line = chunk.trim();
-            if (!line.startsWith("data:")) continue;
-            const payload = line.slice(5).trim();
-            if (!payload || payload === "[DONE]") continue;
-            try {
-              const parsed = JSON.parse(payload);
-              if (parsed?.text) transcript += parsed.text;
-            } catch {
-              // Skip malformed SSE frame
-            }
-          }
-        }
-        const cleanTranscript = transcript.trim();
-        if (cleanTranscript) {
-          if (modeRef.current === "scope") {
-            setScopeGoal((prev) =>
-              prev.trim() ? `${prev.trim()} ${cleanTranscript}` : cleanTranscript
-            );
-          } else {
-            setInput((prev) =>
-              prev.trim() ? `${prev.trim()} ${cleanTranscript}` : cleanTranscript
-            );
-            inputRef.current?.focus();
-          }
-          playVoiceCue("done");
-        } else {
-          setVoiceError("No speech detected in mic clip. Try speaking closer to the microphone.");
-        }
-      } catch {
-        setVoiceError("Audio transcription interrupted.");
-      } finally {
-        setTranscribing(false);
-      }
-    },
-    []
-  );
-
-  const startDirectAudioCapture = useCallback(
-    async (dictateOnly: boolean) => {
-      if (
-        typeof navigator === "undefined" ||
-        !navigator.mediaDevices?.getUserMedia ||
-        typeof MediaRecorder === "undefined"
-      ) {
-        setVoiceError(
-          "Microphone capture is blocked or unavailable in this browser view. Open in Chrome/Edge over HTTPS or localhost."
-        );
-        return;
-      }
-
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true,
-          },
-        });
-        mediaStreamRef.current = stream;
-
-        const mimeCandidate = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
-          ? "audio/webm;codecs=opus"
-          : MediaRecorder.isTypeSupported("audio/webm")
-            ? "audio/webm"
-            : MediaRecorder.isTypeSupported("audio/mp4")
-              ? "audio/mp4"
-              : "";
-
-        const recorder = mimeCandidate
-          ? new MediaRecorder(stream, { mimeType: mimeCandidate })
-          : new MediaRecorder(stream);
-
-        audioChunksRef.current = [];
-        recorder.ondataavailable = (ev) => {
-          if (ev.data.size > 0) audioChunksRef.current.push(ev.data);
-        };
-
-        let heardVoice = false;
-        let lastLoudTs = Date.now();
-        const startTs = Date.now();
-
-        // Time-domain RMS speech detector + 5-band live equalizer bars
-        const AudioCtx =
-          window.AudioContext ||
-          (window as unknown as { webkitAudioContext?: typeof AudioContext })
-            .webkitAudioContext;
-        if (AudioCtx) {
-          const actx = new AudioCtx();
-          if (actx.state === "suspended") {
-            void actx.resume().catch(() => undefined);
-          }
-          meterCtxRef.current = actx;
-          const src = actx.createMediaStreamSource(stream);
-          const analyser = actx.createAnalyser();
-          analyser.fftSize = 256;
-          src.connect(analyser);
-          const freqData = new Uint8Array(analyser.frequencyBinCount);
-          const timeData = new Uint8Array(analyser.fftSize);
-
-          const sampleMeter = () => {
-            if (
-              !mediaRecorderRef.current ||
-              mediaRecorderRef.current.state !== "recording"
-            ) {
-              return;
-            }
-            analyser.getByteTimeDomainData(timeData);
-            let sq = 0;
-            for (let i = 0; i < timeData.length; i++) {
-              const centered = (timeData[i] - 128) / 128;
-              sq += centered * centered;
-            }
-            const rms = Math.sqrt(sq / timeData.length);
-
-            analyser.getByteFrequencyData(freqData);
-            // Focus on first 30 voice-range FFT bins (~0-5kHz) for vibrant visual bars
-            const speechBins = Math.min(30, freqData.length);
-            const sliceSize = Math.max(1, Math.floor(speechBins / 5));
-            const bars: number[] = [];
-            for (let b = 0; b < 5; b++) {
-              let sum = 0;
-              for (let k = 0; k < sliceSize; k++) {
-                sum += freqData[b * sliceSize + k];
-              }
-              const norm = Math.min(1, sum / (sliceSize * 135));
-              bars.push(Math.max(0.16, norm));
-            }
-            setAudioLevels(bars);
-
-            const nowTs = Date.now();
-            if (rms > 0.022) {
-              heardVoice = true;
-              lastLoudTs = nowTs;
-            } else if (
-              heardVoice &&
-              nowTs - startTs > 850 &&
-              nowTs - lastLoudTs > 1350
-            ) {
-              recorder.stop();
-              return;
-            } else if (nowTs - startTs > 14000) {
-              recorder.stop();
-              return;
-            }
-            meterRafRef.current = requestAnimationFrame(sampleMeter);
-          };
-          meterRafRef.current = requestAnimationFrame(sampleMeter);
-        }
-
-        recorder.onstop = async () => {
-          stopMeter();
-          setIsRecordingAudio(false);
-          setIsListening(false);
-          mediaRecorderRef.current = null;
-
-          const chunks = audioChunksRef.current;
-          audioChunksRef.current = [];
-          if (!chunks.length) return;
-
-          const blob = new Blob(chunks, {
-            type: recorder.mimeType || "audio/webm",
-          });
-          if (blob.size < 600) {
-            setVoiceError("Audio clip was too short — hold or speak a bit longer.");
-            return;
-          }
-
-          try {
-            const wavAudio = await convertBlobToWavBase64(blob);
-            if (!wavAudio) {
-              setVoiceError("No voice detected — check that your microphone isn't muted.");
-              return;
-            }
-            if (dictateOnly) {
-              await transcribeAudioForDictation(wavAudio.data, wavAudio.mimeType);
-            } else {
-              void sendMessage(
-                undefined,
-                undefined,
-                "voice",
-                undefined,
-                wavAudio,
-                true
-              );
-            }
-          } catch {
-            setVoiceError("Could not process recorded voice clip.");
-          }
-        };
-
-        mediaRecorderRef.current = recorder;
-        recorder.start();
-        setIsRecordingAudio(true);
-        setIsListening(true);
-        setVoiceError("");
-        playVoiceCue("start");
-      } catch {
-        stopMeter();
-        setIsRecordingAudio(false);
-        setIsListening(false);
-        setVoiceError(
-          "Microphone access denied or blocked. Click the lock/mic icon in your browser address bar to allow Microphone."
-        );
-      }
-    },
-    [sendMessage, stopMeter, transcribeAudioForDictation]
   );
 
   const startVoiceInput = useCallback(
@@ -1127,23 +842,19 @@ export function NeuraGenChatWidget() {
 
       if (isListening) {
         stopListening();
-        playVoiceCue("stop");
+        playUiTone("stop");
         return;
       }
 
-      const dictateOnly = !autoSendOnEnd;
-
-      // Default to Direct Audio (works across Chrome, Edge, Brave, Firefox, Safari)
-      if (voiceEngine === "direct" || !speechRecSupported) {
-        void startDirectAudioCapture(dictateOnly);
+      if (!speechRecSupported) {
+        setVoiceError(
+          "Live speech recognition isn't available in this browser view. Use Chrome/Edge or type your question below."
+        );
         return;
       }
 
       const Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!Ctor) {
-        void startDirectAudioCapture(dictateOnly);
-        return;
-      }
+      if (!Ctor) return;
 
       const recognition = new Ctor();
       recognition.continuous = false;
@@ -1154,21 +865,6 @@ export function NeuraGenChatWidget() {
       autoSendVoiceRef.current = autoSendOnEnd;
       transcriptRef.current = "";
       setLiveTranscript("");
-      let settledWithText = false;
-
-      const watchdog = window.setTimeout(() => {
-        if (!settledWithText && recognitionRef.current === recognition) {
-          try {
-            recognition.abort();
-          } catch {
-            // Ignore abort failure
-          }
-          recognitionRef.current = null;
-          setIsListening(false);
-          setVoiceEngine("direct");
-          void startDirectAudioCapture(dictateOnly);
-        }
-      }, 4200);
 
       recognition.onresult = (event) => {
         let combined = "";
@@ -1176,7 +872,6 @@ export function NeuraGenChatWidget() {
           combined += event.results[i][0].transcript;
         }
         transcriptRef.current = combined.trim();
-        if (transcriptRef.current) settledWithText = true;
         setLiveTranscript(transcriptRef.current);
         if (!autoSendOnEnd) {
           setInput(transcriptRef.current);
@@ -1184,31 +879,26 @@ export function NeuraGenChatWidget() {
       };
 
       recognition.onerror = (event) => {
-        window.clearTimeout(watchdog);
         setIsListening(false);
         recognitionRef.current = null;
-        if (event.error === "not-allowed") {
-          setVoiceError("Microphone permission was blocked in browser settings.");
-        } else {
-          // Automatically switch any Browser STT glitch ("network", "language-not-supported", etc.) to Direct Audio
-          setVoiceEngine("direct");
-          void startDirectAudioCapture(dictateOnly);
+        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+          setVoiceError("Microphone access was blocked in browser permissions.");
+        } else if (event.error === "no-speech") {
+          setVoiceError("No speech heard—tap again and speak clearly.");
+        } else if (event.error !== "aborted") {
+          setVoiceError(`Voice note (${event.error})—you can also type below anytime.`);
         }
       };
 
       recognition.onend = () => {
-        window.clearTimeout(watchdog);
         setIsListening(false);
         recognitionRef.current = null;
         const spoken = transcriptRef.current.trim();
         if (autoSendVoiceRef.current && spoken) {
           setLiveTranscript("");
-          void sendMessage(spoken, undefined, "voice", undefined, undefined, true);
-        } else if (!autoSendVoiceRef.current && spoken) {
+          void sendMessage(spoken, undefined, "voice", undefined, true);
+        } else if (spoken) {
           setLiveTranscript("");
-        } else if (!spoken) {
-          setVoiceEngine("direct");
-          void startDirectAudioCapture(dictateOnly);
         }
       };
 
@@ -1216,23 +906,14 @@ export function NeuraGenChatWidget() {
       try {
         recognition.start();
         setIsListening(true);
-        playVoiceCue("start");
+        setRippleKey((k) => k + 1);
+        playUiTone("start");
       } catch {
-        window.clearTimeout(watchdog);
         recognitionRef.current = null;
-        setVoiceEngine("direct");
-        void startDirectAudioCapture(dictateOnly);
+        setVoiceError("Unable to start microphone right now. Please type below.");
       }
     },
-    [
-      isListening,
-      sendMessage,
-      speechRecSupported,
-      startDirectAudioCapture,
-      stopListening,
-      stopSpeaking,
-      voiceEngine,
-    ]
+    [isListening, sendMessage, speechRecSupported, stopListening, stopSpeaking]
   );
 
   useEffect(() => {
@@ -1274,46 +955,140 @@ export function NeuraGenChatWidget() {
         ? "speaking"
         : "idle";
 
+  const greetingText =
+    pathname.startsWith("/services")
+      ? "Exploring our services? Ask me what fits best, or ask to see tools & demos."
+      : pathname.startsWith("/tools")
+        ? "Testing our free tools? Ask me which workflow or service matches your numbers."
+        : "Hey there! Welcome to NeuraGen — ask me anything or tell me where you'd like to go.";
+
   return (
-    <div className="fixed bottom-5 right-5 z-[70] sm:bottom-7 sm:right-7">
+    <div className="fixed bottom-5 right-5 z-[70] flex flex-col items-end sm:bottom-7 sm:right-7">
+      {/* Auto-Greeting Bubble on Site Entry */}
+      <AnimatePresence>
+        {greetingVisible && !open && (
+          <motion.div
+            key="neuragen-welcome-bubble"
+            initial={{ opacity: 0, y: 16, scale: 0.94, filter: "blur(6px)" }}
+            animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+            exit={{ opacity: 0, y: 12, scale: 0.95 }}
+            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+            className="mb-3 w-[min(340px,calc(100vw-2.5rem))] overflow-hidden rounded-2xl border border-[var(--border-hover)] bg-[var(--bg-secondary)]/95 p-4 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.9),0_0_36px_-14px_var(--spotlight-color)] backdrop-blur-2xl"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <BrandSymbol size={20} />
+                <span className="font-display text-xs font-semibold text-[var(--text-white)]">
+                  Soy
+                </span>
+                <span className="rounded-full border border-[var(--blue-primary)]/35 bg-[var(--bg-primary)] px-2 py-0.5 font-mono-tech text-[9px] text-[var(--blue-primary)]">
+                  STUDIO AI
+                </span>
+              </div>
+              <button
+                type="button"
+                aria-label="Dismiss welcome greeting"
+                onClick={dismissGreeting}
+                className="rounded-lg p-1 text-[var(--text-muted)] transition hover:bg-[var(--bg-primary)] hover:text-[var(--text-white)]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <p className="mt-2.5 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
+              {greetingText}
+            </p>
+
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  dismissGreeting();
+                  playUiTone("open");
+                  setRippleKey((k) => k + 1);
+                  setOpen(true);
+                }}
+                className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[var(--blue-electric)] to-[var(--blue-primary)] px-3 py-1 text-[11px] font-semibold text-[#05091C] transition hover:brightness-110"
+              >
+                <MessageSquare className="h-3 w-3" />
+                Chat Now
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  dismissGreeting();
+                  navigateWithEffect("/services");
+                }}
+                className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--surface)]/80 px-2.5 py-1 text-[11px] font-medium text-[var(--text-white)] transition hover:border-[var(--blue-primary)]"
+              >
+                <Compass className="h-3 w-3 text-[var(--blue-primary)]" />
+                Services
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  dismissGreeting();
+                  navigateWithEffect("/tools");
+                }}
+                className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--surface)]/80 px-2.5 py-1 text-[11px] font-medium text-[var(--text-white)] transition hover:border-[var(--blue-primary)]"
+              >
+                Free Tools
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  dismissGreeting();
+                  navigateWithEffect("/contact");
+                }}
+                className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--surface)]/80 px-2.5 py-1 text-[11px] font-medium text-[var(--text-white)] transition hover:border-[var(--blue-primary)]"
+              >
+                Get a Quote
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Interactive Assistant Drawer */}
       <AnimatePresence>
         {open && (
           <motion.div
-            key="neuragen-genai-drawer"
-            initial={{ opacity: 0, y: 18, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 16, scale: 0.96 }}
-            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            key="neuragen-assistant-drawer"
+            initial={{ opacity: 0, y: 20, scale: 0.94, filter: "blur(8px)" }}
+            animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+            exit={{ opacity: 0, y: 16, scale: 0.95, filter: "blur(6px)" }}
+            transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
             role="dialog"
-            aria-label="Ask NeuraGen Studio Assistant"
-            className={`mb-3 flex flex-col overflow-hidden rounded-2xl border border-[var(--border-hover)] bg-[var(--bg-secondary)]/96 shadow-[0_28px_80px_-16px_rgba(0,0,0,0.92)] backdrop-blur-2xl transition-all duration-300 ${
+            aria-label="Soy Site Assistant"
+            className={`mb-3 flex flex-col overflow-hidden rounded-[26px] border border-[var(--border-hover)] bg-[var(--bg-secondary)]/96 shadow-[0_30px_90px_-16px_rgba(0,0,0,0.94),0_0_48px_-18px_var(--spotlight-color)] backdrop-blur-2xl transition-all duration-300 ${
               expanded
                 ? "h-[min(700px,86vh)] w-[min(560px,calc(100vw-2.5rem))]"
                 : "h-[min(600px,82vh)] w-[min(425px,calc(100vw-2.5rem))]"
             }`}
           >
+            {/* Luminous Top Bar */}
+            <div className="h-[2px] w-full bg-gradient-to-r from-transparent via-[var(--blue-primary)] to-transparent opacity-80" />
+
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--surface)]/88 px-4 py-3">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--surface)]/85 px-4 py-3">
               <div className="flex items-center gap-2.5">
                 <BrandSymbol size={24} />
                 <div>
                   <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-white)]">
-                    Ask NeuraGen
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[var(--blue-primary)]/35 bg-[var(--bg-primary)] px-2 py-0.5 text-[10px] font-medium text-[var(--blue-primary)]">
+                    Soy
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[var(--blue-primary)]/35 bg-[var(--bg-primary)] px-2 py-0.5 font-mono-tech text-[9px] text-[var(--blue-primary)]">
                       <Sparkles className="h-2.5 w-2.5" />
-                      Studio Advisor
+                      NEURAGEN AI
                     </span>
                   </div>
                   <div className="text-[11px] text-[var(--text-secondary)]">
                     {isListening
-                      ? isRecordingAudio
-                        ? "Recording audio — auto-sends on pause..."
-                        : "Listening live — speak clearly..."
+                      ? "Listening — speak clearly..."
                       : streaming
-                        ? "Thinking & streaming voice response..."
+                        ? "Thinking..."
                         : isSpeaking
-                          ? "Speaking reply live..."
-                          : "India · Remote-First Studio Assistant"}
+                          ? "Speaking reply..."
+                          : "India · Remote Worldwide"}
                   </div>
                 </div>
               </div>
@@ -1322,8 +1097,8 @@ export function NeuraGenChatWidget() {
                 {ttsSupported && (
                   <button
                     type="button"
-                    aria-label={autoSpeak ? "Mute voice replies" : "Enable voice replies"}
-                    title={autoSpeak ? "Voice replies ON" : "Voice replies OFF"}
+                    aria-label={autoSpeak ? "Mute voice playback" : "Enable voice playback"}
+                    title={autoSpeak ? "Voice playback ON" : "Voice playback OFF"}
                     onClick={() => {
                       unlockSpeechSynthesis();
                       if (autoSpeak) stopSpeaking();
@@ -1344,7 +1119,7 @@ export function NeuraGenChatWidget() {
                 )}
                 <button
                   type="button"
-                  aria-label={expanded ? "Compact chat size" : "Expand chat size"}
+                  aria-label={expanded ? "Compact drawer" : "Expand drawer"}
                   onClick={() => setExpanded((e) => !e)}
                   className="hidden rounded-lg p-1.5 text-[var(--text-muted)] transition hover:bg-[var(--bg-primary)] hover:text-[var(--text-white)] sm:inline-flex"
                 >
@@ -1356,8 +1131,8 @@ export function NeuraGenChatWidget() {
                 </button>
                 <button
                   type="button"
-                  aria-label="New conversation"
-                  title="Reset conversation"
+                  aria-label="Reset conversation"
+                  title="New chat"
                   onClick={() => {
                     stopGeneration();
                     stopListening();
@@ -1370,7 +1145,7 @@ export function NeuraGenChatWidget() {
                 </button>
                 <button
                   type="button"
-                  aria-label="Close chat"
+                  aria-label="Close assistant"
                   onClick={() => {
                     stopListening();
                     stopSpeaking();
@@ -1383,14 +1158,14 @@ export function NeuraGenChatWidget() {
               </div>
             </div>
 
-            {/* 3-Tab Interactive Mode Switcher */}
+            {/* 3-Tab Mode Switcher */}
             <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-primary)]/75 px-3 py-2">
               <div className="grid grid-cols-3 gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)]/70 p-1">
                 {(
                   [
-                    { id: "chat", label: "Chat", icon: MessageSquare },
+                    { id: "chat", label: "Chat & Guide", icon: MessageSquare },
                     { id: "scope", label: "Brief Drafter", icon: Wand2 },
-                    { id: "voice", label: "Live Voice", icon: AudioLines },
+                    { id: "voice", label: "Voice Mode", icon: AudioLines },
                   ] as const
                 ).map((tab) => {
                   const Icon = tab.icon;
@@ -1406,7 +1181,7 @@ export function NeuraGenChatWidget() {
                       }}
                       className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[11.5px] font-medium transition ${
                         active
-                          ? "bg-gradient-to-r from-[var(--blue-electric)] to-[var(--blue-primary)] text-[#030108] shadow-sm"
+                          ? "bg-gradient-to-r from-[var(--blue-electric)] to-[var(--blue-primary)] text-[#05091C] shadow-sm"
                           : "text-[var(--text-secondary)] hover:text-[var(--text-white)]"
                       }`}
                     >
@@ -1418,11 +1193,11 @@ export function NeuraGenChatWidget() {
               </div>
             </div>
 
-            {/* Interactive Scope Builder Panel (in Scope mode) */}
+            {/* Interactive Brief Drafter Panel */}
             {mode === "scope" && (
               <div className="border-b border-[var(--border-subtle)] bg-[var(--surface)]/55 px-4 py-3">
-                <div className="text-xs font-medium text-[var(--blue-primary)]">
-                  Pick an area
+                <div className="font-mono-tech text-[9.5px] text-[var(--blue-primary)]">
+                  1 · PICK YOUR DISCIPLINE
                 </div>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {SCOPE_DISCIPLINES.map((disc) => (
@@ -1463,23 +1238,24 @@ export function NeuraGenChatWidget() {
                     type="text"
                     value={scopeGoal}
                     onChange={(e) => setScopeGoal(e.target.value)}
-                    placeholder="Optional goal (e.g. automate invoice PDF extraction)..."
+                    placeholder="Optional goal (e.g. build a SaaS analytics cockpit)..."
                     className="flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)]/80 px-2.5 py-1.5 text-xs text-[var(--text-white)] placeholder:text-[var(--text-muted)] focus:border-[var(--blue-primary)] focus:outline-none"
                   />
-                  <button
+                  <motion.button
                     type="button"
+                    whileTap={{ scale: 0.94 }}
                     disabled={streaming}
                     onClick={handleGenerateScope}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-gradient-to-r from-[var(--blue-electric)] to-[var(--blue-primary)] px-3 py-1.5 text-xs font-semibold text-[#030108] transition hover:brightness-110 disabled:opacity-50"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-gradient-to-r from-[var(--blue-electric)] to-[var(--blue-primary)] px-3 py-1.5 text-xs font-semibold text-[#05091C] transition hover:brightness-110 disabled:opacity-50"
                   >
                     Draft Brief
                     <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
+                  </motion.button>
                 </div>
               </div>
             )}
 
-            {/* Main Content Body: Dedicated Live Voice Studio OR Interactive Conversation */}
+            {/* Main Content: Browser-Native Voice Mode OR Conversation */}
             {mode === "voice" ? (
               <div className="flex flex-1 flex-col items-center justify-between overflow-y-auto px-5 py-5 text-center">
                 <div className="w-full space-y-2">
@@ -1497,20 +1273,17 @@ export function NeuraGenChatWidget() {
                         }`}
                       />
                       {voiceOrbState === "listening"
-                        ? isRecordingAudio
-                          ? "RECORDING — PAUSE TO SEND"
-                          : "LISTENING LIVE — SPEAK NOW"
+                        ? "LISTENING — SPEAK NOW"
                         : voiceOrbState === "thinking"
-                          ? "PROCESSING VOICE..."
+                          ? "THINKING..."
                           : voiceOrbState === "speaking"
                             ? "SPEAKING LIVE"
-                            : "TAP ORB TO START"}
+                            : "TAP ORB TO SPEAK"}
                     </div>
 
                     <button
                       type="button"
                       onClick={() => setLiveLoop((v) => !v)}
-                      title="Continuously listen again after AI finishes speaking"
                       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono-tech text-[9.5px] transition ${
                         liveLoop
                           ? "border-emerald-400/40 bg-emerald-950/30 text-emerald-200"
@@ -1529,16 +1302,27 @@ export function NeuraGenChatWidget() {
                   )}
                 </div>
 
-                {/* Animated Interactive Neural Voice Orb */}
+                {/* Click-Reactive Orbital Sphere */}
                 <div className="relative my-3 flex items-center justify-center">
+                  <AnimatePresence mode="popLayout">
+                    <motion.span
+                      key={rippleKey}
+                      initial={{ scale: 0.75, opacity: 0.7 }}
+                      animate={{ scale: 2.1, opacity: 0 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                      className="pointer-events-none absolute h-24 w-24 rounded-full border border-[var(--blue-light)]/60"
+                    />
+                  </AnimatePresence>
+
                   <motion.div
                     animate={
                       voiceOrbState === "idle"
-                        ? { scale: [1, 1.06, 1], opacity: [0.35, 0.55, 0.35] }
-                        : { scale: [1, 1.26, 1], opacity: [0.45, 0.85, 0.45] }
+                        ? { scale: [1, 1.06, 1], opacity: [0.3, 0.5, 0.3] }
+                        : { scale: [1, 1.24, 1], opacity: [0.45, 0.85, 0.45] }
                     }
                     transition={{
-                      duration: voiceOrbState === "idle" ? 3.2 : 1.35,
+                      duration: voiceOrbState === "idle" ? 3.2 : 1.3,
                       repeat: Infinity,
                       ease: "easeInOut",
                     }}
@@ -1559,13 +1343,13 @@ export function NeuraGenChatWidget() {
                       }
                     }}
                     whileHover={{ scale: 1.04 }}
-                    whileTap={{ scale: 0.96 }}
+                    whileTap={{ scale: 0.94 }}
                     aria-label={
                       isListening
-                        ? "Stop listening and send"
+                        ? "Stop listening"
                         : isSpeaking
-                          ? "Interrupt AI and speak"
-                          : "Tap to speak live to NeuraGen AI"
+                          ? "Interrupt and speak"
+                          : "Tap to speak to Soy"
                     }
                     className={`relative flex h-28 w-28 flex-col items-center justify-center rounded-full border-2 shadow-[0_0_50px_-10px_var(--blue-primary)] transition ${
                       voiceOrbState === "listening"
@@ -1577,18 +1361,15 @@ export function NeuraGenChatWidget() {
                   >
                     {voiceOrbState === "listening" ? (
                       <div className="flex h-8 items-end gap-1.5">
-                        {(isRecordingAudio
-                          ? audioLevels.map((lvl) => 8 + Math.round(lvl * 26))
-                          : [14, 26, 20, 30, 16]
-                        ).map((h, i) => (
+                        {[14, 26, 20, 30, 16].map((h, i) => (
                           <motion.span
                             key={i}
-                            animate={isRecordingAudio ? { height: h } : { height: [8, h, 10] }}
-                            transition={
-                              isRecordingAudio
-                                ? { duration: 0.08 }
-                                : { duration: 0.65, repeat: Infinity, delay: i * 0.1 }
-                            }
+                            animate={{ height: [8, h, 10] }}
+                            transition={{
+                              duration: 0.6,
+                              repeat: Infinity,
+                              delay: i * 0.1,
+                            }}
                             className="w-1.5 rounded-full bg-rose-300"
                           />
                         ))}
@@ -1615,9 +1396,7 @@ export function NeuraGenChatWidget() {
                     )}
                     <span className="mt-1.5 font-mono-tech text-[9px] text-[var(--text-secondary)]">
                       {isListening
-                        ? isRecordingAudio
-                          ? "SEND NOW"
-                          : "STOP"
+                        ? "STOP"
                         : isSpeaking
                           ? "INTERRUPT"
                           : streaming
@@ -1627,7 +1406,7 @@ export function NeuraGenChatWidget() {
                   </motion.button>
                 </div>
 
-                {/* Live Speech Captions, Engine Toggle & Latest Reply */}
+                {/* Live Voice Captions */}
                 <div className="w-full space-y-2.5 text-left">
                   {(liveTranscript || latestUser) && (
                     <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)]/75 px-3.5 py-2 text-xs text-[var(--text-secondary)]">
@@ -1675,28 +1454,18 @@ export function NeuraGenChatWidget() {
                         )}
                       </button>
                     )}
-
                     <button
                       type="button"
-                      onClick={() => {
-                        if (isListening) stopListening();
-                        setVoiceEngine((prev) =>
-                          prev === "auto" ? "direct" : "auto"
-                        );
-                      }}
-                      title="Direct Audio works in all browsers using your microphone directly; Browser STT streams text locally if supported"
-                      className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-1 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-white)]"
+                      onClick={() => setMode("chat")}
+                      className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-3 py-1 text-[11px] text-[var(--text-muted)] hover:text-[var(--text-white)]"
                     >
-                      Mic Engine:{" "}
-                      {voiceEngine === "direct" || !speechRecSupported
-                        ? "Direct Audio"
-                        : "Browser STT"}
+                      Switch to Chat
                     </button>
                   </div>
                 </div>
               </div>
             ) : (
-              /* Messages List (Chat & Scope Modes) */
+              /* Messages Stream */
               <div
                 ref={scrollRef}
                 className="flex-1 space-y-4 overflow-y-auto px-4 py-4"
@@ -1705,39 +1474,31 @@ export function NeuraGenChatWidget() {
                   const isLastAssistant =
                     msg.role === "assistant" && idx === messages.length - 1;
                   const links =
-                    msg.role === "assistant" && msg.content
-                      ? extractRouteLinks(msg.content)
-                      : [];
+                    msg.suggestedLinks && msg.suggestedLinks.length > 0
+                      ? msg.suggestedLinks
+                      : msg.role === "assistant" && msg.content
+                        ? extractRouteLinks(msg.content)
+                        : [];
                   const thisMsgSpeaking =
                     isSpeaking && speakingMsgId === msg.id;
 
                   return (
-                    <div
+                    <motion.div
                       key={msg.id}
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.22 }}
                       className={`flex flex-col ${
                         msg.role === "user" ? "items-end" : "items-start"
                       }`}
                     >
                       {msg.role === "user" ? (
-                        <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-gradient-to-r from-[var(--blue-electric)] to-[var(--blue-primary)] px-3.5 py-2.5 text-[13.5px] font-medium text-[#030108]">
+                        <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-gradient-to-r from-[var(--blue-electric)] to-[var(--blue-primary)] px-3.5 py-2.5 text-[13.5px] font-medium text-[#05091C]">
                           {msg.content}
                         </div>
                       ) : (
                         <div className="max-w-[92%] space-y-2">
-                          <div
-                            className={`rounded-2xl rounded-bl-sm border px-4 py-3 ${
-                              msg.isConfigNotice
-                                ? "border-amber-400/30 bg-amber-950/20"
-                                : "border-[var(--border-subtle)] bg-[var(--surface)]/85"
-                            }`}
-                          >
-                            {msg.isConfigNotice && (
-                              <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-amber-300">
-                                <KeyRound className="h-3.5 w-3.5" />
-                                AI Service Notice
-                              </div>
-                            )}
-
+                          <div className="rounded-2xl rounded-bl-sm border border-[var(--border-subtle)] bg-[var(--surface)]/85 px-4 py-3">
                             {msg.content ? (
                               <FormattedMessage content={msg.content} />
                             ) : (
@@ -1749,23 +1510,31 @@ export function NeuraGenChatWidget() {
                             )}
                           </div>
 
+                          {/* Automatic Site Navigation Indicator Badge */}
+                          {msg.navigatedTo && (
+                            <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-950/35 px-2.5 py-1 text-[11px] font-medium text-emerald-200">
+                              <Navigation className="h-3 w-3 text-emerald-300" />
+                              Navigated to {msg.navigatedTo.label}
+                            </div>
+                          )}
+
+                          {/* Interactive Page Navigation & Quote Brief Pills */}
                           {(links.length > 0 ||
                             (idx > 0 && msg.content && !streaming)) && (
                             <div className="flex flex-wrap gap-1.5">
                               {links.map((lnk) => (
-                                <Link
+                                <button
                                   key={lnk.href}
-                                  href={lnk.href}
-                                  onClick={() => setOpen(false)}
+                                  type="button"
+                                  onClick={() => navigateWithEffect(lnk.href)}
                                   className="inline-flex items-center gap-1 rounded-full border border-[var(--blue-primary)]/30 bg-[var(--bg-primary)]/90 px-2.5 py-1 text-[11px] font-medium text-[var(--blue-light)] transition hover:border-[var(--blue-primary)] hover:text-[var(--text-white)]"
                                 >
                                   {lnk.label}
                                   <ArrowUpRight className="h-3 w-3 text-[var(--blue-primary)]" />
-                                </Link>
+                                </button>
                               ))}
 
                               {idx > 0 &&
-                                !msg.isConfigNotice &&
                                 msg.content &&
                                 !(streaming && isLastAssistant) && (
                                   <Link
@@ -1787,7 +1556,6 @@ export function NeuraGenChatWidget() {
                           )}
 
                           {msg.content &&
-                            !msg.isConfigNotice &&
                             idx > 0 &&
                             !(streaming && isLastAssistant) && (
                               <div className="flex flex-wrap items-center gap-3 pl-1 text-[11px] text-[var(--text-muted)]">
@@ -1846,14 +1614,14 @@ export function NeuraGenChatWidget() {
                             )}
                         </div>
                       )}
-                    </div>
+                    </motion.div>
                   );
                 })}
 
                 {messages.length === 1 && !streaming && mode === "chat" && (
                   <div className="pt-1">
-                    <div className="mb-2 text-[11px] font-medium text-[var(--text-muted)]">
-                      Suggested questions
+                    <div className="mb-2 font-mono-tech text-[10px] text-[var(--text-muted)]">
+                      TRY ASKING OR SAYING WHERE TO GO
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {QUICK_PROMPTS.map((qp) => (
@@ -1872,7 +1640,7 @@ export function NeuraGenChatWidget() {
               </div>
             )}
 
-            {/* Input Form (shown in Chat & Scope modes) */}
+            {/* Input Form */}
             {mode !== "voice" && (
               <form
                 onSubmit={(e) => {
@@ -1891,59 +1659,59 @@ export function NeuraGenChatWidget() {
                   </div>
                 )}
                 <div className="flex items-center gap-2">
-                    <input
+                  <input
                     ref={inputRef}
                     type="text"
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     placeholder={
-                      transcribing
-                        ? "Transcribing your voice..."
-                        : isListening
-                          ? isRecordingAudio
-                            ? "Recording — pause or tap mic to finish..."
-                            : "Listening — speak now..."
-                          : mode === "scope"
-                            ? "Describe your project to draft a brief..."
-                            : "Ask NeuraGen about services or a brief..."
+                      isListening
+                        ? "Listening — speak clearly..."
+                        : mode === "scope"
+                          ? "Describe your project to draft a brief..."
+                          : "Ask anything or say \"take me to tools\"..."
                     }
-                    aria-label="Ask NeuraGen Assistant"
+                    aria-label="Ask Soy AI"
                     className="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)]/75 px-3.5 py-2.5 text-[13.5px] text-[var(--text-white)] placeholder:text-[var(--text-muted)] focus:border-[var(--blue-primary)] focus:outline-none"
                   />
-                  <button
-                    type="button"
-                    onClick={() => startVoiceInput(false)}
-                    aria-label={isListening ? "Stop voice input" : "Speak to input"}
-                    title={isListening ? "Stop & send" : "Dictate by voice"}
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition ${
-                      isListening
-                        ? "animate-pulse border-rose-400 bg-rose-500/20 text-rose-200"
-                        : "border-[var(--border-subtle)] bg-[var(--surface)]/80 text-[var(--text-secondary)] hover:border-[var(--blue-primary)] hover:text-[var(--text-white)]"
-                    }`}
-                  >
-                    {isListening ? (
-                      <MicOff className="h-4 w-4" />
-                    ) : (
-                      <Mic className="h-4 w-4" />
-                    )}
-                  </button>
-                  {streaming ? (
+                  {speechRecSupported && (
                     <button
+                      type="button"
+                      onClick={() => startVoiceInput(false)}
+                      aria-label={isListening ? "Stop voice dictation" : "Dictate"}
+                      title={isListening ? "Stop dictation" : "Dictate by voice"}
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition ${
+                        isListening
+                          ? "animate-pulse border-rose-400 bg-rose-500/20 text-rose-200"
+                          : "border-[var(--border-subtle)] bg-[var(--surface)]/80 text-[var(--text-secondary)] hover:border-[var(--blue-primary)] hover:text-[var(--text-white)]"
+                      }`}
+                    >
+                      {isListening ? (
+                        <MicOff className="h-4 w-4" />
+                      ) : (
+                        <Mic className="h-4 w-4" />
+                      )}
+                    </button>
+                  )}
+                  {streaming ? (
+                    <motion.button
                       type="submit"
+                      whileTap={{ scale: 0.92 }}
                       aria-label="Stop generating"
                       className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--blue-primary)]/40 bg-[var(--surface-elevated)] text-[var(--blue-light)] transition hover:bg-[var(--surface)]"
                     >
                       <Square className="h-3.5 w-3.5 fill-current" />
-                    </button>
+                    </motion.button>
                   ) : (
-                    <button
+                    <motion.button
                       type="submit"
+                      whileTap={{ scale: 0.92 }}
                       disabled={!input.trim()}
                       aria-label="Send message"
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-[var(--blue-electric)] to-[var(--blue-primary)] text-[#030108] transition hover:brightness-110 disabled:opacity-45"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-[var(--blue-electric)] to-[var(--blue-primary)] text-[#05091C] transition hover:brightness-110 disabled:opacity-45"
                     >
                       <Send className="h-4 w-4" />
-                    </button>
+                    </motion.button>
                   )}
                 </div>
               </form>
@@ -1952,30 +1720,48 @@ export function NeuraGenChatWidget() {
         )}
       </AnimatePresence>
 
-      {/* Floating Launcher Pill */}
-      <button
-        type="button"
-        onClick={() => {
-          unlockSpeechSynthesis();
-          setOpen((prev) => !prev);
-        }}
-        aria-label={open ? "Close Ask NeuraGen" : "Open Ask NeuraGen"}
-        aria-expanded={open}
-        className="group relative flex h-14 items-center gap-2.5 rounded-full border border-[var(--blue-primary)]/45 bg-[var(--surface-elevated)]/95 px-5 text-sm font-semibold text-[var(--text-white)] shadow-[0_12px_40px_-8px_rgba(0,0,0,0.85),0_0_28px_-6px_var(--blue-primary)] backdrop-blur-xl transition-all hover:scale-[1.03] hover:border-[var(--blue-light)]"
-      >
-        <span className="relative flex h-2.5 w-2.5">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--blue-primary)] opacity-75" />
-          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[var(--blue-light)]" />
-        </span>
-        {open ? (
-          <X className="h-4 w-4 text-[var(--blue-primary)]" />
-        ) : (
-          <AudioLines className="h-4 w-4 text-[var(--blue-primary)]" />
-        )}
-        <span className="hidden sm:inline">
-          {open ? "Close" : "Ask NeuraGen"}
-        </span>
-      </button>
+      {/* Modern Click-Reactive Floating Launcher */}
+      <div className="relative">
+        <AnimatePresence mode="popLayout">
+          <motion.span
+            key={`launcher-ripple-${rippleKey}`}
+            initial={{ scale: 0.85, opacity: 0.72 }}
+            animate={{ scale: 1.65, opacity: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.62, ease: [0.22, 1, 0.36, 1] }}
+            className="pointer-events-none absolute inset-0 rounded-full border border-[var(--blue-light)]/65"
+          />
+        </AnimatePresence>
+
+        <motion.button
+          type="button"
+          onClick={() => {
+            unlockSpeechSynthesis();
+            dismissGreeting();
+            setRippleKey((k) => k + 1);
+            playUiTone("open");
+            setOpen((prev) => !prev);
+          }}
+          whileHover={{ scale: 1.04, y: -2 }}
+          whileTap={{ scale: 0.93 }}
+          aria-label={open ? "Close Soy" : "Open Soy"}
+          aria-expanded={open}
+          className="btn-sheen group relative flex h-14 items-center gap-2.5 rounded-full border border-[var(--blue-primary)]/45 bg-[var(--surface-elevated)]/95 px-5 text-sm font-semibold text-[var(--text-white)] shadow-[0_12px_40px_-8px_rgba(0,0,0,0.85),0_0_28px_-6px_var(--blue-primary)] backdrop-blur-xl transition-colors hover:border-[var(--blue-light)]"
+        >
+          <span className="relative flex h-2.5 w-2.5">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--blue-primary)] opacity-75" />
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[var(--blue-light)]" />
+          </span>
+          {open ? (
+            <X className="h-4 w-4 text-[var(--blue-primary)]" />
+          ) : (
+            <AudioLines className="h-4 w-4 text-[var(--blue-primary)]" />
+          )}
+          <span className="hidden sm:inline">
+            {open ? "Close" : "Ask Soy"}
+          </span>
+        </motion.button>
+      </div>
     </div>
   );
 }

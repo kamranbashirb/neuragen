@@ -263,9 +263,9 @@ export function HeliosCopilotDemo() {
 
   return (
     <div className="glass-surface overflow-hidden rounded-2xl p-5 sm:p-7">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(196,171,228,0.12)] pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(255,255,255,0.12)] pb-5">
         <div>
-          <span className="text-xs font-medium text-[#C4ABE4]">
+          <span className="text-xs font-medium text-[#E5E5EA]">
             Interactive Document Assistant
           </span>
           <h3 className="mt-1 font-display text-xl font-semibold text-[#FFFFFF]">
@@ -279,7 +279,7 @@ export function HeliosCopilotDemo() {
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left: Interactive Chat Workspace */}
-        <div className="flex flex-col justify-between rounded-xl border border-[rgba(196,171,228,0.16)] bg-[#040819] p-4 sm:p-5 lg:col-span-7">
+        <div className="flex flex-col justify-between rounded-xl border border-[rgba(255,255,255,0.16)] bg-[#040819] p-4 sm:p-5 lg:col-span-7">
           <div>
             <div className="mb-3 flex flex-wrap gap-1.5">
               {PRESET_QUERIES.map((q) => (
@@ -287,7 +287,7 @@ export function HeliosCopilotDemo() {
                   key={q}
                   type="button"
                   onClick={() => runQuestion(q)}
-                  className="rounded-full border border-[rgba(196,171,228,0.16)] bg-[#0B061B] px-3 py-1 text-left text-[11px] text-[#EDE5FA] transition hover:border-[#C4ABE4]/50 hover:bg-[#26164A]"
+                  className="rounded-full border border-[rgba(255,255,255,0.16)] bg-[#111112] px-3 py-1 text-left text-[11px] text-[#F5F5F7] transition hover:border-white/50 hover:bg-[#1D1D1F]"
                 >
                   {q}
                 </button>
@@ -303,16 +303,16 @@ export function HeliosCopilotDemo() {
                   }`}
                 >
                   {item.role === "user" ? (
-                    <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-gradient-to-r from-[#8B5CF6] to-[#C4ABE4] px-3.5 py-2 text-xs font-semibold text-[#030108]">
+                    <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-gradient-to-r from-[#0071E3] to-[#2997FF] px-3.5 py-2 text-xs font-semibold text-[#FFFFFF]">
                       {item.answer}
                     </div>
                   ) : (
-                    <div className="w-full space-y-2.5 rounded-2xl rounded-bl-sm border border-[rgba(196,171,228,0.14)] bg-[#0B061B]/90 p-3.5 text-xs leading-relaxed text-[#D7E2FF]">
+                    <div className="w-full space-y-2.5 rounded-2xl rounded-bl-sm border border-[rgba(255,255,255,0.14)] bg-[#111112]/90 p-3.5 text-xs leading-relaxed text-[#D7E2FF]">
                       <div className="whitespace-pre-line">{item.answer}</div>
 
                       {item.citations.length > 0 && (
-                        <div className="flex flex-wrap items-center gap-1.5 border-t border-[rgba(196,171,228,0.1)] pt-2">
-                          <span className="font-mono-tech text-[9.5px] text-[#70648A]">
+                        <div className="flex flex-wrap items-center gap-1.5 border-t border-[rgba(255,255,255,0.1)] pt-2">
+                          <span className="font-mono-tech text-[9.5px] text-[#86868B]">
                             SOURCES:
                           </span>
                           {item.citations.map((cit) => (
@@ -325,8 +325,8 @@ export function HeliosCopilotDemo() {
                               }}
                               className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10.5px] transition ${
                                 highlightedPassageId === cit.passageId
-                                  ? "border-[#C4ABE4] bg-[#8B5CF6]/25 text-[#FFFFFF]"
-                                  : "border-[rgba(196,171,228,0.2)] bg-[#030108] text-[#C4ABE4] hover:border-[#C4ABE4]/50"
+                                  ? "border-white bg-[#F5F5F7]/25 text-black"
+                                  : "border-[rgba(255,255,255,0.2)] bg-[#000000] text-[#E5E5EA] hover:border-white/50"
                               }`}
                             >
                               <BookOpen className="h-3 w-3" />
@@ -337,17 +337,17 @@ export function HeliosCopilotDemo() {
                       )}
 
                       {item.actionDraft && (
-                        <div className="rounded-xl border border-amber-400/25 bg-[#030108] p-3">
+                        <div className="rounded-xl border border-amber-400/25 bg-[#000000] p-3">
                           <div className="flex items-center justify-between gap-2">
                             <span className="inline-flex items-center gap-1.5 font-semibold text-amber-200">
                               <ShieldAlert className="h-3.5 w-3.5" />
                               {item.actionDraft.title}
                             </span>
-                            <span className="font-mono text-[10px] text-[#70648A]">
+                            <span className="font-mono text-[10px] text-[#86868B]">
                               {item.actionDraft.endpoint}
                             </span>
                           </div>
-                          <pre className="mt-2 overflow-x-auto font-mono text-[10.5px] text-[#A89DC2]">
+                          <pre className="mt-2 overflow-x-auto font-mono text-[10.5px] text-[#A1A1A6]">
                             {item.actionDraft.payload}
                           </pre>
                           <div className="mt-2.5 flex items-center gap-2">
@@ -356,14 +356,14 @@ export function HeliosCopilotDemo() {
                                 <button
                                   type="button"
                                   onClick={() => setActionStatus("approved")}
-                                  className="rounded-full bg-emerald-400/90 px-3 py-1 text-[11px] font-semibold text-[#030108] hover:bg-emerald-300"
+                                  className="rounded-full bg-emerald-400/90 px-3 py-1 text-[11px] font-semibold text-[#FFFFFF] hover:bg-emerald-300"
                                 >
                                   Approve Action
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setActionStatus("cancelled")}
-                                  className="rounded-full border border-[rgba(196,171,228,0.2)] px-3 py-1 text-[11px] text-[#A89DC2] hover:text-[#FFFFFF]"
+                                  className="rounded-full border border-[rgba(255,255,255,0.2)] px-3 py-1 text-[11px] text-[#A1A1A6] hover:text-[#FFFFFF]"
                                 >
                                   Cancel
                                 </button>
@@ -391,19 +391,19 @@ export function HeliosCopilotDemo() {
               e.preventDefault();
               runQuestion(input);
             }}
-            className="mt-4 flex items-center gap-2 border-t border-[rgba(196,171,228,0.12)] pt-3"
+            className="mt-4 flex items-center gap-2 border-t border-[rgba(255,255,255,0.12)] pt-3"
           >
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask about SLA credits, rate limits, webhooks, RBAC, or pilot schedule..."
-              className="flex-1 rounded-xl border border-[rgba(196,171,228,0.16)] bg-[#0B061B] px-3.5 py-2.5 text-xs text-[#FFFFFF] placeholder:text-[#70648A] focus:border-[#C4ABE4] focus:outline-none"
+              className="flex-1 rounded-xl border border-[rgba(255,255,255,0.16)] bg-[#111112] px-3.5 py-2.5 text-xs text-[#FFFFFF] placeholder:text-[#86868B] focus:border-white focus:outline-none"
             />
             <button
               type="submit"
               disabled={!input.trim()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#C4ABE4] px-4 py-2.5 text-xs font-semibold text-[#030108] transition hover:brightness-110 disabled:opacity-45"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0071E3] to-[#2997FF] px-4 py-2.5 text-xs font-semibold text-[#FFFFFF] transition hover:brightness-110 disabled:opacity-45"
             >
               Ask <Send className="h-3.5 w-3.5" />
             </button>
@@ -411,12 +411,12 @@ export function HeliosCopilotDemo() {
         </div>
 
         {/* Right: Inspectable Document Corpus Drawer */}
-        <div className="flex flex-col rounded-xl border border-[rgba(196,171,228,0.14)] bg-[#090517] p-4 sm:p-5 lg:col-span-5">
+        <div className="flex flex-col rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0D0D0E] p-4 sm:p-5 lg:col-span-5">
           <div className="flex items-center gap-2 text-sm font-semibold text-[#FFFFFF]">
-            <FileText className="h-4 w-4 text-[#C4ABE4]" />
+            <FileText className="h-4 w-4 text-[#E5E5EA]" />
             Sample Workspace Corpus
           </div>
-          <p className="mt-1 text-xs text-[#70648A]">
+          <p className="mt-1 text-xs text-[#86868B]">
             Click any document or citation badge to inspect the exact source passage.
           </p>
 
@@ -430,11 +430,11 @@ export function HeliosCopilotDemo() {
                   onClick={() => setActiveDocId(doc.id)}
                   className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition ${
                     active
-                      ? "border-[#C4ABE4]/60 bg-[#26164A] text-[#FFFFFF]"
-                      : "border-[rgba(196,171,228,0.12)] bg-[#030108] text-[#A89DC2] hover:text-[#FFFFFF]"
+                      ? "border-white/60 bg-[#1D1D1F] text-[#FFFFFF]"
+                      : "border-[rgba(255,255,255,0.12)] bg-[#000000] text-[#A1A1A6] hover:text-[#FFFFFF]"
                   }`}
                 >
-                  {doc.name} <span className="text-[#70648A]">{doc.version}</span>
+                  {doc.name} <span className="text-[#86868B]">{doc.version}</span>
                 </button>
               );
             })}
@@ -448,16 +448,16 @@ export function HeliosCopilotDemo() {
                   key={p.id}
                   className={`rounded-xl border p-3.5 transition ${
                     isHighlighted
-                      ? "border-[#C4ABE4] bg-[#26164A]/90 shadow-[0_0_24px_-8px_rgba(196,171,228,0.5)]"
-                      : "border-[rgba(196,171,228,0.12)] bg-[#030108]/85"
+                      ? "border-white bg-[#1D1D1F]/90 shadow-[0_0_24px_-8px_rgba(255,255,255,0.5)]"
+                      : "border-[rgba(255,255,255,0.12)] bg-[#000000]/85"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono-tech text-[10px] text-[#C4ABE4]">
+                    <span className="font-mono-tech text-[10px] text-[#E5E5EA]">
                       {p.id}
                     </span>
                     {isHighlighted && (
-                      <span className="rounded-full bg-[#8B5CF6]/25 px-2 py-0.5 font-mono text-[9.5px] text-[#EDE5FA]">
+                      <span className="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[9.5px] text-[#F5F5F7]">
                         CITED SOURCE
                       </span>
                     )}
@@ -465,7 +465,7 @@ export function HeliosCopilotDemo() {
                   <div className="mt-1 text-xs font-semibold text-[#FFFFFF]">
                     {p.title}
                   </div>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#A89DC2]">
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#A1A1A6]">
                     {p.content}
                   </p>
                 </div>

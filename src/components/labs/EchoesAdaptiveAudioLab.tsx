@@ -17,14 +17,14 @@ const LAYERS: LayerConfig[] = [
     id: "ambient",
     name: "Layer 01 · Eclipse Ambient Pad",
     role: "Sub-horizon harmonic bed (0%–55%)",
-    color: "#C4ABE4",
+    color: "#2997FF",
     computeGain: (i) => Math.max(0.12, Math.min(1, 1 - Math.max(0, (i - 35) / 65) * 0.78)),
   },
   {
     id: "pulse",
     name: "Layer 02 · Tactical Tension Pulse",
     role: "Syncopated synth arpeggio (20%–85%)",
-    color: "#8B5CF6",
+    color: "#0071E3",
     computeGain: (i) => {
       if (i < 15) return 0;
       if (i < 50) return (i - 15) / 35;
@@ -36,7 +36,7 @@ const LAYERS: LayerConfig[] = [
     id: "drums",
     name: "Layer 03 · Combat Percussion & Bass",
     role: "Procedural kick, snare & bass drive (42%–100%)",
-    color: "#EDE5FA",
+    color: "#F5F5F7",
     computeGain: (i) => (i < 38 ? 0 : Math.min(1, (i - 38) / 42)),
   },
   {
@@ -312,15 +312,15 @@ export function EchoesAdaptiveAudioLab() {
 
   return (
     <div className="glass-surface overflow-hidden rounded-2xl p-5 sm:p-7">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(196,171,228,0.12)] pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(255,255,255,0.12)] pb-5">
         <div>
-          <span className="text-xs font-medium text-[#C4ABE4]">
+          <span className="text-xs font-medium text-[#E5E5EA]">
             Adaptive Game Music · Echoes of Eclipse
           </span>
           <h3 className="mt-1 font-display text-xl font-semibold text-[#FFFFFF]">
             Interactive Calm → Combat Music Crossfader
           </h3>
-          <p className="mt-1 text-xs text-[#A89DC2]">
+          <p className="mt-1 text-xs text-[#A1A1A6]">
             Start the 4-layer live score and drag the slider to blend smoothly from quiet exploration to full combat.
           </p>
         </div>
@@ -331,7 +331,7 @@ export function EchoesAdaptiveAudioLab() {
           className={`inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-semibold transition ${
             isPlaying
               ? "border border-rose-400/50 bg-rose-500/20 text-rose-100 hover:bg-rose-500/30"
-              : "bg-gradient-to-r from-[#8B5CF6] via-[#C4ABE4] to-[#EDE5FA] text-[#030108] shadow-[0_0_28px_-6px_rgba(196,171,228,0.7)] hover:brightness-110"
+              : "bg-gradient-to-r from-[#0071E3] via-[#2997FF] to-[#F5F5F7] text-[#FFFFFF] shadow-[0_0_28px_-6px_rgba(255,255,255,0.7)] hover:brightness-110"
           }`}
         >
           {isPlaying ? (
@@ -347,15 +347,15 @@ export function EchoesAdaptiveAudioLab() {
       </div>
 
       {/* Intensity Slider + State Presets */}
-      <div className="mt-6 rounded-xl border border-[rgba(196,171,228,0.16)] bg-[#040819] p-5">
+      <div className="mt-6 rounded-xl border border-[rgba(255,255,255,0.16)] bg-[#040819] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Sliders className="h-4 w-4 text-[#C4ABE4]" />
+            <Sliders className="h-4 w-4 text-[#E5E5EA]" />
             <span className="text-xs font-semibold text-[#FFFFFF]">
               Scene Intensity: {intensity}%
             </span>
           </div>
-          <span className="rounded-full border border-[#C4ABE4]/35 bg-[#26164A] px-3 py-0.5 text-[11px] font-medium text-[#EDE5FA]">
+          <span className="rounded-full border border-white/35 bg-[#1D1D1F] px-3 py-0.5 text-[11px] font-medium text-[#F5F5F7]">
             {activeState.label}
           </span>
         </div>
@@ -368,9 +368,9 @@ export function EchoesAdaptiveAudioLab() {
             value={intensity}
             onChange={(e) => setIntensity(Number(e.target.value))}
             aria-label="Adaptive music combat intensity slider"
-            className="h-2.5 w-full cursor-pointer appearance-none rounded-full bg-gradient-to-r from-[#1D2D66] via-[#8B5CF6] to-[#F43F5E] accent-[#FFFFFF]"
+            className="h-2.5 w-full cursor-pointer appearance-none rounded-full bg-gradient-to-r from-[#1D2D66] via-[#0071E3] to-[#F43F5E] accent-[#FFFFFF]"
           />
-          <div className="mt-2 flex justify-between font-mono text-[10.5px] text-[#70648A]">
+          <div className="mt-2 flex justify-between font-mono text-[10.5px] text-[#86868B]">
             <span>0% CALM EXPLORATION</span>
             <span>50% TACTICAL ALERT</span>
             <span>100% COMBAT SURGE</span>
@@ -388,8 +388,8 @@ export function EchoesAdaptiveAudioLab() {
               }}
               className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
                 Math.abs(intensity - preset.value) <= 10
-                  ? "border-[#C4ABE4] bg-[#8B5CF6]/25 text-[#FFFFFF]"
-                  : "border-[rgba(196,171,228,0.15)] bg-[#0B061B] text-[#A89DC2] hover:text-[#FFFFFF]"
+                  ? "border-white bg-[#F5F5F7]/25 text-black"
+                  : "border-[rgba(255,255,255,0.15)] bg-[#111112] text-[#A1A1A6] hover:text-[#FFFFFF]"
               }`}
             >
               {preset.label} ({preset.value}%)
@@ -400,13 +400,13 @@ export function EchoesAdaptiveAudioLab() {
 
       {/* 4 Synchronized Stem Layer Meters + Stinger Triggers */}
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="space-y-3 rounded-xl border border-[rgba(196,171,228,0.14)] bg-[#090517] p-4 sm:p-5 lg:col-span-8">
+        <div className="space-y-3 rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0D0D0E] p-4 sm:p-5 lg:col-span-8">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-2 text-sm font-semibold text-[#FFFFFF]">
-              <Activity className="h-4 w-4 text-[#C4ABE4]" />
+              <Activity className="h-4 w-4 text-[#E5E5EA]" />
               Live Vertical Layer Mix
             </span>
-            <span className="font-mono text-[11px] text-[#70648A]">
+            <span className="font-mono text-[11px] text-[#86868B]">
               {isPlaying ? `136 BPM · Step ${String(stepIndex + 1).padStart(2, "0")}/16` : "Engine Standby"}
             </span>
           </div>
@@ -419,11 +419,11 @@ export function EchoesAdaptiveAudioLab() {
                   <div className="flex items-center justify-between text-xs">
                     <div>
                       <span className="font-medium text-[#FFFFFF]">{layer.name}</span>
-                      <span className="ml-2 hidden text-[11px] text-[#70648A] sm:inline">
+                      <span className="ml-2 hidden text-[11px] text-[#86868B] sm:inline">
                         {layer.role}
                       </span>
                     </div>
-                    <span className="font-mono text-xs text-[#EDE5FA]">{gainPct}%</span>
+                    <span className="font-mono text-xs text-[#F5F5F7]">{gainPct}%</span>
                   </div>
                   <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-[#040819]">
                     <div
@@ -441,44 +441,44 @@ export function EchoesAdaptiveAudioLab() {
           </div>
         </div>
 
-        <div className="flex flex-col justify-between rounded-xl border border-[rgba(196,171,228,0.14)] bg-[#090517] p-4 sm:p-5 lg:col-span-4">
+        <div className="flex flex-col justify-between rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0D0D0E] p-4 sm:p-5 lg:col-span-4">
           <div>
             <div className="flex items-center gap-2 text-sm font-semibold text-[#FFFFFF]">
-              <Zap className="h-4 w-4 text-[#C4ABE4]" />
+              <Zap className="h-4 w-4 text-[#E5E5EA]" />
               Sound Cue Triggers
             </div>
-            <p className="mt-1 text-xs text-[#70648A]">
+            <p className="mt-1 text-xs text-[#86868B]">
               Trigger one-shot effects layered on top of the active music mix.
             </p>
             <div className="mt-4 space-y-2">
               <button
                 type="button"
                 onClick={() => playStinger("shield")}
-                className="flex w-full items-center justify-between rounded-xl border border-[rgba(196,171,228,0.15)] bg-[#030108] px-3.5 py-2.5 text-left text-xs font-medium text-[#FFFFFF] transition hover:border-[#C4ABE4]/50"
+                className="flex w-full items-center justify-between rounded-xl border border-[rgba(255,255,255,0.15)] bg-[#000000] px-3.5 py-2.5 text-left text-xs font-medium text-[#FFFFFF] transition hover:border-white/50"
               >
                 <span>Shield Impact</span>
-                <span className="text-[11px] text-[#C4ABE4]">Play</span>
+                <span className="text-[11px] text-[#E5E5EA]">Play</span>
               </button>
               <button
                 type="button"
                 onClick={() => playStinger("radar")}
-                className="flex w-full items-center justify-between rounded-xl border border-[rgba(196,171,228,0.15)] bg-[#030108] px-3.5 py-2.5 text-left text-xs font-medium text-[#FFFFFF] transition hover:border-[#C4ABE4]/50"
+                className="flex w-full items-center justify-between rounded-xl border border-[rgba(255,255,255,0.15)] bg-[#000000] px-3.5 py-2.5 text-left text-xs font-medium text-[#FFFFFF] transition hover:border-white/50"
               >
                 <span>Scanner Ping</span>
-                <span className="text-[11px] text-[#C4ABE4]">Play</span>
+                <span className="text-[11px] text-[#E5E5EA]">Play</span>
               </button>
               <button
                 type="button"
                 onClick={() => playStinger("phase")}
-                className="flex w-full items-center justify-between rounded-xl border border-[rgba(196,171,228,0.15)] bg-[#030108] px-3.5 py-2.5 text-left text-xs font-medium text-[#FFFFFF] transition hover:border-[#C4ABE4]/50"
+                className="flex w-full items-center justify-between rounded-xl border border-[rgba(255,255,255,0.15)] bg-[#000000] px-3.5 py-2.5 text-left text-xs font-medium text-[#FFFFFF] transition hover:border-white/50"
               >
                 <span>Phase Transition</span>
-                <span className="text-[11px] text-[#C4ABE4]">Play</span>
+                <span className="text-[11px] text-[#E5E5EA]">Play</span>
               </button>
             </div>
           </div>
 
-          <div className="mt-4 border-t border-[rgba(196,171,228,0.1)] pt-3 text-[11px] text-[#C4ABE4]">
+          <div className="mt-4 border-t border-[rgba(255,255,255,0.1)] pt-3 text-[11px] text-[#E5E5EA]">
             {lastStinger ? `Last played: ${lastStinger}` : "Synthesized live in your browser"}
           </div>
         </div>

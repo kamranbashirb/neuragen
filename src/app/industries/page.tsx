@@ -4,7 +4,7 @@ import { ArrowUpRight } from "lucide-react";
 import { EclipseBackdrop } from "@/components/EclipseBackdrop";
 import { FinalCtaSection } from "@/components/FinalCtaSection";
 import { JsonLd, breadcrumbSchema } from "@/components/JsonLd";
-import { Reveal } from "@/components/MotionPrimitives";
+import { HeroContentParallax, Reveal } from "@/components/MotionPrimitives";
 import { INDUSTRIES } from "@/data/solutions-industries";
 
 export const metadata: Metadata = {
@@ -25,24 +25,24 @@ export default function IndustriesPage() {
       />
 
       <section className="relative overflow-hidden pb-20 pt-36 sm:pt-44">
-        <EclipseBackdrop variant="compact" />
-        <div className="relative z-10 mx-auto max-w-[1280px] px-5 sm:px-8">
-          <span className="font-mono-tech text-[11px] text-[#C4ABE4]">
+        <EclipseBackdrop variant="division" />
+        <HeroContentParallax className="relative z-10 mx-auto max-w-[1280px] px-5 sm:px-8">
+          <span className="font-mono-tech text-[11px] text-[#E5E5EA]">
             INDUSTRIES WE SERVE
           </span>
           <h1 className="text-hero mt-4 max-w-4xl text-[#FFFFFF]">
             Solutions for Teams Building{" "}
             <span className="text-luminous">What&apos;s Next.</span>
           </h1>
-          <p className="text-body-lg mt-6 max-w-2xl text-[#A89DC2]">
+          <p className="text-body-lg mt-6 max-w-2xl text-[#A1A1A6]">
             We focus exclusively on sectors where our multidisciplinary blend of
             AI, structured data, software engineering, analytics, and audio
             delivers tangible value.
           </p>
-        </div>
+        </HeroContentParallax>
       </section>
 
-      <section className="border-t border-[rgba(196,171,228,0.12)] bg-[#030108] py-20">
+      <section className="border-t border-[rgba(255,255,255,0.12)] bg-[#000000] py-20">
         <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-6 px-5 sm:grid-cols-2 sm:px-8">
           {INDUSTRIES.map((ind, idx) => (
             <Reveal key={ind.slug} delay={idx * 0.04} className="h-full">
@@ -52,23 +52,23 @@ export default function IndustriesPage() {
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="font-mono-tech text-[11px] text-[#C4ABE4]">
+                    <span className="font-mono-tech text-[11px] text-[#E5E5EA]">
                       SECTOR {String(idx + 1).padStart(2, "0")}
                     </span>
-                    <ArrowUpRight className="h-4 w-4 text-[#C4ABE4] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    <ArrowUpRight className="h-4 w-4 text-[#E5E5EA] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </div>
-                  <h2 className="mt-3 font-display text-2xl font-semibold text-[#FFFFFF] group-hover:text-[#EDE5FA]">
+                  <h2 className="mt-3 font-display text-2xl font-semibold text-[#FFFFFF] group-hover:text-[#F5F5F7]">
                     {ind.name}
                   </h2>
-                  <p className="mt-2.5 text-sm leading-relaxed text-[#A89DC2]">
+                  <p className="mt-2.5 text-sm leading-relaxed text-[#A1A1A6]">
                     {ind.summary}
                   </p>
                 </div>
-                <div className="mt-5 flex flex-wrap gap-2 border-t border-[rgba(196,171,228,0.1)] pt-4">
+                <div className="mt-5 flex flex-wrap gap-2 border-t border-[rgba(255,255,255,0.1)] pt-4">
                   {ind.relevantServices.map((s) => (
                     <span
                       key={s.href}
-                      className="rounded-full bg-[#090517] px-2.5 py-0.5 text-xs text-[#EDE5FA]"
+                      className="rounded-full bg-[#0D0D0E] px-2.5 py-0.5 text-xs text-[#F5F5F7]"
                     >
                       {s.label}
                     </span>

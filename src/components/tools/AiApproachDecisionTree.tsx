@@ -205,9 +205,9 @@ export function AiApproachDecisionTree() {
 
   return (
     <div className="glass-surface overflow-hidden rounded-2xl p-6 sm:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(196,171,228,0.12)] pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(255,255,255,0.12)] pb-5">
         <div>
-          <span className="inline-flex items-center gap-1.5 font-mono-tech text-[11px] text-[#C4ABE4]">
+          <span className="inline-flex items-center gap-1.5 font-mono-tech text-[11px] text-[#E5E5EA]">
             <GitBranch className="h-3.5 w-3.5" /> ARCHITECTURE DECISION TREE
           </span>
           <h2 className="mt-1.5 font-display text-2xl font-semibold text-[#FFFFFF]">
@@ -219,7 +219,7 @@ export function AiApproachDecisionTree() {
           <button
             type="button"
             onClick={reset}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(196,171,228,0.2)] bg-[#0B061B] px-3.5 py-1.5 text-xs font-medium text-[#EDE5FA] hover:border-[#C4ABE4]"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(255,255,255,0.2)] bg-[#111112] px-3.5 py-1.5 text-xs font-medium text-[#F5F5F7] hover:border-white"
           >
             <RotateCcw className="h-3.5 w-3.5" /> Restart Tree
           </button>
@@ -228,7 +228,7 @@ export function AiApproachDecisionTree() {
 
       {/* Quick Direct Comparison Tabs */}
       <div className="mt-5 flex flex-wrap items-center gap-2">
-        <span className="font-mono-tech text-[10px] text-[#70648A]">
+        <span className="font-mono-tech text-[10px] text-[#86868B]">
           OR INSPECT DIRECTLY:
         </span>
         {(Object.keys(RECOMMENDATIONS) as ApproachId[]).map((id) => (
@@ -238,8 +238,8 @@ export function AiApproachDecisionTree() {
             onClick={() => setResultId(id)}
             className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
               resultId === id
-                ? "border-[#C4ABE4] bg-[#8B5CF6]/20 text-[#FFFFFF]"
-                : "border-[rgba(196,171,228,0.14)] bg-[#060310] text-[#A89DC2] hover:text-[#FFFFFF]"
+                ? "border-white bg-[#F5F5F7]/20 text-black"
+                : "border-[rgba(255,255,255,0.14)] bg-[#0A0A0B] text-[#A1A1A6] hover:text-[#FFFFFF]"
             }`}
           >
             {id === "plain-automation"
@@ -254,14 +254,14 @@ export function AiApproachDecisionTree() {
       </div>
 
       {!recommendation ? (
-        <div className="mt-6 rounded-2xl border border-[rgba(196,171,228,0.16)] bg-[#030108] p-6">
-          <div className="font-mono-tech text-[10.5px] text-[#C4ABE4]">
+        <div className="mt-6 rounded-2xl border border-[rgba(255,255,255,0.16)] bg-[#000000] p-6">
+          <div className="font-mono-tech text-[10.5px] text-[#E5E5EA]">
             {currentNode.step}
           </div>
           <h3 className="mt-2 font-display text-xl font-semibold text-[#FFFFFF]">
             {currentNode.question}
           </h3>
-          <p className="mt-1.5 text-sm text-[#A89DC2]">{currentNode.hint}</p>
+          <p className="mt-1.5 text-sm text-[#A1A1A6]">{currentNode.hint}</p>
 
           <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
             {currentNode.options.map((opt) => (
@@ -279,17 +279,17 @@ export function AiApproachDecisionTree() {
                     setCurrentNodeId(opt.next);
                   }
                 }}
-                className="group flex flex-col justify-between rounded-xl border border-[rgba(196,171,228,0.18)] bg-[#0B061B] p-5 text-left transition hover:border-[#C4ABE4] hover:bg-[#26164A]"
+                className="group flex flex-col justify-between rounded-xl border border-[rgba(255,255,255,0.18)] bg-[#111112] p-5 text-left transition hover:border-white hover:bg-[#1D1D1F]"
               >
                 <div>
-                  <div className="font-display text-base font-semibold text-[#FFFFFF] group-hover:text-[#EDE5FA]">
+                  <div className="font-display text-base font-semibold text-[#FFFFFF] group-hover:text-[#F5F5F7]">
                     {opt.label}
                   </div>
-                  <div className="mt-1.5 text-xs leading-relaxed text-[#A89DC2]">
+                  <div className="mt-1.5 text-xs leading-relaxed text-[#A1A1A6]">
                     {opt.detail}
                   </div>
                 </div>
-                <div className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-[#C4ABE4]">
+                <div className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-[#E5E5EA]">
                   Select <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                 </div>
               </button>
@@ -297,17 +297,17 @@ export function AiApproachDecisionTree() {
           </div>
 
           {pathHistory.length > 0 && (
-            <div className="mt-5 border-t border-[rgba(196,171,228,0.1)] pt-4 text-xs text-[#70648A]">
+            <div className="mt-5 border-t border-[rgba(255,255,255,0.1)] pt-4 text-xs text-[#86868B]">
               Selected path:{" "}
               {pathHistory.map((p) => p.choice).join(" → ")}
             </div>
           )}
         </div>
       ) : (
-        <div className="mt-6 rounded-2xl border border-[#C4ABE4]/35 bg-[#030108] p-6">
+        <div className="mt-6 rounded-2xl border border-white/35 bg-[#000000] p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-start gap-3.5">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#C4ABE4]/40 bg-[#26164A] text-[#C4ABE4]">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/40 bg-[#1D1D1F] text-[#E5E5EA]">
                 <recommendation.icon className="h-5 w-5" />
               </span>
               <div>
@@ -321,13 +321,13 @@ export function AiApproachDecisionTree() {
             </div>
           </div>
 
-          <p className="mt-4 text-sm leading-relaxed text-[#EDE5FA]">
+          <p className="mt-4 text-sm leading-relaxed text-[#F5F5F7]">
             {recommendation.summary}
           </p>
 
           <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="rounded-xl border border-[rgba(196,171,228,0.14)] bg-[#0B061B] p-4">
-              <div className="font-mono-tech text-[10px] text-[#C4ABE4]">
+            <div className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#111112] p-4">
+              <div className="font-mono-tech text-[10px] text-[#E5E5EA]">
                 IDEAL USE CASES
               </div>
               <ul className="mt-3 space-y-2 text-xs text-[#FFFFFF]">
@@ -340,12 +340,12 @@ export function AiApproachDecisionTree() {
               </ul>
             </div>
 
-            <div className="flex flex-col justify-between rounded-xl border border-[rgba(196,171,228,0.14)] bg-[#0B061B] p-4">
+            <div className="flex flex-col justify-between rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#111112] p-4">
               <div>
                 <div className="font-mono-tech text-[10px] text-amber-300">
                   WHEN TO CHOOSE ANOTHER PATH
                 </div>
-                <p className="mt-2.5 text-xs leading-relaxed text-[#A89DC2]">
+                <p className="mt-2.5 text-xs leading-relaxed text-[#A1A1A6]">
                   {recommendation.avoidIf}
                 </p>
               </div>
@@ -357,13 +357,13 @@ export function AiApproachDecisionTree() {
                   )}&brief=${encodeURIComponent(
                     `Decision Tree Result: ${recommendation.title}. Looking to scope a pilot.`
                   )}#quote-form`}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#8B5CF6] to-[#C4ABE4] px-4 py-2 text-xs font-semibold text-[#030108] hover:brightness-110"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#0071E3] to-[#2997FF] px-4 py-2 text-xs font-semibold text-[#FFFFFF] hover:brightness-110"
                 >
                   Scope This Architecture <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
                 <Link
                   href={recommendation.serviceHref}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(196,171,228,0.22)] bg-[#030108] px-4 py-2 text-xs font-medium text-[#EDE5FA] hover:border-[#C4ABE4]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(255,255,255,0.22)] bg-[#000000] px-4 py-2 text-xs font-medium text-[#F5F5F7] hover:border-white"
                 >
                   Explore {recommendation.serviceTitle}
                 </Link>

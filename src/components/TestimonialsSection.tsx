@@ -1,9 +1,7 @@
 "use client";
 
 import React from "react";
-import { Quote } from "lucide-react";
 import { Reveal } from "./MotionPrimitives";
-import { SpotlightTiltCard } from "./ParallaxEffects";
 
 interface TestimonialItem {
   quote: string;
@@ -38,46 +36,39 @@ const TESTIMONIALS: TestimonialItem[] = [
 
 export function TestimonialsSection() {
   return (
-    <section className="relative border-t border-[var(--border-subtle)] bg-[var(--bg-primary)] py-20 sm:py-24">
-      <div className="mx-auto max-w-[1160px] px-5 sm:px-8">
+    <section className="bg-white py-20 text-[#1D1D1F] sm:py-24">
+      <div className="mx-auto max-w-[1024px] px-5 sm:px-6">
         <Reveal>
-          <div className="max-w-2xl">
-            <span className="text-[12.5px] font-medium text-[var(--blue-primary)]">
-              Kind words
-            </span>
-            <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-[var(--text-white)] sm:text-4xl">
-              Practical delivery, remembered for clarity.
+          <div className="text-center">
+            <p className="text-[14px] font-medium text-[#6E6E73]">Client notes</p>
+            <h2 className="text-shader-dark mt-2 font-display text-3xl font-semibold tracking-[-0.02em] sm:text-4xl">
+              Built for teams who care about the details.
             </h2>
           </div>
         </Reveal>
 
-        <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+        <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-3">
           {TESTIMONIALS.map((item, idx) => (
             <Reveal key={item.name} delay={idx * 0.06} className="h-full">
-              <SpotlightTiltCard className="glass-card h-full rounded-2xl">
-                <div className="flex h-full flex-col justify-between p-6 sm:p-7">
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <Quote className="h-5 w-5 text-[var(--blue-primary)] opacity-80" />
-                      <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2.5 py-0.5 text-[10.5px] font-medium text-[var(--blue-light)]">
-                        {item.focus}
-                      </span>
-                    </div>
-                    <p className="mt-5 text-[15px] leading-relaxed text-[var(--text-white)]/92">
-                      &ldquo;{item.quote}&rdquo;
-                    </p>
-                  </div>
+              <div className="flex h-full flex-col justify-between rounded-[24px] border border-black/[0.04] bg-[#F5F5F7] p-7 shadow-[0_8px_28px_-18px_rgba(0,0,0,0.08)] transition duration-400 hover:-translate-y-1 hover:shadow-[0_22px_44px_-22px_rgba(0,0,0,0.14)] active:scale-[0.985]">
+                <div>
+                  <span className="text-[12px] font-medium text-[#6E6E73]">
+                    {item.focus}
+                  </span>
+                  <p className="mt-4 text-[15px] leading-relaxed text-[#1D1D1F]">
+                    &ldquo;{item.quote}&rdquo;
+                  </p>
+                </div>
 
-                  <div className="mt-6 border-t border-[var(--border-subtle)] pt-4">
-                    <div className="font-display text-sm font-semibold text-[var(--text-white)]">
-                      {item.name}
-                    </div>
-                    <div className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                      {item.role}
-                    </div>
+                <div className="mt-7 border-t border-black/[0.08] pt-4">
+                  <div className="text-sm font-semibold text-[#1D1D1F]">
+                    {item.name}
+                  </div>
+                  <div className="mt-0.5 text-xs text-[#6E6E73]">
+                    {item.role}
                   </div>
                 </div>
-              </SpotlightTiltCard>
+              </div>
             </Reveal>
           ))}
         </div>

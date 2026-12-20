@@ -43,16 +43,16 @@ export function AiRoiCalculator() {
 
   return (
     <div className="glass-surface overflow-hidden rounded-2xl p-6 sm:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(196,171,228,0.12)] pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(255,255,255,0.12)] pb-5">
         <div>
-          <span className="inline-flex items-center gap-1.5 font-mono-tech text-[11px] text-[#C4ABE4]">
+          <span className="inline-flex items-center gap-1.5 font-mono-tech text-[11px] text-[#E5E5EA]">
             <Calculator className="h-3.5 w-3.5" /> AI AUTOMATION ROI CALCULATOR
           </span>
           <h2 className="mt-1.5 font-display text-2xl font-semibold text-[#FFFFFF]">
             Estimate Hours &amp; Cost Saved From Workflow Automation
           </h2>
         </div>
-        <span className="rounded-full border border-[rgba(196,171,228,0.2)] bg-[#090517] px-3 py-1 font-mono text-[11px] text-[#A89DC2]">
+        <span className="rounded-full border border-[rgba(255,255,255,0.2)] bg-[#0D0D0E] px-3 py-1 font-mono text-[11px] text-[#A1A1A6]">
           Live Financial Model
         </span>
       </div>
@@ -62,7 +62,7 @@ export function AiRoiCalculator() {
         <div className="space-y-5 lg:col-span-6">
           <div>
             <div className="flex justify-between text-xs">
-              <label htmlFor="roi-team" className="font-medium text-[#EDE5FA]">
+              <label htmlFor="roi-team" className="font-medium text-[#F5F5F7]">
                 Team members doing manual workflow
               </label>
               <span className="font-mono font-semibold text-[#FFFFFF]">
@@ -76,13 +76,13 @@ export function AiRoiCalculator() {
               max={100}
               value={teamSize}
               onChange={(e) => setTeamSize(Number(e.target.value))}
-              className="mt-2 w-full accent-[#C4ABE4]"
+              className="mt-2 w-full accent-[#2997FF]"
             />
           </div>
 
           <div>
             <div className="flex justify-between text-xs">
-              <label htmlFor="roi-hours" className="font-medium text-[#EDE5FA]">
+              <label htmlFor="roi-hours" className="font-medium text-[#F5F5F7]">
                 Manual hours per person / week
               </label>
               <span className="font-mono font-semibold text-[#FFFFFF]">
@@ -96,13 +96,13 @@ export function AiRoiCalculator() {
               max={35}
               value={hoursPerWeek}
               onChange={(e) => setHoursPerWeek(Number(e.target.value))}
-              className="mt-2 w-full accent-[#C4ABE4]"
+              className="mt-2 w-full accent-[#2997FF]"
             />
           </div>
 
           <div>
             <div className="flex justify-between text-xs">
-              <label htmlFor="roi-rate" className="font-medium text-[#EDE5FA]">
+              <label htmlFor="roi-rate" className="font-medium text-[#F5F5F7]">
                 Blended loaded hourly cost
               </label>
               <span className="font-mono font-semibold text-[#FFFFFF]">
@@ -117,13 +117,13 @@ export function AiRoiCalculator() {
               step={5}
               value={hourlyRate}
               onChange={(e) => setHourlyRate(Number(e.target.value))}
-              className="mt-2 w-full accent-[#C4ABE4]"
+              className="mt-2 w-full accent-[#2997FF]"
             />
           </div>
 
           <div>
             <div className="flex justify-between text-xs">
-              <label htmlFor="roi-coverage" className="font-medium text-[#EDE5FA]">
+              <label htmlFor="roi-coverage" className="font-medium text-[#F5F5F7]">
                 Realistic automation coverage (rest stays human-reviewed)
               </label>
               <span className="font-mono font-semibold text-[#FFFFFF]">
@@ -138,13 +138,13 @@ export function AiRoiCalculator() {
               step={5}
               value={automationPct}
               onChange={(e) => setAutomationPct(Number(e.target.value))}
-              className="mt-2 w-full accent-[#C4ABE4]"
+              className="mt-2 w-full accent-[#2997FF]"
             />
           </div>
 
           <div>
             <div className="flex justify-between text-xs">
-              <label htmlFor="roi-build" className="font-medium text-[#EDE5FA]">
+              <label htmlFor="roi-build" className="font-medium text-[#F5F5F7]">
                 Estimated pilot &amp; automation build budget
               </label>
               <span className="font-mono font-semibold text-[#FFFFFF]">
@@ -159,75 +159,75 @@ export function AiRoiCalculator() {
               step={500}
               value={buildCost}
               onChange={(e) => setBuildCost(Number(e.target.value))}
-              className="mt-2 w-full accent-[#C4ABE4]"
+              className="mt-2 w-full accent-[#2997FF]"
             />
           </div>
         </div>
 
         {/* Results */}
-        <div className="flex flex-col justify-between rounded-2xl border border-[rgba(196,171,228,0.18)] bg-[#030108] p-5 sm:p-6 lg:col-span-6">
+        <div className="flex flex-col justify-between rounded-2xl border border-[rgba(255,255,255,0.18)] bg-[#000000] p-5 sm:p-6 lg:col-span-6">
           <div>
-            <span className="font-mono-tech text-[10px] text-[#C4ABE4]">
+            <span className="font-mono-tech text-[10px] text-[#E5E5EA]">
               PROJECTED AUTOMATION IMPACT
             </span>
 
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-[rgba(196,171,228,0.14)] bg-[#0B061B] p-4">
-                <div className="flex items-center gap-1.5 text-xs text-[#A89DC2]">
-                  <DollarSign className="h-3.5 w-3.5 text-[#C4ABE4]" />
+              <div className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#111112] p-4">
+                <div className="flex items-center gap-1.5 text-xs text-[#A1A1A6]">
+                  <DollarSign className="h-3.5 w-3.5 text-[#E5E5EA]" />
                   Annual Gross Savings
                 </div>
                 <div className="mt-1.5 font-display text-2xl font-semibold text-[#FFFFFF]">
                   ${stats.annualSavings.toLocaleString()}
                 </div>
-                <div className="mt-1 text-[11px] text-[#70648A]">
+                <div className="mt-1 text-[11px] text-[#86868B]">
                   ~${stats.monthlySavings.toLocaleString()} / month
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[rgba(196,171,228,0.14)] bg-[#0B061B] p-4">
-                <div className="flex items-center gap-1.5 text-xs text-[#A89DC2]">
-                  <Clock className="h-3.5 w-3.5 text-[#C4ABE4]" />
+              <div className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#111112] p-4">
+                <div className="flex items-center gap-1.5 text-xs text-[#A1A1A6]">
+                  <Clock className="h-3.5 w-3.5 text-[#E5E5EA]" />
                   Time Reclaimed
                 </div>
                 <div className="mt-1.5 font-display text-2xl font-semibold text-[#FFFFFF]">
                   {stats.annualSavedHours.toLocaleString()} hrs/yr
                 </div>
-                <div className="mt-1 text-[11px] text-[#70648A]">
+                <div className="mt-1 text-[11px] text-[#86868B]">
                   {stats.monthlySavedHours.toLocaleString()} hrs / month freed
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[rgba(196,171,228,0.14)] bg-[#0B061B] p-4">
-                <div className="flex items-center gap-1.5 text-xs text-[#A89DC2]">
+              <div className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#111112] p-4">
+                <div className="flex items-center gap-1.5 text-xs text-[#A1A1A6]">
                   <TrendingUp className="h-3.5 w-3.5 text-emerald-300" />
                   Estimated Payback
                 </div>
                 <div className="mt-1.5 font-display text-2xl font-semibold text-emerald-300">
                   {stats.paybackMonths} mos
                 </div>
-                <div className="mt-1 text-[11px] text-[#70648A]">
+                <div className="mt-1 text-[11px] text-[#86868B]">
                   To recoup ${buildCost.toLocaleString()} build cost
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[rgba(196,171,228,0.14)] bg-[#0B061B] p-4">
-                <div className="text-xs text-[#A89DC2]">Year-1 Net ROI</div>
+              <div className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#111112] p-4">
+                <div className="text-xs text-[#A1A1A6]">Year-1 Net ROI</div>
                 <div
                   className={`mt-1.5 font-display text-2xl font-semibold ${
-                    stats.roiPct >= 0 ? "text-[#EDE5FA]" : "text-amber-300"
+                    stats.roiPct >= 0 ? "text-[#F5F5F7]" : "text-amber-300"
                   }`}
                 >
                   {stats.roiPct > 0 ? "+" : ""}
                   {stats.roiPct}%
                 </div>
-                <div className="mt-1 text-[11px] text-[#70648A]">
+                <div className="mt-1 text-[11px] text-[#86868B]">
                   Net ${stats.netYearOne.toLocaleString()} after build
                 </div>
               </div>
             </div>
 
-            <p className="mt-4 text-xs leading-relaxed text-[#A89DC2]">
+            <p className="mt-4 text-xs leading-relaxed text-[#A1A1A6]">
               Note: Assumes {100 - automationPct}% of exceptions remain in a
               human-in-the-loop review queue. Actual LLM API inference costs are
               typically a fraction of labor savings; check our Token Cost
@@ -240,7 +240,7 @@ export function AiRoiCalculator() {
               href={`/contact?service=${encodeURIComponent(
                 "AI Automation"
               )}&brief=${encodeURIComponent(brief)}#quote-form`}
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#8B5CF6] via-[#C4ABE4] to-[#EDE5FA] px-6 py-3 text-sm font-semibold text-[#030108] shadow-[0_0_28px_-8px_rgba(196,171,228,0.75)] transition hover:brightness-110"
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0071E3] via-[#2997FF] to-[#F5F5F7] px-6 py-3 text-sm font-semibold text-[#FFFFFF] shadow-[0_0_28px_-8px_rgba(255,255,255,0.75)] transition hover:brightness-110"
             >
               Scope This Automation With NeuraGen <ArrowRight className="h-4 w-4" />
             </Link>

@@ -176,17 +176,17 @@ export function ContactFormClient({
   if (status === "success") {
     return (
       <div className="glass-surface rounded-2xl p-8 text-center sm:p-10">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-[#C4ABE4]/40 bg-[#8B5CF6]/20 text-[#EDE5FA]">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-white/40 bg-white/10 text-[#F5F5F7]">
           <CheckCircle2 className="h-7 w-7" />
         </div>
         <h2 className="mt-5 font-display text-2xl font-semibold text-[#FFFFFF]">
           Inquiry Received
         </h2>
-        <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#A89DC2]">
+        <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#A1A1A6]">
           {feedback}
         </p>
         {inquiryId && (
-          <div className="mt-4 inline-block rounded-full border border-[rgba(196,171,228,0.2)] bg-[#090517] px-4 py-1 font-mono text-xs text-[#C4ABE4]">
+          <div className="mt-4 inline-block rounded-full border border-[rgba(255,255,255,0.2)] bg-[#0D0D0E] px-4 py-1 font-mono text-xs text-[#E5E5EA]">
             Reference ID: {inquiryId}
           </div>
         )}
@@ -198,7 +198,7 @@ export function ContactFormClient({
               setDescription("");
               setAttachment(null);
             }}
-            className="rounded-full border border-[#C4ABE4]/35 bg-[#26164A] px-6 py-2.5 text-sm font-medium text-[#FFFFFF] hover:border-[#EDE5FA]"
+            className="rounded-full border border-white/35 bg-[#1D1D1F] px-6 py-2.5 text-sm font-medium text-[#FFFFFF] hover:border-[#F5F5F7]"
           >
             Submit Another Inquiry
           </button>
@@ -208,7 +208,7 @@ export function ContactFormClient({
   }
 
   const inputClass =
-    "mt-1.5 w-full rounded-xl border border-[rgba(196,171,228,0.16)] bg-[#060310] px-4 py-3 text-sm text-[#FFFFFF] placeholder:text-[#70648A] transition focus:border-[#C4ABE4] focus:outline-none";
+    "mt-1.5 w-full rounded-xl border border-[rgba(255,255,255,0.16)] bg-[#0A0A0B] px-4 py-3 text-sm text-[#FFFFFF] placeholder:text-[#86868B] transition focus:border-white focus:outline-none";
 
   return (
     <form
@@ -234,7 +234,7 @@ export function ContactFormClient({
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <div>
-          <label htmlFor="fullName" className="block text-xs font-medium text-[#EDE5FA]">
+          <label htmlFor="fullName" className="block text-xs font-medium text-[#F5F5F7]">
             Full Name *
           </label>
           <input
@@ -249,7 +249,7 @@ export function ContactFormClient({
         </div>
 
         <div>
-          <label htmlFor="email" className="block text-xs font-medium text-[#EDE5FA]">
+          <label htmlFor="email" className="block text-xs font-medium text-[#F5F5F7]">
             Business Email *
           </label>
           <input
@@ -264,7 +264,7 @@ export function ContactFormClient({
         </div>
 
         <div>
-          <label htmlFor="company" className="block text-xs font-medium text-[#EDE5FA]">
+          <label htmlFor="company" className="block text-xs font-medium text-[#F5F5F7]">
             Company Name
           </label>
           <input
@@ -278,7 +278,7 @@ export function ContactFormClient({
         </div>
 
         <div>
-          <label htmlFor="website" className="block text-xs font-medium text-[#EDE5FA]">
+          <label htmlFor="website" className="block text-xs font-medium text-[#F5F5F7]">
             Website
           </label>
           <input
@@ -292,7 +292,7 @@ export function ContactFormClient({
         </div>
 
         <div>
-          <label htmlFor="country" className="block text-xs font-medium text-[#EDE5FA]">
+          <label htmlFor="country" className="block text-xs font-medium text-[#F5F5F7]">
             Country
           </label>
           <input
@@ -308,7 +308,7 @@ export function ContactFormClient({
         <div>
           <label
             htmlFor="serviceCategory"
-            className="block text-xs font-medium text-[#EDE5FA]"
+            className="block text-xs font-medium text-[#F5F5F7]"
           >
             Service Category *
           </label>
@@ -320,7 +320,7 @@ export function ContactFormClient({
             className={inputClass}
           >
             {SERVICE_OPTIONS.map((opt) => (
-              <option key={opt} value={opt} className="bg-[#0B061B] text-[#FFFFFF]">
+              <option key={opt} value={opt} className="bg-[#111112] text-[#FFFFFF]">
                 {opt}
               </option>
             ))}
@@ -328,7 +328,7 @@ export function ContactFormClient({
         </div>
 
         <div>
-          <label htmlFor="budget" className="block text-xs font-medium text-[#EDE5FA]">
+          <label htmlFor="budget" className="block text-xs font-medium text-[#F5F5F7]">
             Project Budget
           </label>
           <select
@@ -338,7 +338,7 @@ export function ContactFormClient({
             className={inputClass}
           >
             {BUDGET_OPTIONS.map((opt) => (
-              <option key={opt} value={opt} className="bg-[#0B061B] text-[#FFFFFF]">
+              <option key={opt} value={opt} className="bg-[#111112] text-[#FFFFFF]">
                 {opt}
               </option>
             ))}
@@ -346,7 +346,7 @@ export function ContactFormClient({
         </div>
 
         <div>
-          <label htmlFor="timeline" className="block text-xs font-medium text-[#EDE5FA]">
+          <label htmlFor="timeline" className="block text-xs font-medium text-[#F5F5F7]">
             Project Timeline
           </label>
           <select
@@ -356,7 +356,7 @@ export function ContactFormClient({
             className={inputClass}
           >
             {TIMELINE_OPTIONS.map((opt) => (
-              <option key={opt} value={opt} className="bg-[#0B061B] text-[#FFFFFF]">
+              <option key={opt} value={opt} className="bg-[#111112] text-[#FFFFFF]">
                 {opt}
               </option>
             ))}
@@ -365,7 +365,7 @@ export function ContactFormClient({
       </div>
 
       <div className="mt-5">
-        <label htmlFor="description" className="block text-xs font-medium text-[#EDE5FA]">
+        <label htmlFor="description" className="block text-xs font-medium text-[#F5F5F7]">
           Project Description *
         </label>
         <textarea
@@ -383,15 +383,15 @@ export function ContactFormClient({
       <div className="mt-5">
         <label
           htmlFor="attachment"
-          className="flex cursor-pointer items-center justify-between rounded-xl border border-dashed border-[rgba(196,171,228,0.25)] bg-[#060310]/70 px-4 py-3 text-xs text-[#A89DC2] transition hover:border-[#C4ABE4]/50"
+          className="flex cursor-pointer items-center justify-between rounded-xl border border-dashed border-[rgba(255,255,255,0.25)] bg-[#0A0A0B]/70 px-4 py-3 text-xs text-[#A1A1A6] transition hover:border-white/50"
         >
           <span className="inline-flex items-center gap-2">
-            <Paperclip className="h-4 w-4 text-[#C4ABE4]" />
+            <Paperclip className="h-4 w-4 text-[#E5E5EA]" />
             {attachment
               ? `${attachment.name} (${Math.round(attachment.size / 1024)} KB)`
               : "Optional project brief or spec attachment (PDF, DOCX, PNG, ZIP up to 5 MB)"}
           </span>
-          <span className="font-mono text-[11px] text-[#C4ABE4]">Browse</span>
+          <span className="font-mono text-[11px] text-[#E5E5EA]">Browse</span>
           <input
             id="attachment"
             type="file"
@@ -412,14 +412,14 @@ export function ContactFormClient({
       )}
 
       <div className="mt-7 flex flex-wrap items-center justify-between gap-4">
-        <p className="text-xs text-[#70648A]">
+        <p className="text-xs text-[#86868B]">
           Protected against automated spam. We never share your brief with third
           parties.
         </p>
         <button
           type="submit"
           disabled={status === "submitting"}
-          className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#8B5CF6] via-[#C4ABE4] to-[#EDE5FA] px-7 py-3.5 text-sm font-semibold text-[#030108] shadow-[0_0_32px_-8px_rgba(196,171,228,0.7)] transition hover:brightness-110 disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#0071E3] via-[#2997FF] to-[#F5F5F7] px-7 py-3.5 text-sm font-semibold text-[#FFFFFF] shadow-[0_0_32px_-8px_rgba(255,255,255,0.7)] transition hover:brightness-110 disabled:opacity-60"
         >
           {status === "submitting" ? (
             <>

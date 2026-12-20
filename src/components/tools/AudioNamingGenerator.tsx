@@ -102,9 +102,9 @@ export function AudioNamingGenerator() {
 
   return (
     <div className="glass-surface overflow-hidden rounded-2xl p-6 sm:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(196,171,228,0.12)] pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(255,255,255,0.12)] pb-5">
         <div>
-          <span className="inline-flex items-center gap-1.5 font-mono-tech text-[11px] text-[#C4ABE4]">
+          <span className="inline-flex items-center gap-1.5 font-mono-tech text-[11px] text-[#E5E5EA]">
             <AudioWaveform className="h-3.5 w-3.5" /> WWISE / FMOD NAMING-CONVENTION GENERATOR
           </span>
           <h2 className="mt-1.5 font-display text-2xl font-semibold text-[#FFFFFF]">
@@ -112,7 +112,7 @@ export function AudioNamingGenerator() {
           </h2>
         </div>
 
-        <div className="flex rounded-full border border-[rgba(196,171,228,0.18)] bg-[#090517] p-1 text-xs">
+        <div className="flex rounded-full border border-[rgba(255,255,255,0.18)] bg-[#0D0D0E] p-1 text-xs">
           {(["Wwise", "FMOD"] as Middleware[]).map((mw) => (
             <button
               key={mw}
@@ -120,8 +120,8 @@ export function AudioNamingGenerator() {
               onClick={() => setMiddleware(mw)}
               className={`rounded-full px-4 py-1 font-medium transition ${
                 middleware === mw
-                  ? "bg-[#8B5CF6] text-[#030108]"
-                  : "text-[#A89DC2] hover:text-[#FFFFFF]"
+                  ? "bg-[#F5F5F7] text-black"
+                  : "text-[#A1A1A6] hover:text-[#FFFFFF]"
               }`}
             >
               {mw}
@@ -133,7 +133,7 @@ export function AudioNamingGenerator() {
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-6">
           <div>
-            <div className="font-mono-tech text-[10px] text-[#C4ABE4]">
+            <div className="font-mono-tech text-[10px] text-[#E5E5EA]">
               01. OBJECT / EVENT TYPE
             </div>
             <div className="mt-2 flex flex-wrap gap-1.5">
@@ -145,8 +145,8 @@ export function AudioNamingGenerator() {
                     onClick={() => setKind(k)}
                     className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
                       kind === k
-                        ? "border-[#C4ABE4] bg-[#26164A] text-[#FFFFFF]"
-                        : "border-[rgba(196,171,228,0.14)] bg-[#060310] text-[#A89DC2]"
+                        ? "border-white bg-[#1D1D1F] text-[#FFFFFF]"
+                        : "border-[rgba(255,255,255,0.14)] bg-[#0A0A0B] text-[#A1A1A6]"
                     }`}
                   >
                     {k}
@@ -157,7 +157,7 @@ export function AudioNamingGenerator() {
           </div>
 
           <div>
-            <div className="font-mono-tech text-[10px] text-[#C4ABE4]">
+            <div className="font-mono-tech text-[10px] text-[#E5E5EA]">
               02. DOMAIN CATEGORY
             </div>
             <div className="mt-2 flex flex-wrap gap-1.5">
@@ -168,8 +168,8 @@ export function AudioNamingGenerator() {
                   onClick={() => setCategory(c)}
                   className={`rounded-full border px-3 py-1 font-mono text-xs transition ${
                     category === c
-                      ? "border-[#C4ABE4] bg-[#8B5CF6]/20 text-[#FFFFFF]"
-                      : "border-[rgba(196,171,228,0.14)] bg-[#060310] text-[#A89DC2]"
+                      ? "border-white bg-[#F5F5F7]/20 text-black"
+                      : "border-[rgba(255,255,255,0.14)] bg-[#0A0A0B] text-[#A1A1A6]"
                   }`}
                 >
                   {c}
@@ -180,7 +180,7 @@ export function AudioNamingGenerator() {
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label htmlFor="ng-actor" className="block text-xs text-[#EDE5FA]">
+              <label htmlFor="ng-actor" className="block text-xs text-[#F5F5F7]">
                 Actor / System
               </label>
               <input
@@ -188,11 +188,11 @@ export function AudioNamingGenerator() {
                 type="text"
                 value={actor}
                 onChange={(e) => setActor(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-[rgba(196,171,228,0.16)] bg-[#030108] px-3 py-2 text-xs text-[#FFFFFF] focus:border-[#C4ABE4] focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-[rgba(255,255,255,0.16)] bg-[#000000] px-3 py-2 text-xs text-[#FFFFFF] focus:border-white focus:outline-none"
               />
             </div>
             <div>
-              <label htmlFor="ng-action" className="block text-xs text-[#EDE5FA]">
+              <label htmlFor="ng-action" className="block text-xs text-[#F5F5F7]">
                 Action / State
               </label>
               <input
@@ -200,11 +200,11 @@ export function AudioNamingGenerator() {
                 type="text"
                 value={action}
                 onChange={(e) => setAction(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-[rgba(196,171,228,0.16)] bg-[#030108] px-3 py-2 text-xs text-[#FFFFFF] focus:border-[#C4ABE4] focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-[rgba(255,255,255,0.16)] bg-[#000000] px-3 py-2 text-xs text-[#FFFFFF] focus:border-white focus:outline-none"
               />
             </div>
             <div>
-              <label htmlFor="ng-variant" className="block text-xs text-[#EDE5FA]">
+              <label htmlFor="ng-variant" className="block text-xs text-[#F5F5F7]">
                 Surface / Variant
               </label>
               <input
@@ -213,14 +213,14 @@ export function AudioNamingGenerator() {
                 value={variant}
                 onChange={(e) => setVariant(e.target.value)}
                 placeholder="Optional"
-                className="mt-1 w-full rounded-xl border border-[rgba(196,171,228,0.16)] bg-[#030108] px-3 py-2 text-xs text-[#FFFFFF] focus:border-[#C4ABE4] focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-[rgba(255,255,255,0.16)] bg-[#000000] px-3 py-2 text-xs text-[#FFFFFF] focus:border-white focus:outline-none"
               />
             </div>
           </div>
 
           {/* Output Box */}
-          <div className="rounded-xl border border-[#C4ABE4]/35 bg-[#030108] p-4">
-            <div className="font-mono-tech text-[10px] text-[#C4ABE4]">
+          <div className="rounded-xl border border-white/35 bg-[#000000] p-4">
+            <div className="font-mono-tech text-[10px] text-[#E5E5EA]">
               GENERATED {middleware.toUpperCase()} IDENTIFIER
             </div>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
@@ -231,7 +231,7 @@ export function AudioNamingGenerator() {
                 <button
                   type="button"
                   onClick={copyGenerated}
-                  className="inline-flex items-center gap-1 rounded-full border border-[rgba(196,171,228,0.22)] bg-[#0B061B] px-3 py-1 text-xs text-[#EDE5FA] hover:border-[#C4ABE4]"
+                  className="inline-flex items-center gap-1 rounded-full border border-[rgba(255,255,255,0.22)] bg-[#111112] px-3 py-1 text-xs text-[#F5F5F7] hover:border-white"
                 >
                   {copied ? (
                     <>
@@ -246,7 +246,7 @@ export function AudioNamingGenerator() {
                 <button
                   type="button"
                   onClick={addRow}
-                  className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#8B5CF6] to-[#C4ABE4] px-3 py-1 text-xs font-semibold text-[#030108] hover:brightness-110"
+                  className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#0071E3] to-[#2997FF] px-3 py-1 text-xs font-semibold text-[#FFFFFF] hover:brightness-110"
                 >
                   <Plus className="h-3.5 w-3.5" /> Add to Spec
                 </button>
@@ -256,19 +256,19 @@ export function AudioNamingGenerator() {
         </div>
 
         {/* Batch Spec List */}
-        <div className="flex flex-col justify-between rounded-xl border border-[rgba(196,171,228,0.14)] bg-[#090517] p-4 sm:p-5 lg:col-span-6">
+        <div className="flex flex-col justify-between rounded-xl border border-[rgba(255,255,255,0.14)] bg-[#0D0D0E] p-4 sm:p-5 lg:col-span-6">
           <div>
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono-tech text-[10px] text-[#C4ABE4]">
+              <span className="font-mono-tech text-[10px] text-[#E5E5EA]">
                 PROJECT AUDIO EVENT SPEC ({specRows.length})
               </span>
               <button
                 type="button"
                 onClick={exportCsv}
                 disabled={specRows.length === 0}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(196,171,228,0.2)] bg-[#030108] px-3 py-1 text-xs font-medium text-[#EDE5FA] hover:border-[#C4ABE4] disabled:opacity-45"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(255,255,255,0.2)] bg-[#000000] px-3 py-1 text-xs font-medium text-[#F5F5F7] hover:border-white disabled:opacity-45"
               >
-                <Download className="h-3.5 w-3.5 text-[#C4ABE4]" /> Export CSV
+                <Download className="h-3.5 w-3.5 text-[#E5E5EA]" /> Export CSV
               </button>
             </div>
 
@@ -276,13 +276,13 @@ export function AudioNamingGenerator() {
               {specRows.map((row) => (
                 <div
                   key={row.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-[rgba(196,171,228,0.12)] bg-[#030108] px-3.5 py-2.5"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[rgba(255,255,255,0.12)] bg-[#000000] px-3.5 py-2.5"
                 >
                   <div className="min-w-0">
                     <div className="truncate font-mono text-xs font-semibold text-[#FFFFFF]">
                       {row.identifier}
                     </div>
-                    <div className="text-[11px] text-[#70648A]">
+                    <div className="text-[11px] text-[#86868B]">
                       {row.middleware} · {row.notes}
                     </div>
                   </div>
@@ -292,7 +292,7 @@ export function AudioNamingGenerator() {
                       setSpecRows((prev) => prev.filter((r) => r.id !== row.id))
                     }
                     aria-label={`Remove ${row.identifier}`}
-                    className="shrink-0 text-[#70648A] hover:text-rose-300"
+                    className="shrink-0 text-[#86868B] hover:text-rose-300"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -301,7 +301,7 @@ export function AudioNamingGenerator() {
             </div>
           </div>
 
-          <p className="mt-4 border-t border-[rgba(196,171,228,0.1)] pt-3 text-xs text-[#70648A]">
+          <p className="mt-4 border-t border-[rgba(255,255,255,0.1)] pt-3 text-xs text-[#86868B]">
             Consistent prefixes (`Play_`, `RTPC_`, `State_`, `BUS_`) keep
             SoundBanks searchable across Unreal, Unity, and Wwise/FMOD teams.
           </p>

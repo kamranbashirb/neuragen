@@ -54,33 +54,33 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
     <button
       type="button"
       onClick={toggleTheme}
-      aria-label={`Switch color scheme (currently ${
-        isObsidian ? "Midnight Blue" : "Obsidian Violet"
+      aria-label={`Switch appearance (currently ${
+        isObsidian ? "Pure Black" : "Space Gray"
       })`}
       title={
         isObsidian
-          ? "Active: Midnight Blue — Click for Obsidian Violet"
-          : "Active: Obsidian Violet — Click for Midnight Blue"
+          ? "Active: Pure Black — Click for Space Gray"
+          : "Active: Space Gray — Click for Pure Black"
       }
-      className="group inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--surface)]/80 px-3 py-1.5 text-[11.5px] font-medium text-[var(--blue-light)] transition-all hover:border-[var(--blue-primary)]/50 hover:text-[var(--text-white)]"
+      className="group inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--surface)]/80 px-3 py-1.5 text-[11.5px] font-medium text-[var(--text-white)] transition-all hover:border-[var(--blue-primary)]/50"
     >
       <span
         className="flex h-4 w-4 items-center justify-center rounded-full transition-colors"
         style={{
           background: isObsidian
-            ? "linear-gradient(135deg, #91AFFF, #C9DBFF)"
-            : "linear-gradient(135deg, #C4ABE4, #8B5CF6)",
+            ? "linear-gradient(135deg, #2C2C2E, #000000)"
+            : "linear-gradient(135deg, #F5F5F7, #2997FF)",
         }}
       >
         {isObsidian ? (
-          <MoonStar className="h-2.5 w-2.5 text-[#05091C]" />
+          <MoonStar className="h-2.5 w-2.5 text-white" />
         ) : (
-          <Sparkles className="h-2.5 w-2.5 text-[#030108]" />
+          <Sparkles className="h-2.5 w-2.5 text-[#000000]" />
         )}
       </span>
       {!compact && (
         <span className="text-[11px] font-medium">
-          {isObsidian ? "Midnight Blue" : "Obsidian Violet"}
+          {isObsidian ? "Pure Black" : "Space Gray"}
         </span>
       )}
     </button>

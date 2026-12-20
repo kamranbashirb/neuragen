@@ -24,11 +24,11 @@ export function ClientTrustStrip({
   return (
     <section
       aria-label="Prior team collaboration experience"
-      className="relative bg-[var(--bg-primary)] py-14 sm:py-16"
+      className="bg-[#F5F5F7] py-16 text-[#1D1D1F]"
     >
-      <div className="mx-auto max-w-[1060px] px-5 sm:px-8">
+      <div className="mx-auto max-w-[1024px] px-5 sm:px-6">
         <Reveal>
-          <p className="text-center text-xs font-medium text-[var(--text-secondary)] sm:text-[13px]">
+          <p className="text-center text-[14px] font-medium tracking-[-0.01em] text-[#6E6E73]">
             {heading}
           </p>
         </Reveal>
@@ -37,16 +37,15 @@ export function ClientTrustStrip({
           {TEAM_EXPERIENCE_LOGOS.map((logo, idx) => (
             <motion.div
               key={logo.name}
-              initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+              initial={prefersReduced ? false : { opacity: 0, y: 14 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}
               transition={{
-                duration: 0.5,
-                delay: idx * 0.06,
+                duration: 0.45,
+                delay: idx * 0.05,
                 ease: [0.22, 1, 0.36, 1],
               }}
-              whileHover={prefersReduced ? undefined : { y: -3 }}
-              className={`group flex h-20 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[#080412]/90 px-5 transition-colors hover:border-[var(--border-hover)] hover:bg-[#110826]/90 ${
+              className={`flex h-20 items-center justify-center rounded-2xl bg-white px-5 shadow-[0_8px_24px_-16px_rgba(0,0,0,0.08)] transition-transform duration-300 hover:-translate-y-0.5 ${
                 idx === 4 ? "col-span-2 sm:col-span-1" : ""
               }`}
             >
@@ -55,13 +54,13 @@ export function ClientTrustStrip({
                 alt={logo.name}
                 width={logo.width}
                 height={logo.height}
-                className="h-6 w-auto object-contain opacity-70 brightness-0 invert transition-all duration-300 group-hover:scale-105 group-hover:opacity-100 sm:h-7"
+                className="h-6 w-auto object-contain opacity-85 transition-opacity hover:opacity-100 sm:h-7"
               />
             </motion.div>
           ))}
         </div>
 
-        <p className="mt-4 text-center text-[11px] text-[var(--text-muted)]">
+        <p className="mt-4 text-center text-[11.5px] text-[#86868B]">
           Reflects prior individual team experience—independent from NeuraGen studio&apos;s interactive prototypes.
         </p>
       </div>

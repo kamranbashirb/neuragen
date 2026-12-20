@@ -13,7 +13,7 @@ export function BrandSymbol({ size = 28 }: { size?: number }) {
       viewBox="0 0 40 40"
       fill="none"
       aria-hidden="true"
-      className="shrink-0 drop-shadow-[0_0_12px_rgba(196,171,228,0.45)]"
+      className="shrink-0"
     >
       <circle
         cx="20"
@@ -21,13 +21,13 @@ export function BrandSymbol({ size = 28 }: { size?: number }) {
         r="16.5"
         stroke="url(#ng-ring)"
         strokeWidth="1.25"
-        strokeOpacity="0.65"
+        strokeOpacity="0.55"
       />
       <path
         d="M20 4.5C21.15 14.35 25.65 18.85 35.5 20C25.65 21.15 21.15 25.65 20 35.5C18.85 25.65 14.35 21.15 4.5 20C14.35 18.85 18.85 14.35 20 4.5Z"
         fill="url(#ng-star)"
       />
-      <circle cx="20" cy="20" r="2.2" fill="#030108" />
+      <circle cx="20" cy="20" r="2.2" fill="#000000" />
       <circle cx="20" cy="20" r="1.2" fill="#FFFFFF" />
       <defs>
         <linearGradient
@@ -39,8 +39,8 @@ export function BrandSymbol({ size = 28 }: { size?: number }) {
           gradientUnits="userSpaceOnUse"
         >
           <stop stopColor="#FFFFFF" />
-          <stop offset="0.65" stopColor="#C4ABE4" stopOpacity="0.35" />
-          <stop offset="1" stopColor="#8B5CF6" stopOpacity="0.06" />
+          <stop offset="0.65" stopColor="#A1A1A6" stopOpacity="0.35" />
+          <stop offset="1" stopColor="#2997FF" stopOpacity="0.1" />
         </linearGradient>
         <linearGradient
           id="ng-star"
@@ -51,8 +51,8 @@ export function BrandSymbol({ size = 28 }: { size?: number }) {
           gradientUnits="userSpaceOnUse"
         >
           <stop stopColor="#FFFFFF" />
-          <stop offset="0.58" stopColor="#C4ABE4" />
-          <stop offset="1" stopColor="#8B5CF6" />
+          <stop offset="0.6" stopColor="#E5E5EA" />
+          <stop offset="1" stopColor="#A1A1A6" />
         </linearGradient>
       </defs>
     </svg>
@@ -76,15 +76,12 @@ export function BrandLogo({
         : "text-[15px] tracking-[0.24em]";
 
   return (
-    <span className={`inline-flex items-center gap-3 select-none ${className}`}>
+    <span className={`inline-flex items-center gap-2.5 select-none ${className}`}>
       <BrandSymbol size={symbolSize} />
       <span
-        className={`font-display font-semibold text-[#FFFFFF] uppercase ${textClass}`}
-        style={{
-          textShadow: "0 0 18px rgba(196, 171, 228, 0.25)",
-        }}
+        className={`font-display font-semibold tracking-[-0.02em] text-[#F5F5F7] ${textClass.replace(/tracking-\[[^\]]+\]/g, "")}`}
       >
-        NEURAGEN
+        NeuraGen
       </span>
     </span>
   );

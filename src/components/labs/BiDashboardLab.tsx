@@ -217,9 +217,9 @@ export function BiDashboardLab() {
 
   return (
     <div className="glass-surface overflow-hidden rounded-2xl p-5 sm:p-7">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(196,171,228,0.12)] pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(255,255,255,0.12)] pb-5">
         <div>
-          <span className="text-xs font-medium text-[#C4ABE4]">
+          <span className="text-xs font-medium text-[#E5E5EA]">
             Interactive Business Dashboard · Sample Data
           </span>
           <h3 className="mt-1 font-display text-xl font-semibold text-[#FFFFFF]">
@@ -227,7 +227,7 @@ export function BiDashboardLab() {
           </h3>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 rounded-full border border-[rgba(196,171,228,0.16)] bg-[#0B061B] p-1">
+          <div className="flex items-center gap-1 rounded-full border border-[rgba(255,255,255,0.16)] bg-[#111112] p-1">
             {(["30d", "90d", "12m"] as Horizon[]).map((h) => (
               <button
                 key={h}
@@ -235,8 +235,8 @@ export function BiDashboardLab() {
                 onClick={() => setHorizon(h)}
                 className={`rounded-full px-3.5 py-1 text-[12px] font-medium transition ${
                   horizon === h
-                    ? "bg-[#8B5CF6] text-[#030108]"
-                    : "text-[#A89DC2] hover:text-[#FFFFFF]"
+                    ? "bg-[#F5F5F7] text-black"
+                    : "text-[#A1A1A6] hover:text-[#FFFFFF]"
                 }`}
               >
                 {h.toUpperCase()}
@@ -246,18 +246,18 @@ export function BiDashboardLab() {
           <button
             type="button"
             onClick={downloadCsv}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(196,171,228,0.2)] bg-[#0B061B] px-3.5 py-1.5 text-xs font-medium text-[#EDE5FA] transition hover:border-[#C4ABE4]/50"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(255,255,255,0.2)] bg-[#111112] px-3.5 py-1.5 text-xs font-medium text-[#F5F5F7] transition hover:border-white/50"
           >
-            <Download className="h-3.5 w-3.5 text-[#C4ABE4]" />
+            <Download className="h-3.5 w-3.5 text-[#E5E5EA]" />
             Export CSV
           </button>
         </div>
       </div>
 
       {/* Working Filters & Cohort Toggles */}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[rgba(196,171,228,0.13)] bg-[#060310] px-4 py-3">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[rgba(255,255,255,0.13)] bg-[#0A0A0B] px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 font-mono-tech text-[10px] text-[#C4ABE4]">
+          <span className="inline-flex items-center gap-1.5 font-mono-tech text-[10px] text-[#E5E5EA]">
             <Filter className="h-3.5 w-3.5" /> CHANNEL:
           </span>
           {(
@@ -274,8 +274,8 @@ export function BiDashboardLab() {
               onClick={() => setChannel(ch.id)}
               className={`rounded-full px-3 py-1 text-[11.5px] font-medium transition ${
                 channel === ch.id
-                  ? "bg-[#C4ABE4]/25 text-[#FFFFFF] ring-1 ring-[#C4ABE4]/50"
-                  : "bg-[#0B061B] text-[#A89DC2] hover:text-[#FFFFFF]"
+                  ? "bg-[#F5F5F7]/25 text-black ring-1 ring-[#2997FF]/50"
+                  : "bg-[#111112] text-[#A1A1A6] hover:text-[#FFFFFF]"
               }`}
             >
               {ch.label}
@@ -284,7 +284,7 @@ export function BiDashboardLab() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono-tech text-[10px] text-[#C4ABE4]">COHORT:</span>
+          <span className="font-mono-tech text-[10px] text-[#E5E5EA]">COHORT:</span>
           {(
             [
               { id: "all", label: "All" },
@@ -300,7 +300,7 @@ export function BiDashboardLab() {
               className={`rounded-full px-3 py-1 text-[11.5px] font-medium transition ${
                 cohort === co.id
                   ? "bg-emerald-400/20 text-emerald-200 ring-1 ring-emerald-400/45"
-                  : "bg-[#0B061B] text-[#A89DC2] hover:text-[#FFFFFF]"
+                  : "bg-[#111112] text-[#A1A1A6] hover:text-[#FFFFFF]"
               }`}
             >
               {co.label}
@@ -311,34 +311,34 @@ export function BiDashboardLab() {
 
       {/* KPI Row */}
       <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-[rgba(196,171,228,0.12)] bg-[#090517]/90 p-4">
-          <div className="text-[12px] text-[#A89DC2]">Filtered Sample Revenue</div>
+        <div className="rounded-xl border border-[rgba(255,255,255,0.12)] bg-[#0D0D0E]/90 p-4">
+          <div className="text-[12px] text-[#A1A1A6]">Filtered Sample Revenue</div>
           <div className="mt-1.5 font-display text-2xl font-semibold text-[#FFFFFF]">
             ${totalRevenue.toLocaleString()}
           </div>
-          <div className="mt-1 inline-flex items-center gap-1 text-[12px] text-[#C4ABE4]">
+          <div className="mt-1 inline-flex items-center gap-1 text-[12px] text-[#E5E5EA]">
             <TrendingUp className="h-3.5 w-3.5" />
             {filteredRows.length} active cohort slice{filteredRows.length === 1 ? "" : "s"}
           </div>
         </div>
 
-        <div className="rounded-xl border border-[rgba(196,171,228,0.12)] bg-[#090517]/90 p-4">
-          <div className="text-[12px] text-[#A89DC2]">Retention Cohort Avg</div>
+        <div className="rounded-xl border border-[rgba(255,255,255,0.12)] bg-[#0D0D0E]/90 p-4">
+          <div className="text-[12px] text-[#A1A1A6]">Retention Cohort Avg</div>
           <div className="mt-1.5 font-display text-2xl font-semibold text-[#FFFFFF]">
             {avgRetention}%
           </div>
-          <div className="mt-1 inline-flex items-center gap-1 text-[12px] text-[#C4ABE4]">
+          <div className="mt-1 inline-flex items-center gap-1 text-[12px] text-[#E5E5EA]">
             <TrendingUp className="h-3.5 w-3.5" />
             {cohort === "all" ? "Across all cohorts" : "Filtered cohort slice"}
           </div>
         </div>
 
-        <div className="rounded-xl border border-[rgba(196,171,228,0.12)] bg-[#090517]/90 p-4">
-          <div className="text-[12px] text-[#A89DC2]">Pipeline Velocity</div>
+        <div className="rounded-xl border border-[rgba(255,255,255,0.12)] bg-[#0D0D0E]/90 p-4">
+          <div className="text-[12px] text-[#A1A1A6]">Pipeline Velocity</div>
           <div className="mt-1.5 font-display text-2xl font-semibold text-[#FFFFFF]">
             {avgVelocity} days
           </div>
-          <div className="mt-1 inline-flex items-center gap-1 text-[12px] text-[#C4ABE4]">
+          <div className="mt-1 inline-flex items-center gap-1 text-[12px] text-[#E5E5EA]">
             <TrendingUp className="h-3.5 w-3.5" />
             Median deal cycle ({hCfg.title})
           </div>
@@ -347,10 +347,10 @@ export function BiDashboardLab() {
 
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Interactive Area Chart */}
-        <div className="rounded-xl border border-[rgba(196,171,228,0.12)] bg-[#090517]/90 p-4 sm:p-5 lg:col-span-8">
+        <div className="rounded-xl border border-[rgba(255,255,255,0.12)] bg-[#0D0D0E]/90 p-4 sm:p-5 lg:col-span-8">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="flex items-center gap-2 text-sm font-medium text-[#FFFFFF]">
-              <BarChart3 className="h-4 w-4 text-[#C4ABE4]" />
+              <BarChart3 className="h-4 w-4 text-[#E5E5EA]" />
               Trajectory ({hCfg.title})
             </span>
 
@@ -368,15 +368,15 @@ export function BiDashboardLab() {
                   onClick={() => setMetric(m.id)}
                   className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
                     metric === m.id
-                      ? "bg-[#26164A] text-[#EDE5FA] ring-1 ring-[#C4ABE4]/40"
-                      : "text-[#70648A] hover:text-[#EDE5FA]"
+                      ? "bg-[#1D1D1F] text-[#F5F5F7] ring-1 ring-[#2997FF]/40"
+                      : "text-[#86868B] hover:text-[#F5F5F7]"
                   }`}
                 >
                   {m.label}
                 </button>
               ))}
               {hoverIdx !== null && (
-                <span className="font-mono text-xs text-[#EDE5FA]">
+                <span className="font-mono text-xs text-[#F5F5F7]">
                   {coords[hoverIdx].label}: {coords[hoverIdx].val}
                   {metric === "retention" ? "%" : ""}
                 </span>
@@ -392,8 +392,8 @@ export function BiDashboardLab() {
           >
             <defs>
               <linearGradient id="biArea" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="rgba(139,92,246,0.42)" />
-                <stop offset="100%" stopColor="rgba(139,92,246,0.0)" />
+                <stop offset="0%" stopColor="rgba(0,113,227,0.42)" />
+                <stop offset="100%" stopColor="rgba(0,113,227,0.0)" />
               </linearGradient>
             </defs>
             {[0.25, 0.5, 0.75].map((pct) => (
@@ -403,14 +403,14 @@ export function BiDashboardLab() {
                 y1={height * pct}
                 x2={width - padX}
                 y2={height * pct}
-                stroke="rgba(196,171,228,0.09)"
+                stroke="rgba(255,255,255,0.09)"
               />
             ))}
             <path d={areaPath} fill="url(#biArea)" />
             <path
               d={linePath}
               fill="none"
-              stroke="#C4ABE4"
+              stroke="#2997FF"
               strokeWidth="2.5"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -426,8 +426,8 @@ export function BiDashboardLab() {
                   cx={c.x}
                   cy={c.y}
                   r={hoverIdx === idx ? 6 : 4}
-                  fill={hoverIdx === idx ? "#FFFFFF" : "#8B5CF6"}
-                  stroke="#030108"
+                  fill={hoverIdx === idx ? "#FFFFFF" : "#0071E3"}
+                  stroke="#000000"
                   strokeWidth="2"
                 />
                 <text
@@ -435,7 +435,7 @@ export function BiDashboardLab() {
                   y={height - 2}
                   textAnchor="middle"
                   fontSize="10"
-                  fill="#70648A"
+                  fill="#86868B"
                   fontFamily="monospace"
                 >
                   {c.label}
@@ -446,12 +446,12 @@ export function BiDashboardLab() {
         </div>
 
         {/* Channel Attribution */}
-        <div className="flex flex-col justify-between rounded-xl border border-[rgba(196,171,228,0.12)] bg-[#090517]/90 p-4 sm:p-5 lg:col-span-4">
+        <div className="flex flex-col justify-between rounded-xl border border-[rgba(255,255,255,0.12)] bg-[#0D0D0E]/90 p-4 sm:p-5 lg:col-span-4">
           <div>
             <div className="text-sm font-medium text-[#FFFFFF]">
               Filtered Channel Attribution
             </div>
-            <p className="mt-1 text-xs text-[#70648A]">
+            <p className="mt-1 text-xs text-[#86868B]">
               Updates live as you toggle channel and cohort filters
             </p>
             <div className="mt-5 space-y-4">
@@ -459,13 +459,13 @@ export function BiDashboardLab() {
                 <div key={seg.key}>
                   <div className="flex items-center justify-between text-[13px]">
                     <span className="text-[#FFFFFF]">{seg.name}</span>
-                    <span className="font-mono text-xs text-[#C4ABE4]">
+                    <span className="font-mono text-xs text-[#E5E5EA]">
                       {seg.share}% · ${seg.revenue.toLocaleString()}
                     </span>
                   </div>
-                  <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[#26164A]">
+                  <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[#1D1D1F]">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#8B5CF6] to-[#EDE5FA] transition-all duration-500"
+                      className="h-full rounded-full bg-gradient-to-r from-[#0071E3] to-[#F5F5F7] transition-all duration-500"
                       style={{ width: `${seg.share}%` }}
                     />
                   </div>
@@ -474,7 +474,7 @@ export function BiDashboardLab() {
             </div>
           </div>
 
-          <div className="mt-6 border-t border-[rgba(196,171,228,0.1)] pt-3 text-[11px] text-[#70648A]">
+          <div className="mt-6 border-t border-[rgba(255,255,255,0.1)] pt-3 text-[11px] text-[#86868B]">
             Sample dataset · {filteredRows.length} segments shown
           </div>
         </div>

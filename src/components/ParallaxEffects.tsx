@@ -25,15 +25,19 @@ export function ParallaxContainer({
     const el = ref.current;
     if (!el) return;
 
-    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const isDesktop = window.matchMedia("(min-width: 1024px)").matches;
-    if (prefersReduced || !isDesktop) return;
+    const prefersReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    if (prefersReduced) return;
 
-    const ctx = gsap.context(() => {
+    const mm = gsap.matchMedia();
+
+    // Desktop & large displays: full depth travel
+    mm.add("(min-width: 1024px)", () => {
       if (tiltOnScroll) {
         gsap.fromTo(
           el,
-          { y: 45, rotateX: 8, scale: 0.96, transformPerspective: 1200 },
+          { y: 42, rotateX: 7, scale: 0.96, transformPerspective: 1200 },
           {
             y: speed,
             rotateX: 0,
@@ -43,29 +47,71 @@ export function ParallaxContainer({
               trigger: el,
               start: "top bottom",
               end: "center center",
-              scrub: true,
+              scrub: 0.65,
             },
           }
         );
       } else {
-        gsap.to(el, {
-          y: speed,
-          ease: "none",
-          scrollTrigger: {
-            trigger: el,
-            start: "top bottom",
-            end: "bottom top",
-            scrub: true,
-          },
-        });
+        gsap.fromTo(
+          el,
+          { y: -speed * 0.35 },
+          {
+            y: speed,
+            ease: "none",
+            scrollTrigger: {
+              trigger: el,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: 0.65,
+            },
+          }
+        );
       }
-    }, ref);
+    });
 
-    return () => ctx.revert();
+    // Tablet & mobile: responsive gentler scroll depth
+    mm.add("(max-width: 1023px)", () => {
+      const mobileSpeed = Math.round(speed * 0.45);
+      if (tiltOnScroll) {
+        gsap.fromTo(
+          el,
+          { y: 20, rotateX: 4, scale: 0.975, transformPerspective: 900 },
+          {
+            y: mobileSpeed,
+            rotateX: 0,
+            scale: 1,
+            ease: "none",
+            scrollTrigger: {
+              trigger: el,
+              start: "top bottom",
+              end: "center center",
+              scrub: 0.5,
+            },
+          }
+        );
+      } else {
+        gsap.fromTo(
+          el,
+          { y: -mobileSpeed * 0.35 },
+          {
+            y: mobileSpeed,
+            ease: "none",
+            scrollTrigger: {
+              trigger: el,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: 0.5,
+            },
+          }
+        );
+      }
+    });
+
+    return () => mm.revert();
   }, [speed, tiltOnScroll]);
 
   return (
-    <div ref={ref} className={className}>
+    <div ref={ref} className={`will-change-transform ${className}`}>
       {children}
     </div>
   );
@@ -73,11 +119,13 @@ export function ParallaxContainer({
 
 interface SpotlightTiltCardProps {
   children: React.ReactNode;
+  tone?: "dark" | "light";
   className?: string;
 }
 
 export function SpotlightTiltCard({
   children,
+  tone = "dark",
   className = "",
 }: SpotlightTiltCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
@@ -87,15 +135,17 @@ export function SpotlightTiltCard({
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!cardRef.current) return;
     if (!window.matchMedia("(pointer: fine)").matches) return;
-    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const prefersReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
     const rect = cardRef.current.getBoundingClientRect();
     const px = ((e.clientX - rect.left) / rect.width) * 100;
     const py = ((e.clientY - rect.top) / rect.height) * 100;
     setCoords({ x: px, y: py, active: true });
 
     if (!prefersReduced) {
-      const rx = ((py - 50) / 50) * -4;
-      const ry = ((px - 50) / 50) * 4;
+      const rx = ((py - 50) / 50) * -3.5;
+      const ry = ((px - 50) / 50) * 3.5;
       setTilt({ rx, ry });
     }
   };
@@ -105,16 +155,21 @@ export function SpotlightTiltCard({
     setTilt({ rx: 0, ry: 0 });
   };
 
+  const spotlightTint =
+    tone === "light"
+      ? "rgba(0, 113, 227, 0.08)"
+      : "var(--spotlight-color)";
+
   return (
     <div
       ref={cardRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       style={{
-        transform: `perspective(950px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+        transform: `perspective(1000px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
         transition: coords.active
-          ? "transform 0.12s ease-out"
-          : "transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)",
+          ? "transform 0.14s ease-out"
+          : "transform 0.48s cubic-bezier(0.22, 1, 0.36, 1)",
       }}
       className={`relative overflow-hidden ${className}`}
     >
@@ -124,7 +179,7 @@ export function SpotlightTiltCard({
         className="pointer-events-none absolute inset-0 transition-opacity duration-300"
         style={{
           opacity: coords.active ? 1 : 0,
-          background: `radial-gradient(420px circle at ${coords.x}% ${coords.y}%, var(--spotlight-color), transparent 65%)`,
+          background: `radial-gradient(420px circle at ${coords.x}% ${coords.y}%, ${spotlightTint}, transparent 68%)`,
         }}
       />
       <div className="relative z-10 h-full">{children}</div>

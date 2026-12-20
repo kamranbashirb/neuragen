@@ -2,9 +2,8 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, Calendar } from "lucide-react";
-import { EclipseBackdrop } from "./EclipseBackdrop";
-import { MagneticWrapper, Reveal } from "./MotionPrimitives";
+import { ChevronRight } from "lucide-react";
+import { Reveal } from "./MotionPrimitives";
 import { SITE_CONFIG } from "@/data/site";
 import { trackEvent } from "@/lib/analytics";
 
@@ -19,42 +18,47 @@ interface FinalCtaSectionProps {
 
 export function FinalCtaSection({
   headline = "Have an idea worth building?",
-  copy = "Let's turn your next challenge into a meaningful digital experience.",
+  copy = "Let's turn your next challenge into a clear, thoughtful digital product.",
   primaryLabel = "Get a Quote",
   primaryHref = "/contact",
-  secondaryLabel = "Book a Discovery Call",
+  secondaryLabel = "Book a discovery call",
   secondaryHref = SITE_CONFIG.bookingUrl,
 }: FinalCtaSectionProps) {
   const isExternalSecondary = /^https?:\/\//.test(secondaryHref);
-  return (
-    <section className="relative overflow-hidden border-t border-[var(--border-subtle)] py-24 sm:py-32">
-      <EclipseBackdrop variant="cta" />
 
-      <div className="relative z-10 mx-auto max-w-[1280px] px-5 text-center sm:px-8">
+  return (
+    <section className="relative overflow-hidden border-t border-white/[0.08] bg-black py-24 text-center sm:py-28">
+      {/* Matching Subtle Hero Architectural Grid & Neutral Pearl Haze */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 opacity-[0.28]"
+        style={{
+          backgroundImage:
+            "linear-gradient(to right, rgba(255,255,255,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.08) 1px, transparent 1px)",
+          backgroundSize: "52px 52px",
+          WebkitMaskImage:
+            "radial-gradient(ellipse 70% 70% at 50% 50%, #000 0%, transparent 88%)",
+          maskImage:
+            "radial-gradient(ellipse 70% 70% at 50% 50%, #000 0%, transparent 88%)",
+        }}
+      />
+      <div className="relative z-10 mx-auto max-w-[780px] px-5 sm:px-6">
         <Reveal>
-          <span className="text-[12.5px] font-medium text-[var(--blue-primary)]">
-            Start a conversation
-          </span>
-          <h2 className="text-section mx-auto mt-4 max-w-3xl text-[var(--text-white)]">
-            {headline}
-          </h2>
-          <p className="text-body-lg mx-auto mt-5 max-w-xl text-[var(--text-secondary)]">
+          <h2 className="text-section text-shader-apple">{headline}</h2>
+          <p className="text-body-lg mx-auto mt-4 max-w-xl text-[#A1A1A6]">
             {copy}
           </p>
 
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-            <MagneticWrapper>
-              <Link
-                href={primaryHref}
-                onClick={() =>
-                  trackEvent("cta_click", { location: "final_cta", label: primaryLabel })
-                }
-                className="inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-[15px] font-semibold text-[#030108] shadow-[0_0_36px_-8px_rgba(196,171,228,0.6)] transition hover:bg-[var(--blue-light)]"
-              >
-                <span>{primaryLabel}</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </MagneticWrapper>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-5">
+            <Link
+              href={primaryHref}
+              onClick={() =>
+                trackEvent("cta_click", { location: "final_cta", label: primaryLabel })
+              }
+              className="rounded-full bg-[#F5F5F7] px-6 py-3 text-[15px] font-medium text-black transition hover:bg-white"
+            >
+              {primaryLabel}
+            </Link>
 
             {isExternalSecondary ? (
               <a
@@ -64,10 +68,9 @@ export function FinalCtaSection({
                 onClick={() =>
                   trackEvent("cta_click", { location: "final_cta", label: secondaryLabel })
                 }
-                className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--surface)]/75 px-7 py-3.5 text-[15px] font-medium text-[var(--text-white)] transition hover:border-[var(--blue-primary)]/60 hover:bg-[var(--surface-elevated)]"
+                className="inline-flex items-center gap-0.5 text-[16px] font-normal text-[#A1A1A6] transition hover:text-white"
               >
-                <Calendar className="h-4 w-4 text-[var(--blue-primary)]" />
-                {secondaryLabel}
+                {secondaryLabel} <ChevronRight className="h-4 w-4" />
               </a>
             ) : (
               <Link
@@ -75,9 +78,9 @@ export function FinalCtaSection({
                 onClick={() =>
                   trackEvent("cta_click", { location: "final_cta", label: secondaryLabel })
                 }
-                className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--surface)]/75 px-7 py-3.5 text-[15px] font-medium text-[var(--text-white)] transition hover:border-[var(--blue-primary)]/60 hover:bg-[var(--surface-elevated)]"
+                className="inline-flex items-center gap-0.5 text-[16px] font-normal text-[#A1A1A6] transition hover:text-white"
               >
-                {secondaryLabel}
+                {secondaryLabel} <ChevronRight className="h-4 w-4" />
               </Link>
             )}
           </div>

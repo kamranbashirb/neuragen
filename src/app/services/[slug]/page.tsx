@@ -13,7 +13,11 @@ import { EclipseBackdrop } from "@/components/EclipseBackdrop";
 import { FinalCtaSection } from "@/components/FinalCtaSection";
 import { JsonLd, breadcrumbSchema } from "@/components/JsonLd";
 import { BoxVisualAccent, AccentVariant } from "@/components/BoxVisualAccent";
-import { ImageMaskReveal, Reveal } from "@/components/MotionPrimitives";
+import {
+  HeroContentParallax,
+  ImageMaskReveal,
+  Reveal,
+} from "@/components/MotionPrimitives";
 import { ParallaxContainer } from "@/components/ParallaxEffects";
 import { ServiceFaqAccordion } from "@/components/ServiceFaqAccordion";
 import { DecodeEyebrow } from "@/components/TextEffects";
@@ -260,25 +264,23 @@ export default async function ServiceDetailPage({
 
       {/* Hero Section */}
       <section className="relative overflow-hidden pb-20 pt-32 sm:pt-40">
-        <EclipseBackdrop
-          variant={service.divisionId === "ai-ml" ? "division" : "compact"}
-        />
+        <EclipseBackdrop variant="division" />
 
         <div className="relative z-10 mx-auto max-w-[1280px] px-5 sm:px-8">
-          <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-2 text-xs text-[#A89DC2]">
+          <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-2 text-xs text-[#A1A1A6]">
             <Link href="/" className="hover:text-[#FFFFFF]">
               Home
             </Link>
-            <ChevronRight className="h-3.5 w-3.5 text-[#70648A]" />
+            <ChevronRight className="h-3.5 w-3.5 text-[#86868B]" />
             <Link href="/services" className="hover:text-[#FFFFFF]">
               Services
             </Link>
-            <ChevronRight className="h-3.5 w-3.5 text-[#70648A]" />
-            <span className="text-[#C4ABE4]">{service.title}</span>
+            <ChevronRight className="h-3.5 w-3.5 text-[#86868B]" />
+            <span className="text-[#E5E5EA]">{service.title}</span>
           </nav>
 
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
-            <div className="lg:col-span-7">
+            <HeroContentParallax yExit={-32} className="lg:col-span-7">
               <DecodeEyebrow text={service.eyebrow} />
               <h1 className="text-service mt-4 max-w-4xl text-[var(--text-white)] sm:text-[clamp(2.4rem,4.4vw,3.9rem)]">
                 {service.heroHeadline}
@@ -290,7 +292,7 @@ export default async function ServiceDetailPage({
               <div className="mt-9 flex flex-wrap items-center gap-4">
                 <Link
                   href={`/contact?service=${encodeURIComponent(service.contactServiceValue)}`}
-                  className="group inline-flex items-center gap-2.5 rounded-full bg-gradient-to-r from-[var(--blue-electric)] via-[var(--blue-primary)] to-[var(--blue-light)] px-7 py-3.5 text-[15px] font-semibold text-[#030108] shadow-[0_0_36px_-8px_var(--blue-primary)] transition hover:brightness-110"
+                  className="btn-sheen group inline-flex items-center gap-2.5 rounded-full bg-[#F5F5F7] px-7 py-3.5 text-[15px] font-semibold text-black shadow-[0_6px_28px_-6px_rgba(255,255,255,0.2)] transition hover:bg-white"
                 >
                   <span>{service.ctaLabel}</span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
@@ -302,7 +304,7 @@ export default async function ServiceDetailPage({
                   View Demonstrations
                 </Link>
               </div>
-            </div>
+            </HeroContentParallax>
 
             <ParallaxContainer speed={-24} className="lg:col-span-5">
               <ImageMaskReveal>
@@ -335,9 +337,9 @@ export default async function ServiceDetailPage({
       </section>
 
       {/* Division Sibling Pills */}
-      <section className="border-y border-[rgba(196,171,228,0.12)] bg-[#090517] py-4">
+      <section className="border-y border-[rgba(255,255,255,0.12)] bg-[#0D0D0E] py-4">
         <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-2 px-5 sm:px-8">
-          <span className="mr-2 font-mono-tech text-[10.5px] text-[#70648A]">
+          <span className="mr-2 font-mono-tech text-[10.5px] text-[#86868B]">
             {service.divisionName}:
           </span>
           {siblingServices.map((sib) => {
@@ -348,8 +350,8 @@ export default async function ServiceDetailPage({
                 href={`/services/${sib.slug}`}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
                   active
-                    ? "border border-[#C4ABE4]/50 bg-[#8B5CF6]/20 text-[#FFFFFF]"
-                    : "border border-[rgba(196,171,228,0.12)] bg-[#120A27]/60 text-[#A89DC2] hover:text-[#FFFFFF]"
+                    ? "border border-white/50 bg-[#F5F5F7]/20 text-black"
+                    : "border border-[rgba(255,255,255,0.12)] bg-[#161617]/60 text-[#A1A1A6] hover:text-[#FFFFFF]"
                 }`}
               >
                 {sib.title}
@@ -396,7 +398,7 @@ export default async function ServiceDetailPage({
 
       {/* Interactive Division Lab */}
       {service.interactiveModule && (
-        <section className="border-t border-[rgba(196,171,228,0.1)] bg-[#060310] py-16">
+        <section className="border-t border-[rgba(255,255,255,0.1)] bg-[#0A0A0B] py-16">
           <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
             <Reveal>
               {service.interactiveModule === "ai" && (
@@ -421,10 +423,10 @@ export default async function ServiceDetailPage({
       )}
 
       {/* Deliverables Grid */}
-      <section className="border-t border-[rgba(196,171,228,0.1)] bg-[#030108] py-20">
+      <section className="border-t border-[rgba(255,255,255,0.1)] bg-[#000000] py-20">
         <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
           <Reveal>
-            <span className="font-mono-tech text-[11px] text-[#C4ABE4]">
+            <span className="font-mono-tech text-[11px] text-[#E5E5EA]">
               DELIVERABLES & SCOPE
             </span>
             <h2 className="mt-3 font-display text-3xl font-semibold text-[#FFFFFF]">
@@ -478,11 +480,11 @@ export default async function ServiceDetailPage({
       </section>
 
       {/* Use Cases & Target Industries */}
-      <section className="border-t border-[rgba(196,171,228,0.1)] bg-[#060310] py-20">
+      <section className="border-t border-[rgba(255,255,255,0.1)] bg-[#0A0A0B] py-20">
         <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-10 px-5 sm:px-8 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <Reveal>
-              <span className="font-mono-tech text-[11px] text-[#C4ABE4]">
+              <span className="font-mono-tech text-[11px] text-[#E5E5EA]">
                 PRACTICAL USE CASES
               </span>
               <h2 className="mt-3 font-display text-2xl font-semibold text-[#FFFFFF] sm:text-3xl">
@@ -492,11 +494,11 @@ export default async function ServiceDetailPage({
             <div className="mt-6 space-y-4">
               {service.useCases.map((uc, idx) => (
                 <Reveal key={uc.title} delay={idx * 0.06}>
-                  <div className="rounded-2xl border border-[rgba(196,171,228,0.13)] bg-[#0B061B]/85 p-5">
+                  <div className="rounded-2xl border border-[rgba(255,255,255,0.13)] bg-[#111112]/85 p-5">
                     <h3 className="font-display text-lg font-semibold text-[#FFFFFF]">
                       {uc.title}
                     </h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-[#A89DC2]">
+                    <p className="mt-1.5 text-sm leading-relaxed text-[#A1A1A6]">
                       {uc.detail}
                     </p>
                   </div>
@@ -507,7 +509,7 @@ export default async function ServiceDetailPage({
 
           <div className="lg:col-span-5">
             <Reveal>
-              <span className="font-mono-tech text-[11px] text-[#C4ABE4]">
+              <span className="font-mono-tech text-[11px] text-[#E5E5EA]">
                 TARGET INDUSTRIES
               </span>
               <h2 className="mt-3 font-display text-2xl font-semibold text-[#FFFFFF]">
@@ -519,17 +521,17 @@ export default async function ServiceDetailPage({
                 <Reveal key={ind.slug} delay={idx * 0.05}>
                   <Link
                     href={`/industries/${ind.slug}`}
-                    className="group flex items-center justify-between rounded-xl border border-[rgba(196,171,228,0.13)] bg-[#0B061B]/85 px-5 py-4 transition hover:border-[#C4ABE4]/40"
+                    className="group flex items-center justify-between rounded-xl border border-[rgba(255,255,255,0.13)] bg-[#111112]/85 px-5 py-4 transition hover:border-white/40"
                   >
                     <div>
-                      <div className="font-display text-[15px] font-semibold text-[#FFFFFF] group-hover:text-[#EDE5FA]">
+                      <div className="font-display text-[15px] font-semibold text-[#FFFFFF] group-hover:text-[#F5F5F7]">
                         {ind.name}
                       </div>
-                      <div className="mt-0.5 text-xs text-[#A89DC2]">
+                      <div className="mt-0.5 text-xs text-[#A1A1A6]">
                         {ind.headline}
                       </div>
                     </div>
-                    <ArrowUpRight className="h-4 w-4 shrink-0 text-[#C4ABE4]" />
+                    <ArrowUpRight className="h-4 w-4 shrink-0 text-[#E5E5EA]" />
                   </Link>
                 </Reveal>
               ))}
@@ -539,10 +541,10 @@ export default async function ServiceDetailPage({
       </section>
 
       {/* Process */}
-      <section className="border-t border-[rgba(196,171,228,0.1)] bg-[#030108] py-20">
+      <section className="border-t border-[rgba(255,255,255,0.1)] bg-[#000000] py-20">
         <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
           <Reveal>
-            <span className="font-mono-tech text-[11px] text-[#C4ABE4]">
+            <span className="font-mono-tech text-[11px] text-[#E5E5EA]">
               DELIVERY WORKFLOW
             </span>
             <h2 className="mt-3 font-display text-3xl font-semibold text-[#FFFFFF]">
@@ -553,14 +555,14 @@ export default async function ServiceDetailPage({
           <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {service.process.map((step, i) => (
               <Reveal key={step.phase} delay={i * 0.06} className="h-full">
-                <div className="h-full rounded-2xl border border-[rgba(196,171,228,0.13)] bg-[#0B061B]/80 p-6">
-                  <span className="font-mono-tech text-xs text-[#C4ABE4]">
+                <div className="h-full rounded-2xl border border-[rgba(255,255,255,0.13)] bg-[#111112]/80 p-6">
+                  <span className="font-mono-tech text-xs text-[#E5E5EA]">
                     STEP {String(i + 1).padStart(2, "0")}
                   </span>
                   <h3 className="mt-3 font-display text-lg font-semibold text-[#FFFFFF]">
                     {step.phase}
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#A89DC2]">
+                  <p className="mt-2 text-sm leading-relaxed text-[#A1A1A6]">
                     {step.detail}
                   </p>
                 </div>
@@ -572,11 +574,11 @@ export default async function ServiceDetailPage({
 
       {/* Related Project Demonstrations */}
       {relatedWork.length > 0 && (
-        <section className="border-t border-[rgba(196,171,228,0.1)] bg-[#060310] py-20">
+        <section className="border-t border-[rgba(255,255,255,0.1)] bg-[#0A0A0B] py-20">
           <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <span className="font-mono-tech text-[11px] text-[#C4ABE4]">
+                <span className="font-mono-tech text-[11px] text-[#E5E5EA]">
                   CONCEPTUAL DEMONSTRATIONS
                 </span>
                 <h2 className="mt-3 font-display text-3xl font-semibold text-[#FFFFFF]">
@@ -585,7 +587,7 @@ export default async function ServiceDetailPage({
               </div>
               <Link
                 href="/work"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-[#C4ABE4]"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-[#E5E5EA]"
               >
                 All Demonstrations <ArrowRight className="h-4 w-4" />
               </Link>
@@ -599,15 +601,15 @@ export default async function ServiceDetailPage({
                   className="glass-card rounded-2xl p-6"
                 >
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-mono-tech text-[#C4ABE4]">
+                    <span className="font-mono-tech text-[#E5E5EA]">
                       {proj.industry}
                     </span>
-                    <span className="text-[#70648A]">{proj.statusLabel}</span>
+                    <span className="text-[#86868B]">{proj.statusLabel}</span>
                   </div>
                   <h3 className="mt-3 font-display text-xl font-semibold text-[#FFFFFF]">
                     {proj.title}
                   </h3>
-                  <p className="mt-2 text-sm text-[#A89DC2]">{proj.summary}</p>
+                  <p className="mt-2 text-sm text-[#A1A1A6]">{proj.summary}</p>
                 </Link>
               ))}
             </div>
@@ -616,10 +618,10 @@ export default async function ServiceDetailPage({
       )}
 
       {/* FAQs */}
-      <section className="border-t border-[rgba(196,171,228,0.1)] bg-[#030108] py-20">
+      <section className="border-t border-[rgba(255,255,255,0.1)] bg-[#000000] py-20">
         <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
           <div className="mx-auto max-w-3xl">
-            <span className="font-mono-tech text-[11px] text-[#C4ABE4]">
+            <span className="font-mono-tech text-[11px] text-[#E5E5EA]">
               FREQUENTLY ASKED QUESTIONS
             </span>
             <h2 className="mt-3 font-display text-3xl font-semibold text-[#FFFFFF]">

@@ -186,16 +186,16 @@ export function ProjectEstimator({
       id="estimator"
       className="glass-surface overflow-hidden rounded-2xl p-6 sm:p-8"
     >
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(196,171,228,0.12)] pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[rgba(255,255,255,0.12)] pb-5">
         <div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#C4ABE4]">
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#E5E5EA]">
             <Calculator className="h-3.5 w-3.5" /> Project Estimator
           </span>
           <h2 className="mt-1.5 font-display text-2xl font-semibold text-[#FFFFFF]">
             Estimate Your Project Scope
           </h2>
         </div>
-        <span className="rounded-full border border-[rgba(196,171,228,0.2)] bg-[#090517] px-3 py-1 text-xs text-[#A89DC2]">
+        <span className="rounded-full border border-[rgba(255,255,255,0.2)] bg-[#0D0D0E] px-3 py-1 text-xs text-[#A1A1A6]">
           3 quick steps
         </span>
       </div>
@@ -204,7 +204,7 @@ export function ProjectEstimator({
         {/* Quiz Controls */}
         <div className="space-y-6 lg:col-span-7">
           <div>
-            <div className="text-xs font-medium text-[#C4ABE4]">
+            <div className="text-xs font-medium text-[#E5E5EA]">
               1. What are you building?
             </div>
             <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -217,8 +217,8 @@ export function ProjectEstimator({
                     onClick={() => setSelectedTypeId(pt.id)}
                     className={`rounded-xl border px-3.5 py-2.5 text-left text-xs font-medium transition ${
                       active
-                        ? "border-[#C4ABE4] bg-[#26164A] text-[#FFFFFF] shadow-[0_0_20px_-8px_rgba(196,171,228,0.5)]"
-                        : "border-[rgba(196,171,228,0.14)] bg-[#060310] text-[#A89DC2] hover:text-[#FFFFFF]"
+                        ? "border-white bg-[#1D1D1F] text-[#FFFFFF] shadow-[0_0_20px_-8px_rgba(255,255,255,0.5)]"
+                        : "border-[rgba(255,255,255,0.14)] bg-[#0A0A0B] text-[#A1A1A6] hover:text-[#FFFFFF]"
                     }`}
                   >
                     {pt.label}
@@ -229,7 +229,7 @@ export function ProjectEstimator({
           </div>
 
           <div>
-            <div className="text-xs font-medium text-[#C4ABE4]">
+            <div className="text-xs font-medium text-[#E5E5EA]">
               2. Scope &amp; timeline
             </div>
             <div className="mt-2.5 flex flex-wrap gap-2">
@@ -240,8 +240,8 @@ export function ProjectEstimator({
                   onClick={() => setScaleId(sc.id)}
                   className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
                     scaleId === sc.id
-                      ? "border-[#C4ABE4] bg-[#8B5CF6]/20 text-[#FFFFFF]"
-                      : "border-[rgba(196,171,228,0.14)] bg-[#060310] text-[#A89DC2] hover:text-[#FFFFFF]"
+                      ? "border-white bg-[#F5F5F7]/20 text-black"
+                      : "border-[rgba(255,255,255,0.14)] bg-[#0A0A0B] text-[#A1A1A6] hover:text-[#FFFFFF]"
                   }`}
                 >
                   {sc.label}
@@ -257,8 +257,8 @@ export function ProjectEstimator({
                   onClick={() => setTimeline(tl.label)}
                   className={`rounded-lg border px-3 py-1.5 text-xs transition ${
                     timeline === tl.label
-                      ? "border-[#EDE5FA]/60 bg-[#120A27] text-[#EDE5FA]"
-                      : "border-[rgba(196,171,228,0.12)] bg-[#030108] text-[#A89DC2] hover:text-[#FFFFFF]"
+                      ? "border-[#F5F5F7]/60 bg-[#161617] text-[#F5F5F7]"
+                      : "border-[rgba(255,255,255,0.12)] bg-[#000000] text-[#A1A1A6] hover:text-[#FFFFFF]"
                   }`}
                 >
                   {tl.label}
@@ -268,7 +268,7 @@ export function ProjectEstimator({
           </div>
 
           <div>
-            <div className="text-xs font-medium text-[#C4ABE4]">
+            <div className="text-xs font-medium text-[#E5E5EA]">
               3. Budget range
             </div>
             <div className="mt-2.5 flex flex-wrap gap-2">
@@ -280,7 +280,7 @@ export function ProjectEstimator({
                   className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
                     budget === b
                       ? "border-emerald-400/55 bg-emerald-950/35 text-emerald-200"
-                      : "border-[rgba(196,171,228,0.14)] bg-[#060310] text-[#A89DC2] hover:text-[#FFFFFF]"
+                      : "border-[rgba(255,255,255,0.14)] bg-[#0A0A0B] text-[#A1A1A6] hover:text-[#FFFFFF]"
                   }`}
                 >
                   {b}
@@ -291,32 +291,32 @@ export function ProjectEstimator({
         </div>
 
         {/* Live Output Summary Card */}
-        <div className="flex flex-col justify-between rounded-2xl border border-[rgba(196,171,228,0.2)] bg-[#030108] p-5 sm:p-6 lg:col-span-5">
+        <div className="flex flex-col justify-between rounded-2xl border border-[rgba(255,255,255,0.2)] bg-[#000000] p-5 sm:p-6 lg:col-span-5">
           <div>
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[#C4ABE4]">
+              <span className="text-xs font-medium text-[#E5E5EA]">
                 Estimated investment
               </span>
-              <Sparkles className="h-4 w-4 text-[#C4ABE4]" />
+              <Sparkles className="h-4 w-4 text-[#E5E5EA]" />
             </div>
 
             <div className="mt-3 font-display text-3xl font-semibold text-[#FFFFFF]">
               ${estimate.low.toLocaleString()} – ${estimate.high.toLocaleString()}
             </div>
-            <p className="mt-1 text-xs text-[#70648A]">
+            <p className="mt-1 text-xs text-[#86868B]">
               Starting range for {scaleObj.label} · {timelineObj.cadence}
             </p>
 
-            <div className="mt-5 space-y-2.5 border-t border-[rgba(196,171,228,0.12)] pt-4 text-xs">
-              <div className="flex items-start gap-2 text-[#EDE5FA]">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#C4ABE4]" />
+            <div className="mt-5 space-y-2.5 border-t border-[rgba(255,255,255,0.12)] pt-4 text-xs">
+              <div className="flex items-start gap-2 text-[#F5F5F7]">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#E5E5EA]" />
                 <span>
                   <strong className="text-[#FFFFFF]">Matched Service:</strong>{" "}
                   {projectType.serviceOption}
                 </span>
               </div>
-              <div className="flex items-start gap-2 text-[#A89DC2]">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#C4ABE4]" />
+              <div className="flex items-start gap-2 text-[#A1A1A6]">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#E5E5EA]" />
                 <span>
                   <strong className="text-[#FFFFFF]">Recommended Scope:</strong>{" "}
                   {estimate.recommendedScope}
@@ -329,7 +329,7 @@ export function ProjectEstimator({
             <button
               type="button"
               onClick={handleApply}
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#8B5CF6] via-[#C4ABE4] to-[#EDE5FA] px-5 py-3 text-sm font-semibold text-[#030108] shadow-[0_0_28px_-8px_rgba(196,171,228,0.75)] transition hover:brightness-110"
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0071E3] via-[#2997FF] to-[#F5F5F7] px-5 py-3 text-sm font-semibold text-[#FFFFFF] shadow-[0_0_28px_-8px_rgba(255,255,255,0.75)] transition hover:brightness-110"
             >
               {applied ? (
                 <>
@@ -346,9 +346,9 @@ export function ProjectEstimator({
               href={SITE_CONFIG.bookingUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex w-full items-center justify-center gap-2 rounded-full border border-[rgba(196,171,228,0.22)] bg-[#0B061B] px-5 py-2.5 text-xs font-medium text-[#EDE5FA] transition hover:border-[#C4ABE4]/55 hover:text-[#FFFFFF]"
+              className="flex w-full items-center justify-center gap-2 rounded-full border border-[rgba(255,255,255,0.22)] bg-[#111112] px-5 py-2.5 text-xs font-medium text-[#F5F5F7] transition hover:border-white/55 hover:text-[#FFFFFF]"
             >
-              <Calendar className="h-3.5 w-3.5 text-[#C4ABE4]" />
+              <Calendar className="h-3.5 w-3.5 text-[#E5E5EA]" />
               Or Book a 20-Min Discovery Call (Cal.com)
             </a>
           </div>

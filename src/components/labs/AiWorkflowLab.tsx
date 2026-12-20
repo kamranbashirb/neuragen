@@ -40,8 +40,8 @@ export function AiWorkflowLab() {
 
   return (
     <div className="glass-surface rounded-2xl p-5 sm:p-7">
-      <div className="border-b border-[rgba(196,171,228,0.12)] pb-4">
-        <span className="font-mono-tech text-[11px] text-[#C4ABE4]">
+      <div className="border-b border-[rgba(255,255,255,0.12)] pb-4">
+        <span className="font-mono-tech text-[11px] text-[#E5E5EA]">
           AI ARCHITECTURE BLUEPRINT · INTERACTIVE PIPELINE INSPECTOR
         </span>
         <h3 className="mt-1 font-display text-xl font-semibold text-[#FFFFFF]">
@@ -60,24 +60,24 @@ export function AiWorkflowLab() {
               onClick={() => setActiveId(node.id)}
               className={`rounded-xl border p-4 text-left transition ${
                 active
-                  ? "border-[#C4ABE4]/50 bg-[#26164A]"
-                  : "border-[rgba(196,171,228,0.12)] bg-[#090517]/80 hover:border-[#C4ABE4]/30"
+                  ? "border-white/50 bg-[#1D1D1F]"
+                  : "border-[rgba(255,255,255,0.12)] bg-[#0D0D0E]/80 hover:border-white/30"
               }`}
             >
-              <Icon className={`h-5 w-5 ${active ? "text-[#C4ABE4]" : "text-[#70648A]"}`} />
+              <Icon className={`h-5 w-5 ${active ? "text-[#E5E5EA]" : "text-[#86868B]"}`} />
               <div className="mt-3 text-sm font-semibold text-[#FFFFFF]">{node.title}</div>
-              <div className="mt-1 text-xs text-[#A89DC2]">{node.summary}</div>
+              <div className="mt-1 text-xs text-[#A1A1A6]">{node.summary}</div>
             </button>
           );
         })}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[rgba(196,171,228,0.12)] bg-[#030108] px-4 py-3 text-xs">
-        <span className="inline-flex items-center gap-2 font-medium text-[#EDE5FA]">
-          <CheckCircle2 className="h-4 w-4 text-[#C4ABE4]" />
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[rgba(255,255,255,0.12)] bg-[#000000] px-4 py-3 text-xs">
+        <span className="inline-flex items-center gap-2 font-medium text-[#F5F5F7]">
+          <CheckCircle2 className="h-4 w-4 text-[#E5E5EA]" />
           {current.title} Contract:
         </span>
-        <span className="font-mono text-[#A89DC2]">{current.contract}</span>
+        <span className="font-mono text-[#A1A1A6]">{current.contract}</span>
       </div>
     </div>
   );

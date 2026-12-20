@@ -2,68 +2,68 @@
 
 :root,
 [data-theme="eclipse"] {
-  --bg-primary: #030108;
-  --bg-secondary: #070312;
-  --surface: #0d071d;
-  --surface-elevated: #170d31;
-  --blue-primary: #c4abe4;
-  --blue-electric: #8b5cf6;
-  --blue-light: #efe8fb;
-  --text-white: #ffffff;
-  --text-secondary: #a89dc2;
-  --text-muted: #6e638a;
-  --border-subtle: rgba(196, 171, 228, 0.13);
-  --border-hover: rgba(196, 171, 228, 0.36);
-  --spotlight-color: rgba(139, 92, 246, 0.22);
-  --eclipse-glow-1: rgba(196, 171, 228, 0.34);
-  --eclipse-glow-2: rgba(124, 58, 237, 0.28);
-  --eclipse-bg-radial: rgba(38, 22, 74, 0.65);
-  --light-bg: #060310;
-  --light-bg-alt: #0b061b;
-  --light-surface: #0d071d;
-  --light-text: #ffffff;
-  --light-text-secondary: #a89dc2;
-  --light-muted: #70648a;
-  --light-border: rgba(196, 171, 228, 0.13);
-  --light-accent: #c4abe4;
-  --light-spotlight: rgba(139, 92, 246, 0.14);
+  --bg-primary: #000000;
+  --bg-secondary: #111112;
+  --surface: #1d1d1f;
+  --surface-elevated: #2c2c2e;
+  --blue-primary: #d1d5db;
+  --blue-electric: #f5f5f7;
+  --blue-light: #f5f5f7;
+  --text-white: #f5f5f7;
+  --text-secondary: #a1a1a6;
+  --text-muted: #86868b;
+  --border-subtle: rgba(255, 255, 255, 0.11);
+  --border-hover: rgba(255, 255, 255, 0.34);
+  --spotlight-color: rgba(245, 245, 247, 0.08);
+  --eclipse-glow-1: rgba(255, 255, 255, 0.1);
+  --eclipse-glow-2: rgba(161, 161, 166, 0.09);
+  --eclipse-bg-radial: rgba(29, 29, 31, 0.85);
+  --light-bg: #ffffff;
+  --light-bg-alt: #f5f5f7;
+  --light-surface: #ffffff;
+  --light-text: #1d1d1f;
+  --light-text-secondary: #6e6e73;
+  --light-muted: #86868b;
+  --light-border: rgba(0, 0, 0, 0.08);
+  --light-accent: #1d1d1f;
+  --light-spotlight: rgba(29, 29, 31, 0.05);
 }
 
-/* Second Color Scheme: Midnight Eclipse Blue */
+/* Optional Deep Dark Mode */
 [data-theme="obsidian"] {
-  --bg-primary: #05091c;
-  --bg-secondary: #080e24;
-  --surface: #0d1530;
-  --surface-elevated: #111b38;
-  --blue-primary: #91afff;
-  --blue-electric: #7196ff;
-  --blue-light: #c9dbff;
-  --text-white: #f5f7ff;
-  --text-secondary: #a0aac1;
-  --text-muted: #69748e;
-  --border-subtle: rgba(155, 180, 255, 0.13);
-  --border-hover: rgba(145, 175, 255, 0.38);
-  --spotlight-color: rgba(113, 150, 255, 0.17);
-  --eclipse-glow-1: rgba(201, 219, 255, 0.3);
-  --eclipse-glow-2: rgba(113, 150, 255, 0.24);
-  --eclipse-bg-radial: rgba(28, 49, 114, 0.44);
-  --light-bg: #070b1f;
-  --light-bg-alt: #0b112d;
-  --light-surface: #0d1530;
-  --light-text: #f5f7ff;
-  --light-text-secondary: #a0aac1;
-  --light-muted: #69748e;
-  --light-border: rgba(155, 180, 255, 0.13);
-  --light-accent: #91afff;
-  --light-spotlight: rgba(113, 150, 255, 0.12);
+  --bg-primary: #000000;
+  --bg-secondary: #0c0c0d;
+  --surface: #161617;
+  --surface-elevated: #242426;
+  --blue-primary: #d1d5db;
+  --blue-electric: #f5f5f7;
+  --blue-light: #ffffff;
+  --text-white: #f5f5f7;
+  --text-secondary: #a1a1a6;
+  --text-muted: #86868b;
+  --border-subtle: rgba(255, 255, 255, 0.12);
+  --border-hover: rgba(255, 255, 255, 0.34);
+  --spotlight-color: rgba(245, 245, 247, 0.08);
+  --eclipse-glow-1: rgba(255, 255, 255, 0.1);
+  --eclipse-glow-2: rgba(161, 161, 166, 0.08);
+  --eclipse-bg-radial: rgba(24, 24, 27, 0.8);
+  --light-bg: #ffffff;
+  --light-bg-alt: #f5f5f7;
+  --light-surface: #ffffff;
+  --light-text: #1d1d1f;
+  --light-text-secondary: #6e6e73;
+  --light-muted: #86868b;
+  --light-border: rgba(0, 0, 0, 0.08);
+  --light-accent: #1d1d1f;
+  --light-spotlight: rgba(29, 29, 31, 0.05);
 }
 
 @theme inline {
   --color-background: var(--bg-primary);
   --color-foreground: var(--text-white);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-sora), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-ibm-plex-mono), ui-monospace, monospace;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter), "Helvetica Neue", ui-sans-serif, system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--font-inter), "Helvetica Neue", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "SF Mono", var(--font-ibm-plex-mono), ui-monospace, monospace;
 }
 
 html {
@@ -75,10 +75,11 @@ html {
 body {
   background-color: var(--bg-primary);
   color: var(--text-white);
-  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter), "Helvetica Neue", ui-sans-serif, system-ui, sans-serif;
   overflow-x: clip;
   text-rendering: optimizeLegibility;
-  transition: background-color 0.45s ease, color 0.35s ease;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.35s ease, color 0.35s ease;
 }
 
 h1,
@@ -86,132 +87,170 @@ h2,
 h3,
 h4,
 .font-display {
-  font-family: var(--font-sora), ui-sans-serif, system-ui, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--font-inter), "Helvetica Neue", ui-sans-serif, system-ui, sans-serif;
 }
 
 .font-mono-tech {
-  font-family: var(--font-sora), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  letter-spacing: 0.03em;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter), "Helvetica Neue", sans-serif;
+  letter-spacing: 0.01em;
   font-weight: 500;
 }
 
-/* Responsive clamp typography */
+/* Responsive clamp typography (Apple SF Display proportions) */
 .text-hero {
-  font-family: var(--font-sora), sans-serif;
-  font-size: clamp(2.4rem, 4.6vw, 4.15rem);
-  line-height: 1.09;
-  letter-spacing: -0.028em;
-  font-weight: 500;
-}
-
-.text-section {
-  font-family: var(--font-sora), sans-serif;
-  font-size: clamp(2.1rem, 4.2vw, 3.75rem);
-  line-height: 1.08;
-  letter-spacing: -0.03em;
-  font-weight: 600;
-}
-
-.text-service {
-  font-family: var(--font-sora), sans-serif;
-  font-size: clamp(1.85rem, 3.3vw, 3.1rem);
-  line-height: 1.12;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--font-inter), "Helvetica Neue", sans-serif;
+  font-size: clamp(2.6rem, 5.2vw, 4.5rem);
+  line-height: 1.06;
   letter-spacing: -0.025em;
   font-weight: 600;
 }
 
-.text-body-lg {
-  font-size: clamp(1rem, 1.1vw, 1.125rem);
-  line-height: 1.7;
+.text-section {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--font-inter), "Helvetica Neue", sans-serif;
+  font-size: clamp(2rem, 4vw, 3.35rem);
+  line-height: 1.08;
+  letter-spacing: -0.022em;
+  font-weight: 600;
 }
 
-/* Selective luminous gradient text synced to active scheme */
+.text-service {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--font-inter), "Helvetica Neue", sans-serif;
+  font-size: clamp(1.85rem, 3.3vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+}
+
+.text-body-lg {
+  font-size: clamp(1.05rem, 1.25vw, 1.25rem);
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+}
+
+/* Clean Apple Titanium Liquid-Glass shimmer text gradient */
 .text-luminous {
   background: linear-gradient(
-    180deg,
-    #ffffff 18%,
-    var(--blue-primary) 72%,
-    var(--blue-electric) 100%
+    110deg,
+    #ffffff 12%,
+    #e5e5ea 38%,
+    #a1a1a6 54%,
+    #f5f5f7 76%,
+    #8e8e93 100%
   );
+  background-size: 220% auto;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  animation: titanium-shimmer 10s ease-in-out infinite;
 }
 
-/* Glass surfaces */
-.glass-surface {
+/* Apple Keynote Shader Shimmer Text (Dark Surfaces) */
+.text-shader-apple {
   background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--surface-elevated) 75%, transparent) 0%,
-    color-mix(in srgb, var(--surface) 60%, transparent) 100%
+    115deg,
+    #86868b 0%,
+    #f5f5f7 28%,
+    #ffffff 44%,
+    #d1d5db 58%,
+    #f5f5f7 78%,
+    #86868b 100%
   );
-  border: 1px solid var(--border-subtle);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background-size: 240% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: titanium-shimmer 11s ease-in-out infinite;
+}
+
+/* Apple Keynote Metallic Text Shader (White / Light Surfaces) */
+.text-shader-dark {
+  background: linear-gradient(
+    112deg,
+    #1d1d1f 0%,
+    #424245 32%,
+    #000000 50%,
+    #6e6e73 68%,
+    #1d1d1f 100%
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: titanium-shimmer 10s ease-in-out infinite;
+}
+
+/* Crisp Apple Pro liquid-glass dark aluminum surfaces */
+.glass-surface {
+  background: rgba(18, 18, 20, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 20px 50px -24px rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
 }
 
 .glass-card {
-  background: linear-gradient(
-    165deg,
-    color-mix(in srgb, var(--surface-elevated) 68%, transparent) 0%,
-    color-mix(in srgb, var(--bg-secondary) 84%, transparent) 100%
-  );
-  border: 1px solid var(--border-subtle);
+  background: linear-gradient(180deg, rgba(28, 28, 30, 0.9) 0%, rgba(16, 16, 18, 0.95) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   transition:
-    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.35s ease,
-    box-shadow 0.35s ease;
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.32s ease,
+    background-color 0.32s ease,
+    box-shadow 0.42s ease;
 }
 
 .glass-card:hover {
-  transform: translateY(-5px);
-  border-color: var(--border-hover);
+  transform: translateY(-4px);
+  border-color: rgba(255, 255, 255, 0.22);
   box-shadow:
-    0 22px 54px -18px rgba(2, 4, 14, 0.88),
-    0 0 42px -12px var(--spotlight-color);
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 28px 56px -22px rgba(0, 0, 0, 0.85);
 }
 
-/* Soft dark contrast cards matching Obsidian Violet theme */
+.glass-card:active {
+  transform: scale(0.985);
+}
+
+/* Exact Apple crisp white & cool gray sections */
 .apple-light-section {
-  background-color: var(--light-bg);
-  color: var(--light-text);
+  background-color: #ffffff;
+  color: #1d1d1f;
 }
 
 .apple-light-alt {
-  background-color: var(--light-bg-alt);
-  color: var(--light-text);
+  background-color: #f5f5f7;
+  color: #1d1d1f;
 }
 
 .apple-card {
-  background: var(--light-bg-alt);
-  border: 1px solid var(--light-border);
+  background: #f5f5f7;
+  border: 1px solid rgba(0, 0, 0, 0.04);
   transition:
-    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 0.35s ease,
-    border-color 0.35s ease,
-    box-shadow 0.42s ease;
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.3s ease,
+    box-shadow 0.38s ease;
 }
 
 .apple-card:hover {
-  transform: translateY(-4px);
-  border-color: var(--border-hover);
-  box-shadow: 0 22px 44px -22px rgba(0, 0, 0, 0.65);
+  transform: translateY(-2px);
+  background: #efeff2;
+  box-shadow: 0 18px 36px -22px rgba(0, 0, 0, 0.12);
 }
 
 .apple-white-tile {
-  background: var(--surface);
-  border: 1px solid var(--border-subtle);
-  box-shadow: 0 12px 32px -18px rgba(0, 0, 0, 0.45);
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  box-shadow: 0 10px 28px -18px rgba(0, 0, 0, 0.08);
   transition:
-    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.35s ease,
-    box-shadow 0.42s ease;
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.38s ease;
 }
 
 .apple-white-tile:hover {
-  transform: translateY(-4px);
-  border-color: var(--border-hover);
-  box-shadow: 0 24px 48px -20px rgba(0, 0, 0, 0.65);
+  transform: translateY(-2px);
+  box-shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.12);
 }
 
 .text-luminous-dark {
@@ -221,12 +260,12 @@ h4,
   color: transparent;
 }
 
-/* Subtle technical grid background */
+/* Subtle architectural grid background */
 .tech-grid-bg {
   background-image:
-    linear-gradient(to right, rgba(145, 175, 255, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(145, 175, 255, 0.045) 1px, transparent 1px);
-  background-size: 64px 64px;
+    linear-gradient(to right, rgba(255, 255, 255, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+  background-size: clamp(36px, 4vw, 58px) clamp(36px, 4vw, 58px);
 }
 
 /* Focus visibility for WCAG 2.2 AA */
@@ -397,6 +436,16 @@ h4,
   }
 }
 
+@keyframes titanium-shimmer {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
 .animate-logo-marquee {
   animation: marquee-scroll 26s linear infinite;
 }
@@ -413,6 +462,11 @@ h4,
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .text-luminous,
+  .text-shader-apple,
+  .text-shader-dark {
+    animation: none !important;
   }
   .animate-atmosphere,
   .animate-corona,
@@ -440,9 +494,9 @@ h4,
   background: var(--bg-primary);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(145, 175, 255, 0.22);
+  background: rgba(255, 255, 255, 0.18);
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(145, 175, 255, 0.42);
+  background: rgba(245, 245, 247, 0.38);
 }

@@ -61,7 +61,7 @@ export function WorkInteractiveShowcase() {
     <div>
       <div className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <span className="text-xs font-medium text-[#C4ABE4]">
+          <span className="text-xs font-medium text-[#E5E5EA]">
             Interactive previews
           </span>
           <h2 className="mt-2 font-display text-2xl font-semibold text-[#FFFFFF] sm:text-3xl">
@@ -70,7 +70,7 @@ export function WorkInteractiveShowcase() {
         </div>
         <Link
           href={current.href}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#C4ABE4] hover:text-[#EDE5FA]"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#E5E5EA] hover:text-[#F5F5F7]"
         >
           Open full {current.label} case study <ArrowRight className="h-4 w-4" />
         </Link>
@@ -87,15 +87,15 @@ export function WorkInteractiveShowcase() {
               onClick={() => setActive(demo.id)}
               className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition ${
                 isSelected
-                  ? "border-[#C4ABE4]/65 bg-[#26164A] shadow-[0_0_28px_-10px_rgba(196,171,228,0.45)]"
-                  : "border-[rgba(196,171,228,0.13)] bg-[#0B061B]/80 hover:border-[#C4ABE4]/35"
+                  ? "border-white/65 bg-[#1D1D1F] shadow-[0_0_28px_-10px_rgba(255,255,255,0.45)]"
+                  : "border-[rgba(255,255,255,0.13)] bg-[#111112]/80 hover:border-white/35"
               }`}
             >
               <span
                 className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
                   isSelected
-                    ? "border-[#C4ABE4] bg-[#8B5CF6]/20 text-[#EDE5FA]"
-                    : "border-[rgba(196,171,228,0.16)] bg-[#030108] text-[#C4ABE4]"
+                    ? "border-white bg-white/10 text-[#F5F5F7]"
+                    : "border-[rgba(255,255,255,0.16)] bg-[#000000] text-[#E5E5EA]"
                 }`}
               >
                 <Icon className="h-4 w-4" />
@@ -104,7 +104,7 @@ export function WorkInteractiveShowcase() {
                 <div className="font-display text-sm font-semibold text-[#FFFFFF]">
                   {demo.label}
                 </div>
-                <div className="mt-0.5 text-xs text-[#A89DC2]">{demo.subtitle}</div>
+                <div className="mt-0.5 text-xs text-[#A1A1A6]">{demo.subtitle}</div>
               </div>
             </button>
           );

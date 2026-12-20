@@ -20,8 +20,8 @@ interface RevealProps {
 export function Reveal({
   children,
   delay = 0,
-  y = 28,
-  scale = 0.975,
+  y = 22,
+  scale = 0.98,
   className = "",
 }: RevealProps) {
   const prefersReduced = useReducedMotion();
@@ -32,11 +32,45 @@ export function Reveal({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y, scale, filter: "blur(6px)" }}
+      initial={{ opacity: 0, y, scale, filter: "blur(8px)" }}
       whileInView={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-      viewport={{ once: true, amount: 0.14 }}
+      viewport={{ once: true, amount: 0.1 }}
       transition={{
-        duration: 0.72,
+        duration: 0.82,
+        delay,
+        ease: [0.22, 1, 0.36, 1],
+      }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/**
+ * Apple Keynote-style text blur fade-in reveal for headlines and banners.
+ */
+export function TextBlurReveal({
+  children,
+  delay = 0,
+  className = "",
+}: {
+  children: React.ReactNode;
+  delay?: number;
+  className?: string;
+}) {
+  const prefersReduced = useReducedMotion();
+  if (prefersReduced) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 16, filter: "blur(10px)" }}
+      whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+      viewport={{ once: true, amount: 0.2 }}
+      transition={{
+        duration: 0.9,
         delay,
         ease: [0.22, 1, 0.36, 1],
       }}
@@ -116,6 +150,81 @@ export function ScrollZoomMedia({
         {children}
       </motion.div>
     </div>
+  );
+}
+
+export function ParallaxLayer({
+  children,
+  offset = 24,
+  scaleFrom = 0.97,
+  className = "",
+}: {
+  children: React.ReactNode;
+  offset?: number;
+  scaleFrom?: number;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const prefersReduced = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start end", "end start"],
+  });
+
+  const y = useTransform(scrollYProgress, [0, 0.5, 1], [offset, 0, -offset]);
+  const scale = useTransform(
+    scrollYProgress,
+    [0, 0.45, 1],
+    [scaleFrom, 1, 1]
+  );
+
+  if (prefersReduced) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <div ref={ref} className={className}>
+      <motion.div style={{ y, scale }} className="will-change-transform">
+        {children}
+      </motion.div>
+    </div>
+  );
+}
+
+export function HeroContentParallax({
+  children,
+  yExit = -42,
+  className = "",
+}: {
+  children: React.ReactNode;
+  yExit?: number;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const prefersReduced = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start start", "end start"],
+  });
+
+  const y = useTransform(scrollYProgress, [0, 1], [0, yExit]);
+  const opacity = useTransform(scrollYProgress, [0, 0.88], [1, 0.25]);
+
+  if (prefersReduced) {
+    return <div className={className}>{children}</div>;
+  }
+
+  return (
+    <motion.div
+      ref={ref}
+      initial={{ opacity: 0, y: 20, filter: "blur(6px)" }}
+      animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+      transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1] }}
+      style={{ y, opacity }}
+      className={`will-change-transform ${className}`}
+    >
+      {children}
+    </motion.div>
   );
 }
 

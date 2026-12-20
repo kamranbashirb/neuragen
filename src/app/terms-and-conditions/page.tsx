@@ -11,15 +11,15 @@ export const metadata: Metadata = {
 export default function TermsPage() {
   return (
     <section className="mx-auto max-w-[900px] px-5 pb-24 pt-36 sm:px-8 sm:pt-44">
-      <span className="font-mono-tech text-[11px] text-[#C4ABE4]">
+      <span className="font-mono-tech text-[11px] text-[#E5E5EA]">
         LEGAL & TRANSPARENCY
       </span>
       <h1 className="text-service mt-4 text-[#FFFFFF]">
         Terms & Conditions
       </h1>
-      <p className="mt-3 text-xs text-[#70648A]">Last updated: November 2026</p>
+      <p className="mt-3 text-xs text-[#86868B]">Last updated: November 2026</p>
 
-      <div className="mt-10 space-y-8 text-[15.5px] leading-relaxed text-[#A89DC2]">
+      <div className="mt-10 space-y-8 text-[15.5px] leading-relaxed text-[#A1A1A6]">
         <section>
           <h2 className="font-display text-xl font-semibold text-[#FFFFFF]">
             1. Scope of Website Information
@@ -64,7 +64,7 @@ export default function TermsPage() {
             Questions regarding these terms may be sent to{" "}
             <a
               href={`mailto:${SITE_CONFIG.email}`}
-              className="text-[#C4ABE4] underline"
+              className="text-[#E5E5EA] underline"
             >
               {SITE_CONFIG.email}
             </a>

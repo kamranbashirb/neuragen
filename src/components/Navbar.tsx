@@ -11,6 +11,7 @@ import {
   BrainCircuit,
   Calendar,
   ChevronDown,
+  ChevronRight,
   Code2,
   Layers,
   Menu,
@@ -18,7 +19,6 @@ import {
   X,
 } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
-import { ThemeSwitcher } from "./ThemeProvider";
 import { SoundToggle } from "./SoundExperienceProvider";
 import { SERVICE_DIVISIONS, SITE_CONFIG, SOLUTION_NAV_ITEMS } from "@/data/site";
 import { trackEvent } from "@/lib/analytics";
@@ -32,17 +32,10 @@ const DIVISION_ICONS = {
   AudioWaveform,
 };
 
-const COMPACT_TOP_LINKS = [
+const NAV_LINKS = [
   { label: "Work", href: "/work" },
   { label: "Tools", href: "/tools" },
-  { label: "About", href: "/about" },
-];
-
-const MOBILE_LINKS = [
-  { label: "Work & Demos", href: "/work" },
-  { label: "Free Tools", href: "/tools" },
-  { label: "BI Templates", href: "/templates" },
-  { label: "Studio Stack", href: "/stack" },
+  { label: "Templates", href: "/templates" },
   { label: "Insights", href: "/insights" },
   { label: "About", href: "/about" },
   { label: "Contact", href: "/contact" },
@@ -50,9 +43,7 @@ const MOBILE_LINKS = [
 
 export function Navbar() {
   const pathname = usePathname();
-  const [scrolled, setScrolled] = useState(false);
   const [openMenu, setOpenMenu] = useState<"services" | "solutions" | null>(null);
-  const [hoveredNav, setHoveredNav] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileAccordion, setMobileAccordion] = useState<"services" | "solutions" | null>(null);
   const [prevPathname, setPrevPathname] = useState(pathname);
@@ -64,13 +55,6 @@ export function Navbar() {
     setOpenMenu(null);
     setMobileOpen(false);
   }
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 18);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? "hidden" : "";
@@ -108,137 +92,93 @@ export function Navbar() {
 
   return (
     <>
+      {/* Exact Apple-style full-width translucent frosted global nav (48px) */}
       <header
         ref={navRef}
-        className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
-          scrolled
-            ? "border-b border-[var(--border-subtle)] bg-[var(--bg-primary)]/85 backdrop-blur-2xl"
-            : "bg-gradient-to-b from-[var(--bg-primary)]/75 to-transparent"
-        }`}
+        className="fixed inset-x-0 top-0 z-50 border-b border-white/[0.08] bg-black/74 backdrop-blur-xl backdrop-saturate-150"
       >
-        <div className="mx-auto flex h-[74px] max-w-[1240px] items-center justify-between px-5 sm:px-8">
-          {/* Mobile Left Logo */}
+        <div className="mx-auto flex h-[48px] max-w-[1024px] items-center justify-between px-4 sm:px-6">
           <Link
             href="/"
             aria-label="NeuraGen Home"
-            className="relative z-10 flex items-center focus-visible:rounded-md lg:hidden"
+            className="flex items-center focus-visible:rounded-md"
           >
-            <BrandLogo variant="mobile" />
+            <BrandLogo variant="desktop" className="hidden sm:inline-flex" />
+            <BrandLogo variant="mobile" className="inline-flex sm:hidden" />
           </Link>
 
-          <div className="hidden w-32 xl:block" aria-hidden="true" />
-
-          {/* Unified Centered Capsule Bar matching Hero Reference */}
+          {/* Centered Apple-style 12px Nav Row */}
           <nav
             aria-label="Primary Navigation"
-            className="hidden items-center gap-4 rounded-full border border-[var(--border-subtle)] bg-[var(--surface)]/55 px-4 py-1.5 shadow-[0_12px_40px_-16px_rgba(0,0,0,0.85)] backdrop-blur-xl lg:flex"
+            className="hidden items-center gap-6 lg:flex"
           >
-            <Link
-              href="/"
-              aria-label="NeuraGen Home"
-              className="flex items-center pr-1 focus-visible:rounded-md"
+            <div
+              className="relative"
+              onMouseEnter={() => handleOpen("services")}
+              onMouseLeave={handleScheduleClose}
             >
-              <BrandLogo variant="desktop" />
-            </Link>
-
-            <span className="h-4 w-px bg-[var(--border-subtle)]" aria-hidden="true" />
+              <Link
+                href="/services"
+                aria-expanded={openMenu === "services"}
+                onFocus={() => handleOpen("services")}
+                className={`inline-flex items-center gap-1 py-2 text-[12px] font-normal tracking-[-0.01em] transition-colors ${
+                  isActive("/services")
+                    ? "text-white"
+                    : "text-[#E8E8ED]/80 hover:text-white"
+                }`}
+              >
+                Services
+                <ChevronDown
+                  className={`h-3 w-3 opacity-70 transition-transform duration-200 ${
+                    openMenu === "services" ? "rotate-180" : ""
+                  }`}
+                />
+              </Link>
+            </div>
 
             <div
-              className="flex items-center gap-0.5"
-              onMouseLeave={() => setHoveredNav(null)}
+              className="relative"
+              onMouseEnter={() => handleOpen("solutions")}
+              onMouseLeave={handleScheduleClose}
             >
-              {/* Services Dropdown */}
-              <div
-                className="relative"
-                onMouseEnter={() => {
-                  handleOpen("services");
-                  setHoveredNav("/services");
-                }}
-                onMouseLeave={handleScheduleClose}
+              <Link
+                href="/solutions"
+                aria-expanded={openMenu === "solutions"}
+                onFocus={() => handleOpen("solutions")}
+                className={`inline-flex items-center gap-1 py-2 text-[12px] font-normal tracking-[-0.01em] transition-colors ${
+                  isActive("/solutions")
+                    ? "text-white"
+                    : "text-[#E8E8ED]/80 hover:text-white"
+                }`}
               >
-                {(hoveredNav === "/services" || (!hoveredNav && isActive("/services"))) && (
-                  <motion.span
-                    layoutId="nav-capsule-pill"
-                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                    className="absolute inset-0 rounded-full bg-[var(--surface-elevated)]"
-                  />
-                )}
-                <Link
-                  href="/services"
-                  aria-expanded={openMenu === "services"}
-                  onFocus={() => handleOpen("services")}
-                  className={`relative z-10 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors ${
-                    isActive("/services") || hoveredNav === "/services"
-                      ? "text-white"
-                      : "text-[var(--text-secondary)]"
+                Solutions
+                <ChevronDown
+                  className={`h-3 w-3 opacity-70 transition-transform duration-200 ${
+                    openMenu === "solutions" ? "rotate-180" : ""
                   }`}
-                >
-                  Services
-                  <ChevronDown
-                    className={`h-3 w-3 transition-transform duration-200 ${
-                      openMenu === "services" ? "rotate-180 text-[var(--blue-primary)]" : ""
-                    }`}
-                  />
-                </Link>
-              </div>
+                />
+              </Link>
+            </div>
 
-              {/* Solutions Dropdown */}
-              <div
-                className="relative"
-                onMouseEnter={() => {
-                  handleOpen("solutions");
-                  setHoveredNav("/solutions");
-                }}
-                onMouseLeave={handleScheduleClose}
+            {NAV_LINKS.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`py-2 text-[12px] font-normal tracking-[-0.01em] transition-colors ${
+                  isActive(item.href)
+                    ? "text-white"
+                    : "text-[#E8E8ED]/80 hover:text-white"
+                }`}
               >
-                {(hoveredNav === "/solutions" || (!hoveredNav && isActive("/solutions"))) && (
-                  <motion.span
-                    layoutId="nav-capsule-pill"
-                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                    className="absolute inset-0 rounded-full bg-[var(--surface-elevated)]"
-                  />
-                )}
-                <Link
-                  href="/solutions"
-                  aria-expanded={openMenu === "solutions"}
-                  onFocus={() => handleOpen("solutions")}
-                  className={`relative z-10 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors ${
-                    isActive("/solutions") || hoveredNav === "/solutions"
-                      ? "text-white"
-                      : "text-[var(--text-secondary)]"
-                  }`}
-                >
-                  Solutions
-                  <ChevronDown
-                    className={`h-3 w-3 transition-transform duration-200 ${
-                      openMenu === "solutions" ? "rotate-180 text-[var(--blue-primary)]" : ""
-                    }`}
-                  />
-                </Link>
-              </div>
+                {item.label}
+              </Link>
+            ))}
+          </nav>
 
-              {COMPACT_TOP_LINKS.map((item) => {
-                const active = hoveredNav === item.href || (!hoveredNav && isActive(item.href));
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onMouseEnter={() => setHoveredNav(item.href)}
-                    className={`relative rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors ${
-                      active ? "text-white" : "text-[var(--text-secondary)]"
-                    }`}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="nav-capsule-pill"
-                        transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                        className="absolute inset-0 rounded-full bg-[var(--surface-elevated)]"
-                      />
-                    )}
-                    <span className="relative z-10">{item.label}</span>
-                  </Link>
-                );
-              })}
+          {/* Right Utility Controls */}
+          <div className="flex items-center gap-2.5">
+            <div className="hidden sm:block">
+              <SoundToggle compact />
             </div>
 
             <Link
@@ -246,85 +186,71 @@ export function Navbar() {
               onClick={() =>
                 trackEvent("cta_click", { location: "navbar", label: "Get a Quote" })
               }
-              className="ml-2 inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hover)] bg-[#26164A]/70 px-4 py-1.5 text-[12.5px] font-medium text-white transition hover:bg-[#331F62]"
+              className="hidden rounded-full bg-[#F5F5F7] px-3.5 py-1 text-[12px] font-medium text-black transition hover:bg-white lg:inline-flex"
             >
-              <span>Get a Quote</span>
+              Get a Quote
             </Link>
-          </nav>
-
-          {/* Subtle Right Sound & Theme Controls */}
-          <div className="flex items-center gap-2">
-            <div className="hidden items-center gap-1.5 md:flex">
-              <SoundToggle compact />
-              <ThemeSwitcher compact />
-            </div>
 
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
               aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
               aria-expanded={mobileOpen}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)]/80 text-[var(--text-white)] transition hover:border-[var(--border-hover)] lg:hidden"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#F5F5F7] transition hover:bg-white/10 lg:hidden"
             >
-              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
           </div>
         </div>
 
-        {/* Desktop Mega Dropdowns */}
+        {/* Apple-style Frosted Full-Width Curtain Dropdowns */}
         <AnimatePresence>
           {openMenu === "services" && (
             <motion.div
               key="dropdown-services"
-              initial={{ opacity: 0, y: -8 }}
+              initial={{ opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.2, ease: "easeOut" }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               onMouseEnter={() => handleOpen("services")}
               onMouseLeave={handleScheduleClose}
-              className="hidden border-y border-[var(--border-subtle)] bg-[var(--bg-secondary)]/96 backdrop-blur-2xl lg:block"
+              className="hidden border-b border-white/10 bg-[#161617]/96 backdrop-blur-2xl lg:block"
             >
-              <div className="mx-auto max-w-[1200px] px-8 py-7">
-                <div className="mb-4 flex items-center justify-between">
-                  <span className="text-xs font-medium text-[var(--text-muted)]">
-                    Six Studio Disciplines
+              <div className="mx-auto max-w-[1024px] px-6 py-8">
+                <div className="mb-5 flex items-center justify-between">
+                  <span className="text-[12px] font-medium text-[#86868B]">
+                    Explore NeuraGen Services
                   </span>
                   <Link
                     href="/services"
-                    className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--blue-primary)] hover:text-white"
+                    className="inline-flex items-center gap-0.5 text-[12px] font-normal text-[#F5F5F7] hover:underline"
                   >
-                    View all 28 services <ArrowRight className="h-3.5 w-3.5" />
+                    View all 28 services <ChevronRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>
 
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-3 gap-5">
                   {SERVICE_DIVISIONS.map((div) => {
                     const Icon = DIVISION_ICONS[div.iconName];
                     return (
-                      <div
-                        key={div.id}
-                        className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)]/60 p-4 transition-colors hover:border-[var(--border-hover)]"
-                      >
-                        <Link href={div.href} className="group flex items-start gap-3">
-                          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--blue-primary)]">
-                            <Icon className="h-4 w-4" />
-                          </span>
+                      <div key={div.id} className="space-y-2">
+                        <Link href={div.href} className="group flex items-start gap-2.5">
+                          <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#A1A1A6] group-hover:text-white" />
                           <div>
-                            <div className="flex items-center gap-1.5 text-[14px] font-semibold text-white group-hover:text-[var(--blue-primary)]">
+                            <div className="text-[13px] font-semibold text-[#F5F5F7] group-hover:text-white">
                               {div.title}
-                              <ArrowRight className="h-3 w-3 opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100" />
                             </div>
-                            <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
+                            <p className="mt-0.5 text-[12px] leading-snug text-[#86868B]">
                               {div.shortDesc}
                             </p>
                           </div>
                         </Link>
-                        <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[var(--border-subtle)] pt-2.5">
-                          {div.featuredLinks.slice(0, 4).map((lnk) => (
+                        <div className="flex flex-wrap gap-x-3 gap-y-1 pl-6">
+                          {div.featuredLinks.slice(0, 3).map((lnk) => (
                             <Link
                               key={lnk.href}
                               href={lnk.href}
-                              className="rounded-md bg-[var(--bg-primary)] px-2 py-0.5 text-[11.5px] text-[var(--text-secondary)] transition hover:text-white"
+                              className="text-[11.5px] text-[#A1A1A6] hover:text-white"
                             >
                               {lnk.label}
                             </Link>
@@ -341,49 +267,47 @@ export function Navbar() {
           {openMenu === "solutions" && (
             <motion.div
               key="dropdown-solutions"
-              initial={{ opacity: 0, y: -8 }}
+              initial={{ opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.2, ease: "easeOut" }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               onMouseEnter={() => handleOpen("solutions")}
               onMouseLeave={handleScheduleClose}
-              className="hidden border-y border-[var(--border-subtle)] bg-[var(--bg-secondary)]/96 backdrop-blur-2xl lg:block"
+              className="hidden border-b border-white/10 bg-[#161617]/96 backdrop-blur-2xl lg:block"
             >
-              <div className="mx-auto max-w-[1200px] px-8 py-7">
-                <div className="mb-4 flex items-center justify-between">
-                  <span className="text-xs font-medium text-[var(--text-muted)]">
-                    Tailored By Team &amp; Stage
+              <div className="mx-auto max-w-[1024px] px-6 py-8">
+                <div className="mb-5 flex items-center justify-between">
+                  <span className="text-[12px] font-medium text-[#86868B]">
+                    Solutions by Team
                   </span>
-                  <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-5">
                     <Link
-                      href="/templates"
-                      className="text-[13px] font-medium text-[var(--text-secondary)] hover:text-white"
+                      href="/stack"
+                      className="text-[12px] text-[#A1A1A6] hover:text-white"
                     >
-                      BI Templates
+                      Studio Stack
                     </Link>
                     <Link
                       href="/solutions"
-                      className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--blue-primary)] hover:text-white"
+                      className="inline-flex items-center gap-0.5 text-[12px] text-[#F5F5F7] hover:underline"
                     >
-                      All solutions <ArrowRight className="h-3.5 w-3.5" />
+                      All solutions <ChevronRight className="h-3.5 w-3.5" />
                     </Link>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-3.5">
+                <div className="grid grid-cols-3 gap-5">
                   {SOLUTION_NAV_ITEMS.map((sol) => (
                     <Link
                       key={sol.href}
                       href={sol.href}
-                      className="group rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)]/60 p-4 transition-all hover:border-[var(--border-hover)] hover:bg-[var(--surface-elevated)]/80"
+                      className="group rounded-xl p-2 transition hover:bg-white/[0.04]"
                     >
-                      <div className="flex items-center justify-between text-[14px] font-semibold text-white group-hover:text-[var(--blue-primary)]">
+                      <div className="flex items-center justify-between text-[13px] font-semibold text-[#F5F5F7] group-hover:text-white">
                         {sol.title}
-                        <ArrowRight className="h-3.5 w-3.5 text-[var(--blue-primary)] transition-transform group-hover:translate-x-0.5" />
+                        <ChevronRight className="h-3.5 w-3.5 opacity-60" />
                       </div>
-                      <p className="mt-1.5 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
-                        {sol.desc}
-                      </p>
+                      <p className="mt-1 text-[12px] text-[#86868B]">{sol.desc}</p>
                     </Link>
                   ))}
                 </div>
@@ -393,7 +317,7 @@ export function Navbar() {
         </AnimatePresence>
       </header>
 
-      {/* Fullscreen Mobile Navigation Overlay */}
+      {/* Fullscreen Mobile Navigation */}
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
@@ -401,86 +325,79 @@ export function Navbar() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            className="fixed inset-0 z-40 overflow-y-auto bg-[var(--bg-primary)]/98 px-6 pb-12 pt-24 backdrop-blur-2xl lg:hidden"
+            transition={{ duration: 0.22 }}
+            className="fixed inset-0 z-40 overflow-y-auto bg-[#161617]/98 px-6 pb-12 pt-20 backdrop-blur-2xl lg:hidden"
           >
-            <nav aria-label="Mobile Navigation" className="mx-auto max-w-lg space-y-2">
+            <nav aria-label="Mobile Navigation" className="mx-auto max-w-md space-y-1">
               <Link
                 href="/"
-                className="block rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)]/55 px-4 py-3.5 text-lg font-medium text-white"
+                className="block border-b border-white/10 py-3.5 text-xl font-semibold text-[#F5F5F7]"
               >
                 Home
               </Link>
 
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)]/55">
+              <div className="border-b border-white/10">
                 <button
                   type="button"
                   onClick={() =>
                     setMobileAccordion((p) => (p === "services" ? null : "services"))
                   }
-                  className="flex w-full items-center justify-between px-4 py-3.5 text-left text-lg font-medium text-white"
+                  className="flex w-full items-center justify-between py-3.5 text-left text-xl font-semibold text-[#F5F5F7]"
                 >
                   <span>Services</span>
                   <ChevronDown
-                    className={`h-5 w-5 text-[var(--blue-primary)] transition-transform ${
+                    className={`h-5 w-5 text-[#86868B] transition-transform ${
                       mobileAccordion === "services" ? "rotate-180" : ""
                     }`}
                   />
                 </button>
                 {mobileAccordion === "services" && (
-                  <div className="space-y-2 border-t border-[var(--border-subtle)] px-4 py-3">
+                  <div className="space-y-2 pb-4 pl-2">
                     <Link
                       href="/services"
-                      className="block py-1 text-sm font-medium text-[var(--blue-primary)]"
+                      className="block py-1 text-sm font-medium text-[#F5F5F7]"
                     >
-                      All Service Divisions →
+                      All 28 Services →
                     </Link>
                     {SERVICE_DIVISIONS.map((div) => (
                       <Link
                         key={div.id}
                         href={div.href}
-                        className="block rounded-lg bg-[var(--bg-primary)] px-3 py-2 text-sm text-white"
+                        className="block py-1.5 text-sm text-[#E8E8ED]"
                       >
-                        <div className="font-medium">{div.title}</div>
-                        <div className="text-xs text-[var(--text-secondary)]">
-                          {div.shortDesc}
-                        </div>
+                        {div.title}
                       </Link>
                     ))}
                   </div>
                 )}
               </div>
 
-              {MOBILE_LINKS.map((item) => (
+              {NAV_LINKS.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="block rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)]/55 px-4 py-3.5 text-lg font-medium text-white"
+                  className="block border-b border-white/10 py-3.5 text-xl font-semibold text-[#F5F5F7]"
                 >
                   {item.label}
                 </Link>
               ))}
 
-              <div className="space-y-3 pt-4">
-                <div className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)]/55 px-4 py-3">
-                  <span className="text-sm text-[var(--text-secondary)]">Theme</span>
-                  <ThemeSwitcher />
-                </div>
-                <div className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)]/55 px-4 py-3">
-                  <span className="text-sm text-[var(--text-secondary)]">Sound</span>
+              <div className="space-y-3 pt-6">
+                <div className="flex items-center justify-between py-2">
+                  <span className="text-sm text-[#A1A1A6]">Sound</span>
                   <SoundToggle />
                 </div>
                 <a
                   href={SITE_CONFIG.bookingUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex w-full items-center justify-center gap-2 rounded-full border border-[var(--border-hover)] bg-[var(--surface)] px-6 py-3 text-sm font-semibold text-white"
+                  className="flex w-full items-center justify-center gap-2 rounded-full border border-white/30 py-3 text-sm font-medium text-[#F5F5F7]"
                 >
-                  <Calendar className="h-4 w-4 text-[var(--blue-primary)]" /> Book a Discovery Call
+                  <Calendar className="h-4 w-4" /> Book a Discovery Call
                 </a>
                 <Link
                   href="/contact"
-                  className="flex w-full items-center justify-center gap-2 rounded-full bg-white px-6 py-3.5 text-base font-semibold text-[#030108]"
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-[#F5F5F7] py-3 text-sm font-medium text-black"
                 >
                   Get a Quote <ArrowRight className="h-4 w-4" />
                 </Link>

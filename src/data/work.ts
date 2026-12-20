@@ -57,7 +57,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     summary:
       "A retrieval-grounded AI workspace connecting multi-format technical manuals, policy records, and workflow actions with source citations.",
     servicesDelivered: ["AI Development", "AI Agents", "UI/UX Design"],
-    accentHue: "#8B5CF6",
+    accentHue: "#0071E3",
     overview:
       "Helios is a studio-built conceptual demonstration illustrating how NeuraGen architects reliable, citation-first AI knowledge assistants for operations and support teams.",
     context:
@@ -106,7 +106,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     summary:
       "Structured object detection, polygon segmentation, and automated QA validation blueprint for visual inspection models.",
     servicesDelivered: ["Data Annotation", "Computer Vision", "Data Quality Assurance"],
-    accentHue: "#C4ABE4",
+    accentHue: "#2997FF",
     overview:
       "VisionGuard demonstrates NeuraGen's end-to-end data curation, spatial labeling, and visual QA workflow for computer vision engineering teams.",
     context:
@@ -155,7 +155,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     summary:
       "A modern multi-workspace SaaS architecture featuring role-based access, subscription flows, and an illuminated dark-mode interface.",
     servicesDelivered: ["SaaS Development", "Web Development", "UI/UX Design"],
-    accentHue: "#EDE5FA",
+    accentHue: "#F5F5F7",
     overview:
       "Nexus showcases how NeuraGen combines product engineering, clean information architecture, and subtle motion into a cohesive B2B SaaS platform.",
     context:
@@ -203,7 +203,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     summary:
       "A midnight-spectrum component library, wireframe-to-UI architecture, and accessibility-first token system for technical products.",
     servicesDelivered: ["UI/UX Design", "Product Design"],
-    accentHue: "#C4ABE4",
+    accentHue: "#2997FF",
     overview:
       "Orbital demonstrates how NeuraGen builds cohesive design languages that scale cleanly from early wireframes to production React components.",
     context:
@@ -236,7 +236,7 @@ export const CASE_STUDIES: CaseStudy[] = [
       { label: "Design States", value: "6 / comp", detail: "Default, hover, focus, active, empty, error" },
     ],
     visualHighlights: [
-      { label: "Surface Elevation Scale", caption: "Layered #030108 to #26164A surfaces with crisp 13% borders." },
+      { label: "Surface Elevation Scale", caption: "Layered #000000 to #1D1D1F surfaces with crisp 12% borders." },
       { label: "Accessible Focus States", caption: "High-visibility keyboard rings across dark cards and controls." },
     ],
     relatedSlugs: ["nexus-saas-command", "aether-commerce-core"],
@@ -252,7 +252,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     summary:
       "An interactive executive intelligence dashboard turning multi-source operational feeds into clean cohort, pipeline, and KPI clarity.",
     servicesDelivered: ["Business Intelligence", "Data Analytics", "Dashboard Development"],
-    accentHue: "#8B5CF6",
+    accentHue: "#0071E3",
     overview:
       "Meridian illustrates NeuraGen's approach to Business Intelligence: replacing cluttered spreadsheets with fast, decision-focused visual storytelling.",
     context:
@@ -301,7 +301,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     summary:
       "Interactive gameplay SFX, spatial ambience, and parameter-driven adaptive audio architecture built for sci-fi and atmospheric worlds.",
     servicesDelivered: ["Game Audio", "Audio Implementation", "Sonic Branding"],
-    accentHue: "#EDE5FA",
+    accentHue: "#F5F5F7",
     overview:
       "Echoes of Eclipse showcases NeuraGen's Sound & Interactive Audio division—pairing expressive synthesis with Wwise/FMOD-ready event logic.",
     context:
@@ -350,7 +350,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     summary:
       "A cohesive acoustic vocabulary for AI assistants and digital products: wake chimes, thinking textures, confirmation cues, and sonic logos.",
     servicesDelivered: ["AI & Tech Sound Design", "UI/UX Sound Design", "Sonic Branding"],
-    accentHue: "#C4ABE4",
+    accentHue: "#2997FF",
     overview:
       "SynthVoice demonstrates how thoughtful sound design humanizes AI interactions and reinforces brand recall across software and smart devices.",
     context:
@@ -399,7 +399,7 @@ export const CASE_STUDIES: CaseStudy[] = [
     summary:
       "A high-speed headless storefront paired with catalog attribute normalization and automated fulfillment webhook orchestration.",
     servicesDelivered: ["Web Development", "API Integration", "Data Labeling"],
-    accentHue: "#8B5CF6",
+    accentHue: "#0071E3",
     overview:
       "Aether illustrates how NeuraGen bridges modern frontend engineering, resilient API middleware, and clean catalog data.",
     context:
