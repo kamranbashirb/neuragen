@@ -416,7 +416,7 @@ export function generateNeuraGenReply(params: {
 
   if (!lastUser) {
     return {
-      text: `Hey! Welcome to NeuraGen. Ask me about our 28 services, pricing & pilot workflow, free tools, or just tell me where you'd like to go on the site.`,
+      text: `Hey, I'm Soy. What are you looking to build or explore today?`,
       suggestedLinks: [
         { label: "Explore All Services", href: "/services" },
         { label: "Try Free AI Tools", href: "/tools" },
@@ -476,13 +476,13 @@ export function generateNeuraGenReply(params: {
   ) {
     const pageHint =
       currentPath !== "/"
-        ? ` Looks like you're browsing \`${currentPath}\` right now.`
+        ? ` Looks like you're checking out \`${currentPath}\`.`
         : "";
     return {
       text:
         mode === "voice"
-          ? `Hey there, welcome to NeuraGen! You can ask me anything about what we build—from AI agents and data annotation to web apps, dashboards, or game audio—or just ask me to open any page.`
-          : `Hey! Great to have you here.${pageHint} I'm **Soy**, your NeuraGen studio AI.\n\nYou can ask me anything about our **28 services**, pricing & calibration pilots, team & remote model, or just say *"take me to Game Audio"* or *"open the ROI calculator"* and I'll take you right there.`,
+          ? `Hey! I'm Soy from NeuraGen. Good to have you here — what are you working on today?`
+          : `Hey! I'm **Soy** from NeuraGen.${pageHint} What are you working on, or what can I pull up for you?`,
       suggestedLinks: [
         { label: "All 28 Services", href: "/services" },
         { label: "Interactive Demos", href: "/work" },
@@ -525,8 +525,8 @@ export function generateNeuraGenReply(params: {
     return {
       text:
         mode === "voice"
-          ? `NeuraGen is based in India and operates 100 percent remotely for clients worldwide. We don't have a physical walk-in office in London or anywhere else—you can reach our team anytime on Contact.`
-          : `NeuraGen is based in **India** and operates **100% remotely** with clients worldwide—we don't maintain a physical walk-in office in London or any street storefront.\n\nBecause we're remote-first, we overlap smoothly across North America, Europe, the Middle East, and APAC time zones. Reach out anytime at **${SITE_CONFIG.email}** or book a slot on /contact.`,
+          ? `We're based in India and work 100% remotely with clients everywhere. No London or walk-in office — we just hop on calls across your time zone.`
+          : `We're based in **India** and run **100% remotely** with clients worldwide — no London office or physical storefront.\n\nWe overlap easily across US, Europe, Middle East, and APAC hours. You can message us anytime at **${SITE_CONFIG.email}** or grab a call on /contact.`,
       suggestedLinks: [
         { label: "Contact Us", href: "/contact" },
         { label: "About NeuraGen", href: "/about" },
@@ -543,8 +543,8 @@ export function generateNeuraGenReply(params: {
     return {
       text:
         mode === "voice"
-          ? `NeuraGen is based in India and operates 100% remotely worldwide. It was founded by Kamran Bashir to unite AI engineering, structured data, web software, business intelligence, and interactive sound in one cohesive studio.`
-          : `NeuraGen is based in **India** and operates **100% remotely worldwide** (with no London or UK office). Founded by **${FOUNDER_PROFILE.name}** (${FOUNDER_PROFILE.title}), the studio bridges AI, training data, web & SaaS engineering, UI/UX, analytics, and interactive sound under one roof.\n\nRead our full story on /about or connect directly via [LinkedIn](${FOUNDER_PROFILE.linkedinUrl}).`,
+          ? `Kamran Bashir founded NeuraGen here in India. We're a remote studio bringing AI, training data, web apps, design, analytics, and game audio under one roof.`
+          : `**${FOUNDER_PROFILE.name}** (${FOUNDER_PROFILE.title}) founded NeuraGen in **India** — we're a **100% remote** studio combining AI, training data, web & SaaS, UI/UX, BI, and interactive sound.\n\nYou can read the full story on /about or connect with him on [LinkedIn](${FOUNDER_PROFILE.linkedinUrl}).`,
       suggestedLinks: [
         { label: "About & Founder", href: "/about" },
         { label: "Our Tech Stack", href: "/stack" },
@@ -775,12 +775,12 @@ export function generateNeuraGenReply(params: {
     };
   }
 
-  // Intelligent conversational fallback — still helpful across general site topics!
+  // Intelligent conversational fallback — natural, human, concise
   return {
     text:
       mode === "voice"
-        ? `Got it! NeuraGen specializes in AI engineering, training data and computer vision, web and SaaS software, UI/UX design, BI dashboards, and game audio. Tell me a bit more about what you want to build—or tell me a page you'd like to visit.`
-        : `I'd love to point you to the exact right spot. Here at **NeuraGen**, we cover **AI & Agents**, **Data Annotation & Computer Vision**, **Web & SaaS**, **UI/UX Design**, **BI Dashboards**, and **Game/UI Audio**—plus free tools and downloadable BI templates.\n\nTry asking something specific like:\n- *"Can you help annotate video frames or text?"*\n- *"Take me to the ROI calculator"*\n- *"Draft a brief for a custom SaaS platform"*`,
+        ? `Tell me a bit more about what you're trying to build — AI, training data, a web app, design, dashboards, or game audio — and I'll point you straight to the right thing.`
+        : `Tell me a bit more about what you're working on! We cover **AI & Agents**, **Data & Vision**, **Web & SaaS**, **UI/UX**, **BI Dashboards**, and **Game Audio**.\n\nYou can also ask me to open any page — like *"take me to the ROI calculator"* or *"show me Game Audio"*.`,
     suggestedLinks: [
       { label: "Explore 28 Services", href: "/services" },
       { label: "Work & Live Demos", href: "/work" },
