@@ -74,7 +74,19 @@ float liquidDisp(vec3 p, float t, float energy, float wListen, float wSpeak) {
   float midAmp  = 0.036 + uBands.y * 0.072 + energy * 0.022 + speakBoost * 0.25;
   float highAmp = 0.012 + uBands.z * 0.048 + (wListen + wSpeak) * uAudio * 0.016;
 
-  return f1 * lowAmp + f2 * midAmp + f3 * highAmp;
+  // Smooth magnetic cursor distortion: pulls & ripples the liquid glass toward the pointer
+  float cursorMag = clamp(length(uMouse), 0.0, 1.0);
+  float cursorDisp = 0.0;
+  if (cursorMag > 0.005) {
+    vec3 cursorDir = normalize(vec3(uMouse.x * 1.15, -uMouse.y * 1.15, 0.72));
+    float align = max(0.0, dot(p, cursorDir));
+    float pull = pow(align, 3.2) * 0.092 * cursorMag;
+    float ripple = sin(align * 11.5 - t * 2.2) * pow(align, 2.2) * 0.022 * cursorMag;
+    // Subtract so positive pull pushes the liquid surface outward toward cursor
+    cursorDisp = -(pull + ripple);
+  }
+
+  return f1 * lowAmp + f2 * midAmp + f3 * highAmp + cursorDisp;
 }
 
 float mapSDF(vec3 p, float t, float energy, float wListen, float wSpeak) {

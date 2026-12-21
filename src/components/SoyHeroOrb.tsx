@@ -361,9 +361,18 @@ function SoyHeroOrbInner() {
     stiffness: 110,
     damping: 20,
   });
-  const tiltY = useSpring(useTransform(mouseX, [-1, 1], [-8, 8]), {
+  const tiltY = useSpring(useTransform(mouseX, [-1, 1], [-10, 10]), {
     stiffness: 110,
     damping: 20,
+  });
+  // Gentle magnetic drift toward cursor while staying anchored at center
+  const orbPullX = useSpring(useTransform(mouseX, [-1, 1], [-18, 18]), {
+    stiffness: 85,
+    damping: 18,
+  });
+  const orbPullY = useSpring(useTransform(mouseY, [-1, 1], [-12, 12]), {
+    stiffness: 85,
+    damping: 18,
   });
 
   // True 3D tilted elliptical orbit around the Soy orb (front arc in front, back arc behind)
@@ -402,6 +411,7 @@ function SoyHeroOrbInner() {
     let lastNow = performance.now();
     let rafId = 0;
 
+    let bobTime = 0;
     const place = () => {
       for (let i = 0; i < count; i++) {
         const el = orbitItemRefs.current[i];
@@ -410,7 +420,9 @@ function SoyHeroOrbInner() {
         const ex = Math.cos(a) * rx;
         const ey = Math.sin(a) * ry;
         const x = ex * cosT - ey * sinT;
-        const y = ex * sinT + ey * cosT;
+        // Subtle individual vertical breathing drift as each capsule orbits
+        const bob = Math.sin(bobTime * 1.15 + i * 1.4) * 5.5;
+        const y = ex * sinT + ey * cosT + bob;
 
         // Depth: sin(a) = -1 (far behind orb) → +1 (closest in front of orb)
         const depthRaw = Math.sin(a);
@@ -435,9 +447,10 @@ function SoyHeroOrbInner() {
     const tick = (now: number) => {
       const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) * 0.001));
       lastNow = now;
+      bobTime += dt;
 
       // Smoothly coast to a pause when hovering any capsule
-      const targetSpeed = orbitHoverRef.current ? 0 : 0.24;
+      const targetSpeed = orbitHoverRef.current ? 0 : 0.26;
       speed += (targetSpeed - speed) * (1 - Math.exp(-5.5 * dt));
       phase += dt * speed;
 
@@ -795,6 +808,40 @@ function SoyHeroOrbInner() {
           />
         </div>
 
+        {/* Ambient Slow-Drifting Studio Light Curtains */}
+        <motion.div
+          animate={
+            prefersReduced
+              ? undefined
+              : {
+                  x: ["-8%", "8%", "-8%"],
+                  opacity: [0.1, 0.22, 0.1],
+                }
+          }
+          transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
+          className="absolute -top-24 left-[18%] h-[420px] w-[520px] -rotate-[22deg] rounded-full blur-[120px] will-change-transform"
+          style={{
+            background:
+              "radial-gradient(ellipse 65% 55% at 50% 50%, rgba(255,255,255,0.28) 0%, transparent 72%)",
+          }}
+        />
+        <motion.div
+          animate={
+            prefersReduced
+              ? undefined
+              : {
+                  x: ["10%", "-10%", "10%"],
+                  opacity: [0.08, 0.18, 0.08],
+                }
+          }
+          transition={{ duration: 18, repeat: Infinity, ease: "easeInOut", delay: 2 }}
+          className="absolute bottom-[-80px] right-[12%] h-[380px] w-[540px] rotate-[18deg] rounded-full blur-[125px] will-change-transform"
+          style={{
+            background:
+              "radial-gradient(ellipse 65% 55% at 50% 50%, rgba(212,212,216,0.26) 0%, transparent 72%)",
+          }}
+        />
+
         {/* Neutral Monochrome Ambient Glass Sheen */}
         <motion.div
           animate={
@@ -851,15 +898,32 @@ function SoyHeroOrbInner() {
         </motion.p>
       </div>
 
-      {/* Full-Width Unobstructed Animated Gradient "NEURAGEN" Wordmark (lower & stretched wide) */}
+      {/* Bold Apple Display "NEURAGEN" Wordmark with animated gradient light glow */}
       <motion.div
         aria-hidden
         initial={prefersReduced ? false : { opacity: 0, y: 10, filter: "blur(8px)" }}
         animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-        transition={{ duration: 0.95, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-        className="pointer-events-none relative z-10 mt-6 flex w-full select-none flex-col items-center overflow-hidden px-3 text-center sm:mt-7"
+        transition={{ duration: 0.9, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+        className="pointer-events-none relative z-10 mt-3 flex w-full select-none flex-col items-center px-4 text-center sm:mt-4"
       >
-        <span className="text-shader-hero inline-block whitespace-nowrap font-display text-[clamp(2.15rem,9.6vw,7.4rem)] font-bold leading-[0.92] tracking-[0.06em] sm:tracking-[0.14em]">
+        {/* Soft sweeping gradient light bloom behind the bold wordmark */}
+        <motion.div
+          animate={
+            prefersReduced
+              ? undefined
+              : {
+                  x: ["-16%", "16%", "-16%"],
+                  opacity: [0.26, 0.52, 0.26],
+                }
+          }
+          transition={{ duration: 7.5, repeat: Infinity, ease: "easeInOut" }}
+          className="pointer-events-none absolute left-1/2 top-1/2 h-[110px] w-[min(92vw,720px)] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[56px] will-change-transform sm:h-[140px]"
+          style={{
+            background:
+              "radial-gradient(ellipse 70% 60% at 50% 50%, rgba(255,255,255,0.42) 0%, rgba(212,212,216,0.18) 45%, transparent 78%)",
+          }}
+        />
+        <span className="text-shader-hero relative z-10 inline-block whitespace-nowrap font-display text-[clamp(2.9rem,9.2vw,7rem)] font-bold leading-[0.94] tracking-[-0.042em]">
           NEURAGEN
         </span>
       </motion.div>
@@ -886,10 +950,40 @@ function SoyHeroOrbInner() {
           />
 
           {/* MIDDLE LAYER (z-10): Bigger, Monumental Neutral Apple Liquid-Glass Soy Orb */}
-          <div
+          <motion.div
             style={{ perspective: 1100 }}
+            animate={
+              prefersReduced
+                ? undefined
+                : isConnected
+                  ? { y: [-2, -6, -2] }
+                  : { y: [0, -5, 0] }
+            }
+            transition={{
+              duration: isConnected ? 5.2 : 7.8,
+              repeat: Infinity,
+              ease: "easeInOut",
+            }}
             className="relative z-10 flex items-center justify-center"
           >
+            {/* Subtle Continuous Living Pulse Waves around the Soy Orb */}
+            {!prefersReduced && (
+              <>
+                <motion.span
+                  aria-hidden
+                  animate={{ scale: [0.88, 1.38], opacity: [0.18, 0] }}
+                  transition={{ duration: 4.8, repeat: Infinity, ease: "easeOut" }}
+                  className="pointer-events-none absolute h-[240px] w-[240px] rounded-full border border-white/25 sm:h-[310px] sm:w-[310px]"
+                />
+                <motion.span
+                  aria-hidden
+                  animate={{ scale: [0.88, 1.38], opacity: [0.14, 0] }}
+                  transition={{ duration: 4.8, delay: 2.4, repeat: Infinity, ease: "easeOut" }}
+                  className="pointer-events-none absolute h-[240px] w-[240px] rounded-full border border-white/20 sm:h-[310px] sm:w-[310px]"
+                />
+              </>
+            )}
+
             {/* Gentle Click / Connect Optical Shockwaves */}
             <AnimatePresence mode="popLayout">
               <motion.span
@@ -915,19 +1009,11 @@ function SoyHeroOrbInner() {
             <motion.button
               type="button"
               onClick={() => void handleOrbClick()}
-              style={prefersReduced ? undefined : { rotateX: tiltX, rotateY: tiltY }}
-              animate={
+              style={
                 prefersReduced
                   ? undefined
-                  : isConnected
-                    ? { y: [-2, -6, -2] }
-                    : { y: [0, -5, 0] }
+                  : { x: orbPullX, y: orbPullY, rotateX: tiltX, rotateY: tiltY }
               }
-              transition={{
-                duration: isConnected ? 5.2 : 7.8,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.97 }}
               aria-label={
@@ -952,7 +1038,7 @@ function SoyHeroOrbInner() {
                 reducedMotion={prefersReduced}
               />
             </motion.button>
-          </div>
+          </motion.div>
 
           {/* 6 Sleek VisionOS Frosted Glass Capsule Pills orbiting in true 3D depth */}
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
@@ -994,9 +1080,17 @@ function SoyHeroOrbInner() {
               <button
                 type="button"
                 onClick={() => void handleOrbClick()}
-                className="inline-flex items-center gap-2 rounded-full border border-white/[0.16] bg-white/[0.04] px-5 py-2 font-medium text-[#F5F5F7] backdrop-blur-md transition hover:border-white/35 hover:bg-white/[0.09]"
+                className="group/cta relative inline-flex items-center gap-2 overflow-hidden rounded-full border border-white/[0.18] bg-white/[0.045] px-5 py-2 font-medium text-[#F5F5F7] backdrop-blur-md transition duration-300 hover:scale-[1.03] hover:border-white/40 hover:bg-white/[0.1] active:scale-[0.97]"
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-[#F5F5F7] shadow-[0_0_8px_rgba(255,255,255,0.75)]" />
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-700 group-hover/cta:translate-x-full"
+                />
+                <motion.span
+                  animate={prefersReduced ? undefined : { scale: [1, 1.35, 1], opacity: [0.7, 1, 0.7] }}
+                  transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
+                  className="h-1.5 w-1.5 rounded-full bg-[#F5F5F7] shadow-[0_0_8px_rgba(255,255,255,0.8)]"
+                />
                 Talk to Soy
               </button>
               <button
