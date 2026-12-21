@@ -211,58 +211,11 @@ h4,
   }
 }
 
-/* Smooth upright circular orbit around the Soy Liquid Glass orb */
-@keyframes soy-orbit-cw {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes soy-orbit-ccw {
-  from {
-    transform: translate(-50%, -50%) rotate(0deg);
-  }
-  to {
-    transform: translate(-50%, -50%) rotate(-360deg);
-  }
-}
-
-.soy-orbit-arm {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  animation: soy-orbit-cw 36s linear infinite;
-  will-change: transform;
-}
-
-.soy-orbit-badge {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  pointer-events: auto;
-  animation: soy-orbit-ccw 36s linear infinite;
-  will-change: transform;
-}
-
-.soy-orbit-ring:hover .soy-orbit-arm,
-.soy-orbit-ring:hover .soy-orbit-badge {
-  animation-play-state: paused;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .text-shader-hero,
   .text-shader-apple,
-  .text-shader-dark,
-  .soy-orbit-arm,
-  .soy-orbit-badge {
-    animation: none;
-  }
-  .text-shader-hero,
-  .text-shader-apple,
   .text-shader-dark {
+    animation: none;
     background-position: 50% 50%;
   }
 }

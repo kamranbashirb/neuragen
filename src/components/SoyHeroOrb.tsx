@@ -89,14 +89,14 @@ interface SoyNote {
   createdAt: string;
 }
 
-// Capability tiles orbiting continuously & upright around the Soy orb (60° spacing)
+// Capability capsules gliding along a tilted 3D elliptical orbit around the Soy orb
 const ORBIT_TILES = [
-  { label: "AI", href: "/services/ai-development", delay: "0s" },
-  { label: "AUDIO", href: "/services/game-audio", delay: "-6s" },
-  { label: "DATA", href: "/services/data-annotation", delay: "-12s" },
-  { label: "SAAS", href: "/services/saas-development", delay: "-18s" },
-  { label: "UX", href: "/services/ui-ux-design", delay: "-24s" },
-  { label: "BI", href: "/services/business-intelligence", delay: "-30s" },
+  { label: "AI", href: "/services/ai-development" },
+  { label: "AUDIO", href: "/services/game-audio" },
+  { label: "DATA", href: "/services/data-annotation" },
+  { label: "SAAS", href: "/services/saas-development" },
+  { label: "UX", href: "/services/ui-ux-design" },
+  { label: "BI", href: "/services/business-intelligence" },
 ];
 
 interface SuggestedLink {
@@ -365,14 +365,92 @@ function SoyHeroOrbInner() {
     stiffness: 110,
     damping: 20,
   });
-  const tileParallaxX = useSpring(useTransform(mouseX, [-1, 1], [-18, 18]), {
-    stiffness: 75,
-    damping: 22,
-  });
-  const tileParallaxY = useSpring(useTransform(mouseY, [-1, 1], [-12, 12]), {
-    stiffness: 75,
-    damping: 22,
-  });
+
+  // True 3D tilted elliptical orbit around the Soy orb (front arc in front, back arc behind)
+  const orbitTrackRef = useRef<HTMLDivElement>(null);
+  const orbitItemRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const orbitHoverRef = useRef(false);
+
+  useEffect(() => {
+    const trackEl = orbitTrackRef.current;
+    if (!trackEl) return;
+
+    let rx = 285;
+    let ry = 70;
+    const measure = (w: number, h: number) => {
+      rx = Math.max(120, w * 0.5);
+      ry = Math.max(36, h * 0.5);
+    };
+    measure(trackEl.offsetWidth, trackEl.offsetHeight);
+
+    const ro =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver((entries) => {
+            const e = entries[0];
+            if (e) measure(e.contentRect.width, e.contentRect.height);
+          })
+        : null;
+    ro?.observe(trackEl);
+
+    const tiltRad = (-10 * Math.PI) / 180;
+    const cosT = Math.cos(tiltRad);
+    const sinT = Math.sin(tiltRad);
+    const count = ORBIT_TILES.length;
+
+    let phase = 0.42; // Pleasant starting diagonal spread
+    let speed = 0.24; // ~26s per full serene revolution
+    let lastNow = performance.now();
+    let rafId = 0;
+
+    const place = () => {
+      for (let i = 0; i < count; i++) {
+        const el = orbitItemRefs.current[i];
+        if (!el) continue;
+        const a = phase + (i * Math.PI * 2) / count;
+        const ex = Math.cos(a) * rx;
+        const ey = Math.sin(a) * ry;
+        const x = ex * cosT - ey * sinT;
+        const y = ex * sinT + ey * cosT;
+
+        // Depth: sin(a) = -1 (far behind orb) → +1 (closest in front of orb)
+        const depthRaw = Math.sin(a);
+        const depth01 = (depthRaw + 1) * 0.5;
+        const scale = 0.78 + depth01 * 0.28;
+        const opacity = 0.34 + depth01 * 0.66;
+        const z = depthRaw >= 0 ? 22 : 4;
+
+        el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) translate(-50%, -50%) scale(${scale.toFixed(3)})`;
+        el.style.opacity = opacity.toFixed(3);
+        el.style.zIndex = String(z);
+      }
+    };
+
+    place();
+    if (prefersReduced) {
+      return () => {
+        ro?.disconnect();
+      };
+    }
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) * 0.001));
+      lastNow = now;
+
+      // Smoothly coast to a pause when hovering any capsule
+      const targetSpeed = orbitHoverRef.current ? 0 : 0.24;
+      speed += (targetSpeed - speed) * (1 - Math.exp(-5.5 * dt));
+      phase += dt * speed;
+
+      place();
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      ro?.disconnect();
+    };
+  }, [prefersReduced]);
 
   const conversation = useConversation({
     clientTools: {
@@ -687,7 +765,7 @@ function SoyHeroOrbInner() {
         mouseY.set(0);
         mouseRef.current = { x: 0, y: 0 };
       }}
-      className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden bg-black pb-8 pt-[72px] text-[#F5F5F7] sm:pb-10 sm:pt-[74px]"
+      className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden bg-black pb-6 pt-[66px] text-[#F5F5F7] sm:pb-6 sm:pt-[64px]"
     >
       {/* Architectural Dark Grid + Soft Neutral Pearl Nebula + Tactile Film Grain */}
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -756,7 +834,7 @@ function SoyHeroOrbInner() {
           initial={prefersReduced ? false : { opacity: 0, y: 12, filter: "blur(6px)" }}
           animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
           transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-          className="font-display text-[36px] font-semibold leading-[1.06] tracking-[-0.032em] text-[#F5F5F7] sm:text-[46px] lg:text-[52px]"
+          className="font-display text-[36px] font-semibold leading-[1.05] tracking-[-0.032em] text-[#F5F5F7] sm:text-[44px] lg:text-[48px]"
         >
           Meet{" "}
           <span className="bg-gradient-to-b from-white via-[#F5F5F7] to-[#86868B] bg-clip-text text-transparent">
@@ -767,7 +845,7 @@ function SoyHeroOrbInner() {
           initial={prefersReduced ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.75, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-          className="mx-auto mt-1.5 max-w-[460px] px-2 text-[14px] font-normal leading-[1.48] tracking-[-0.012em] text-[#A1A1A6] sm:text-[16.5px]"
+          className="mx-auto mt-1.5 max-w-[580px] px-2 text-[14px] font-normal leading-[1.45] tracking-[-0.012em] text-[#A1A1A6] sm:text-[16px]"
         >
           NeuraGen&apos;s voice intelligence. Calm, natural, and built to listen.
         </motion.p>
@@ -779,28 +857,50 @@ function SoyHeroOrbInner() {
         initial={prefersReduced ? false : { opacity: 0, y: 10, filter: "blur(8px)" }}
         animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
         transition={{ duration: 0.95, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-        className="pointer-events-none relative z-10 mt-5 flex w-full select-none flex-col items-center overflow-hidden px-4 text-center sm:mt-4"
+        className="pointer-events-none relative z-10 mt-3 flex w-full select-none flex-col items-center overflow-hidden px-4 text-center sm:mt-2.5"
       >
-        <span className="text-shader-hero inline-block whitespace-nowrap font-display text-[clamp(2.65rem,10.6vw,7.4rem)] font-bold leading-[0.92] tracking-[0.01em] sm:tracking-[0.025em]">
+        <span className="text-shader-hero inline-block whitespace-nowrap font-display text-[clamp(2.5rem,9vw,6.2rem)] font-bold leading-[0.94] tracking-[0.015em] sm:tracking-[0.03em]">
           NEURAGEN
         </span>
       </motion.div>
 
-      {/* Separate Dedicated Orb Stage below the Wordmark */}
+      {/* Separate Dedicated Monumental Orb Stage with 3D Tilted Elliptical Orbit */}
       <div className="relative z-10 flex w-full max-w-[1440px] flex-1 flex-col items-center justify-center px-4 sm:px-8">
-        <div className="relative mt-2 flex h-[360px] w-full items-center justify-center sm:mt-1 sm:h-[420px] lg:h-[445px]">
+        <div className="relative mt-2 flex h-[310px] w-full items-center justify-center sm:mt-3 sm:h-[360px] lg:h-[388px]">
           {/* Soft Neutral Halo Glow driven smoothly at 60fps directly by SoyGlslOrb */}
           <div
             ref={haloRef}
             aria-hidden
-            className="pointer-events-none absolute z-[5] h-[220px] w-[220px] rounded-full opacity-25 blur-[85px] will-change-transform sm:h-[290px] sm:w-[290px]"
+            className="pointer-events-none absolute z-[3] h-[250px] w-[250px] rounded-full opacity-25 blur-[90px] will-change-transform sm:h-[320px] sm:w-[320px]"
             style={{
               background:
                 "radial-gradient(circle, rgba(255,255,255,0.44) 0%, rgba(161,161,166,0.18) 52%, transparent 76%)",
             }}
           />
 
-          {/* MIDDLE LAYER (z-10): Slow, Serene Neutral Apple Liquid-Glass Soy Orb */}
+          {/* Sizing anchor + BACK HALF of tilted 3D elliptical orbit track (behind orb) */}
+          <div
+            ref={orbitTrackRef}
+            aria-hidden
+            className="pointer-events-none absolute left-1/2 top-1/2 z-[4] h-[112px] w-[328px] -translate-x-1/2 -translate-y-1/2 -rotate-[10deg] sm:h-[146px] sm:w-[520px] lg:h-[164px] lg:w-[620px]"
+          >
+            <svg
+              viewBox="0 0 1000 300"
+              preserveAspectRatio="none"
+              className="h-full w-full overflow-visible"
+            >
+              <path
+                d="M 0 150 A 500 150 0 0 1 1000 150"
+                fill="none"
+                stroke="rgba(255,255,255,0.11)"
+                strokeWidth="1.2"
+                strokeDasharray="4 6"
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
+          </div>
+
+          {/* MIDDLE LAYER (z-10): Bigger, Monumental Neutral Apple Liquid-Glass Soy Orb */}
           <div
             style={{ perspective: 1100 }}
             className="relative z-10 flex items-center justify-center"
@@ -810,20 +910,20 @@ function SoyHeroOrbInner() {
               <motion.span
                 key={`orb-shock-a-${pulseKey}`}
                 initial={prefersReduced ? false : { scale: 0.88, opacity: 0.48 }}
-                animate={{ scale: 1.52, opacity: 0 }}
+                animate={{ scale: 1.48, opacity: 0 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 1.45, ease: [0.16, 1, 0.3, 1] }}
-                className="pointer-events-none absolute h-[210px] w-[210px] rounded-full border border-white/40 sm:h-[280px] sm:w-[280px]"
+                className="pointer-events-none absolute h-[240px] w-[240px] rounded-full border border-white/40 sm:h-[310px] sm:w-[310px]"
               />
             </AnimatePresence>
             <AnimatePresence mode="popLayout">
               <motion.span
                 key={`orb-shock-b-${pulseKey}`}
                 initial={prefersReduced ? false : { scale: 0.85, opacity: 0.26 }}
-                animate={{ scale: 1.76, opacity: 0 }}
+                animate={{ scale: 1.72, opacity: 0 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 1.85, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
-                className="pointer-events-none absolute h-[210px] w-[210px] rounded-full border border-white/20 sm:h-[280px] sm:w-[280px]"
+                className="pointer-events-none absolute h-[240px] w-[240px] rounded-full border border-white/20 sm:h-[310px] sm:w-[310px]"
               />
             </AnimatePresence>
 
@@ -843,8 +943,8 @@ function SoyHeroOrbInner() {
                 repeat: Infinity,
                 ease: "easeInOut",
               }}
-              whileHover={{ scale: 1.025 }}
-              whileTap={{ scale: 0.965 }}
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.97 }}
               aria-label={
                 isConnected
                   ? "End live voice call with Soy"
@@ -857,7 +957,7 @@ function SoyHeroOrbInner() {
                   ? "Tap orb to end voice call"
                   : "Tap orb to talk live with Soy"
               }
-              className="group relative flex h-[216px] w-[216px] cursor-pointer items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-white/55 sm:h-[285px] sm:w-[285px] lg:h-[305px] lg:w-[305px]"
+              className="group relative flex h-[270px] w-[270px] cursor-pointer items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-white/55 sm:h-[335px] sm:w-[335px] lg:h-[368px] lg:w-[368px]"
             >
               <SoyGlslOrb
                 sampleAudioRef={sampleAudioRef}
@@ -869,49 +969,63 @@ function SoyHeroOrbInner() {
             </motion.button>
           </div>
 
-          {/* Continuous Upright Circular Orbit Track + 6 Frosted Capability Tiles */}
-          <motion.div
-            style={
-              prefersReduced
-                ? undefined
-                : { x: tileParallaxX, y: tileParallaxY }
-            }
-            className="soy-orbit-ring pointer-events-none absolute left-1/2 top-1/2 z-20 h-[306px] w-[306px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.07] sm:h-[386px] sm:w-[386px] lg:h-[416px] lg:w-[416px]"
+          {/* FRONT HALF of tilted 3D elliptical orbit track (sweeps luminously in front of orb) */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute left-1/2 top-1/2 z-[16] h-[112px] w-[328px] -translate-x-1/2 -translate-y-1/2 -rotate-[10deg] sm:h-[146px] sm:w-[520px] lg:h-[164px] lg:w-[620px]"
           >
+            <svg
+              viewBox="0 0 1000 300"
+              preserveAspectRatio="none"
+              className="h-full w-full overflow-visible"
+            >
+              <defs>
+                <linearGradient id="soy-orbit-front-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.06" />
+                  <stop offset="50%" stopColor="#F5F5F7" stopOpacity="0.34" />
+                  <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.06" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M 0 150 A 500 150 0 0 0 1000 150"
+                fill="none"
+                stroke="url(#soy-orbit-front-grad)"
+                strokeWidth="1.35"
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
+          </div>
+
+          {/* 6 Sleek VisionOS Frosted Glass Capsule Pills orbiting in true 3D depth */}
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
             {ORBIT_TILES.map((tile, idx) => (
               <div
                 key={tile.label}
-                className="soy-orbit-arm"
-                style={
-                  prefersReduced
-                    ? { transform: `rotate(${idx * 60}deg)` }
-                    : { animationDelay: tile.delay }
-                }
+                ref={(el) => {
+                  orbitItemRefs.current[idx] = el;
+                }}
+                onMouseEnter={() => {
+                  orbitHoverRef.current = true;
+                }}
+                onMouseLeave={() => {
+                  orbitHoverRef.current = false;
+                }}
+                className="pointer-events-auto absolute left-1/2 top-1/2 will-change-transform"
               >
-                <div
-                  className="soy-orbit-badge"
-                  style={
-                    prefersReduced
-                      ? {
-                          transform: `translate(-50%, -50%) rotate(${-idx * 60}deg)`,
-                        }
-                      : { animationDelay: tile.delay }
-                  }
+                <Link
+                  href={tile.href}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.18] bg-[#121214]/80 px-3 py-1.5 text-[10px] font-semibold tracking-[0.14em] text-[#F5F5F7] shadow-[0_12px_28px_-10px_rgba(0,0,0,0.92),inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-xl transition-colors duration-200 hover:border-white/55 hover:bg-white/[0.16] hover:text-white sm:gap-2 sm:px-3.5 sm:py-1.5 sm:text-[10.5px]"
                 >
-                  <Link
-                    href={tile.href}
-                    className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.16] bg-black/75 text-[9.5px] font-semibold tracking-[0.12em] text-[#F5F5F7] shadow-[0_14px_34px_-12px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-xl transition-colors duration-200 hover:scale-110 hover:border-white/50 hover:bg-white/[0.14] hover:text-white sm:h-[52px] sm:w-[52px] sm:text-[10.5px] lg:h-[56px] lg:w-[56px]"
-                  >
-                    {tile.label}
-                  </Link>
-                </div>
+                  <span className="h-1.5 w-1.5 rounded-full bg-white/80 shadow-[0_0_6px_rgba(255,255,255,0.65)]" />
+                  {tile.label}
+                </Link>
               </div>
             ))}
-          </motion.div>
+          </div>
         </div>
 
         {/* Subtle centered caption below orbit */}
-        <p className="pointer-events-none relative z-20 mb-3 text-[10px] font-medium uppercase tracking-[0.22em] text-[#86868B]">
+        <p className="pointer-events-none relative z-20 mb-2 mt-1 text-[10px] font-medium uppercase tracking-[0.22em] text-[#86868B]">
           Soy Voice AI · 28 Services
         </p>
 
