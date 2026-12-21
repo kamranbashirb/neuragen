@@ -823,7 +823,7 @@ function SoyHeroOrbInner() {
           initial={prefersReduced ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.75, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-          className="mx-auto mt-2 max-w-[460px] text-[15px] font-normal leading-[1.48] tracking-[-0.012em] text-[#A1A1A6] sm:text-[17px]"
+          className="mx-auto mt-2 max-w-[460px] px-2 text-[14px] font-normal leading-[1.48] tracking-[-0.012em] text-[#A1A1A6] sm:text-[17px]"
         >
           NeuraGen&apos;s voice intelligence. Calm, natural, and built to listen.
         </motion.p>
@@ -920,7 +920,7 @@ function SoyHeroOrbInner() {
               title={
                 isConnected
                   ? "Tap orb to end voice call"
-                  : "Tap orb to talk live with Soy (ElevenLabs)"
+                  : "Tap orb to talk live with Soy"
               }
               className="group relative flex h-[300px] w-[300px] cursor-pointer items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-white/55 sm:h-[405px] sm:w-[405px] lg:h-[435px] lg:w-[435px]"
             >

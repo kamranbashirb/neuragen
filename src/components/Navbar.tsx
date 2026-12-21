@@ -101,10 +101,9 @@ export function Navbar() {
           <Link
             href="/"
             aria-label="NeuraGen Home"
-            className="flex items-center focus-visible:rounded-md"
+            className="flex shrink-0 items-center focus-visible:rounded-md"
           >
-            <BrandLogo variant="desktop" className="hidden sm:inline-flex" />
-            <BrandLogo variant="mobile" className="inline-flex sm:hidden" />
+            <BrandLogo variant="desktop" />
           </Link>
 
           {/* Centered Apple-style 12px Nav Row */}
