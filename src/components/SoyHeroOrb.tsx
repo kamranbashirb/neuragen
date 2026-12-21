@@ -884,7 +884,7 @@ function SoyHeroOrbInner() {
           className="font-display text-[36px] font-semibold leading-[1.05] tracking-[-0.032em] text-[#F5F5F7] sm:text-[44px] lg:text-[48px]"
         >
           Meet{" "}
-          <span className="bg-gradient-to-b from-white via-[#F5F5F7] to-[#86868B] bg-clip-text text-transparent">
+          <span className="text-siri-gradient">
             Soy.
           </span>
         </motion.h1>
@@ -904,7 +904,7 @@ function SoyHeroOrbInner() {
         initial={prefersReduced ? false : { opacity: 0, y: 10, filter: "blur(8px)" }}
         animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
         transition={{ duration: 0.9, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-        className="pointer-events-none relative z-10 mt-3 flex w-full select-none flex-col items-center px-4 text-center sm:mt-4"
+        className="pointer-events-none relative z-10 mt-14 mb-3 flex w-full select-none flex-col items-center px-4 text-center sm:mb-0 sm:mt-4"
       >
         {/* Soft sweeping gradient light bloom behind the bold wordmark */}
         <motion.div
@@ -931,14 +931,14 @@ function SoyHeroOrbInner() {
       {/* Separate Dedicated Monumental Orb Stage with 3D Tilted Elliptical Orbit */}
       <div className="relative z-10 flex w-full max-w-[1440px] flex-1 flex-col items-center justify-center px-4 sm:px-8">
         <div className="relative -mt-1 flex h-[315px] w-full items-center justify-center sm:mt-0 sm:h-[380px] lg:h-[408px]">
-          {/* Soft Neutral Halo Glow driven smoothly at 60fps directly by SoyGlslOrb */}
+          {/* Soft Iridescent Siri Halo Glow driven smoothly at 60fps directly by SoyGlslOrb */}
           <div
             ref={haloRef}
             aria-hidden
-            className="pointer-events-none absolute z-[3] h-[270px] w-[270px] rounded-full opacity-25 blur-[92px] will-change-transform sm:h-[360px] sm:w-[360px]"
+            className="pointer-events-none absolute z-[3] h-[270px] w-[270px] rounded-full opacity-30 blur-[94px] will-change-transform sm:h-[360px] sm:w-[360px]"
             style={{
               background:
-                "radial-gradient(circle, rgba(255,255,255,0.44) 0%, rgba(161,161,166,0.18) 52%, transparent 76%)",
+                "radial-gradient(circle at 38% 42%, rgba(56,189,248,0.42) 0%, rgba(139,92,246,0.34) 38%, rgba(244,114,182,0.22) 62%, transparent 80%)",
             }}
           />
 
@@ -1037,6 +1037,25 @@ function SoyHeroOrbInner() {
                 haloRef={haloRef}
                 reducedMotion={prefersReduced}
               />
+              {/* Centered minimal Liquid Glass mic icon */}
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-0 flex items-center justify-center"
+              >
+                {isConnected && conversation.isMuted ? (
+                  <MicOff className="h-8 w-8 text-rose-200/90 drop-shadow-[0_2px_14px_rgba(0,0,0,0.65)] transition-all duration-300 group-hover:scale-110 sm:h-10 sm:w-10" />
+                ) : (
+                  <Mic
+                    className={`h-8 w-8 stroke-[1.6] drop-shadow-[0_0_18px_rgba(255,255,255,0.45)] transition-all duration-300 group-hover:scale-110 group-hover:text-white sm:h-10 sm:w-10 ${
+                      isConnecting
+                        ? "animate-pulse text-white/60"
+                        : isConnected
+                          ? "text-white drop-shadow-[0_0_22px_rgba(255,255,255,0.8)]"
+                          : "text-white/75"
+                    }`}
+                  />
+                )}
+              </span>
             </motion.button>
           </motion.div>
 

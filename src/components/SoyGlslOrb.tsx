@@ -138,14 +138,27 @@ void main() {
   }
   float tStart = max(0.0, -b - sqrt(h));
 
-  // Pure neutral monochrome Apple Liquid Glass palette
-  vec3 cDeepGlass = vec3(0.11, 0.118, 0.135);
-  vec3 cSilver    = vec3(0.68, 0.70, 0.74);
-  vec3 cPearl     = vec3(0.91, 0.92, 0.94);
-  vec3 cWhite     = vec3(0.995, 0.995, 1.00);
+  // Apple Siri / Apple Intelligence iridescent liquid-glass spectrum
+  float uvAng = atan(uv.y, uv.x);
+  vec3 cCyan   = vec3(0.20, 0.78, 1.00);
+  vec3 cViolet = vec3(0.50, 0.28, 0.98);
+  vec3 cRose   = vec3(0.98, 0.34, 0.68);
+  vec3 cPeach  = vec3(1.00, 0.72, 0.50);
+  vec3 cWhite  = vec3(0.995, 0.995, 1.00);
 
-  vec3 activeSilver = mix(cSilver, cPearl, clamp(wSpeak * 0.42 + wListen * 0.34 + uAudio * 0.28, 0.0, 1.0));
-  vec3 activeDeep   = mix(cDeepGlass, vec3(0.20, 0.21, 0.24), clamp(wActive * 0.45 + uAudio * 0.35, 0.0, 1.0));
+  // Smooth rotating Siri color flow around the orb perimeter
+  float phaseMix = uvAng / 6.28318 + uPhase * 0.08 + uBands.y * 0.14;
+  float w1 = 0.5 + 0.5 * sin(phaseMix * 6.28318);
+  float w2 = 0.5 + 0.5 * sin(phaseMix * 6.28318 + 2.094);
+  float w3 = 0.5 + 0.5 * sin(phaseMix * 6.28318 + 4.188);
+  vec3 siriFlow = (cCyan * w1 + cViolet * w2 + cRose * w3) / max(w1 + w2 + w3, 0.001);
+  // Subtle warm pearl crest blended in so it feels rich and glassy, never harsh neon
+  float warmCrest = pow(0.5 + 0.5 * cos((uvAng - 0.8) + uPhase * 0.45), 3.0);
+  vec3 siriRim   = mix(siriFlow, cPeach, warmCrest * 0.32);
+  vec3 siriDeep  = mix(cViolet * 0.38, cCyan * 0.32, w1);
+
+  vec3 activeSilver = mix(siriRim * 0.95, mix(siriRim, cWhite, 0.32), clamp(wSpeak * 0.45 + wListen * 0.35 + uAudio * 0.35, 0.0, 1.0));
+  vec3 activeDeep   = mix(siriDeep * 0.82, siriFlow * 0.48, clamp(wActive * 0.42 + uAudio * 0.40, 0.0, 1.0));
 
   // Ray-march SDF starting right at the bounding shell
   float dist = tStart;
@@ -160,7 +173,7 @@ void main() {
 
     if (d < 0.26) {
       float prox = exp(-max(d, 0.0) * (13.8 - uAudio * 3.0));
-      glowAccum += mix(activeDeep, activeSilver, prox) * prox * 0.021;
+      glowAccum += mix(activeDeep, activeSilver, prox) * prox * 0.023;
     }
 
     if (d < 0.0028) {
@@ -180,22 +193,25 @@ void main() {
 
     float NoV = clamp(dot(N, V), 0.0, 1.0);
 
-    float fresnelBroad = pow(1.0 - NoV, 2.35);
-    float fresnelMid   = pow(1.0 - NoV, 4.4);
-    float fresnelRazor = pow(1.0 - NoV, 9.8);
+    float fresnelBroad = pow(1.0 - NoV, 2.25);
+    float fresnelMid   = pow(1.0 - NoV, 4.2);
+    float fresnelRazor = pow(1.0 - NoV, 9.2);
 
-    // Smoked translucent dark crystal core with gentle voice-responsive inner sheen
-    float innerPulse = (wListen + wSpeak) * uAudio * 0.085 * pow(NoV, 1.2);
+    // Smoked obsidian core with delicate Siri internal aurora sheen (keeps Mic icon crisp)
+    float innerPulse = (0.28 + (wListen + wSpeak) * uAudio * 0.72) * pow(NoV, 1.35);
+    float swirl = 0.5 + 0.5 * sin(N.x * 3.2 + N.y * 2.8 + uPhase * 0.75);
+    vec3 innerTint = mix(cViolet, cCyan, swirl) * (0.045 + innerPulse * 0.095);
     col = mix(
-      vec3(0.012, 0.013, 0.016) + vec3(0.045, 0.048, 0.055) * innerPulse,
-      vec3(0.068, 0.072, 0.082),
-      fresnelBroad * 0.78
+      vec3(0.014, 0.012, 0.024) + innerTint,
+      mix(cViolet, cRose, w3) * 0.14,
+      fresnelBroad * 0.72
     );
 
-    // Multi-layered soft frosted refraction ribbons driven smoothly by audio bands
-    float ridgeA = pow(0.5 + 0.5 * sin(N.x * 4.8 - N.y * 4.0 + t * 0.60 + uBands.y * 2.2), 6.2);
-    float ridgeB = pow(0.5 + 0.5 * cos(N.y * 5.4 + N.z * 3.5 - t * 0.46 + uBands.x * 1.9), 8.2);
-    col += activeDeep * fresnelBroad * (0.95 + ridgeA * 0.85 + ridgeB * 0.55) * (0.94 + energy * 0.58);
+    // Multi-layered flowing Siri refraction ribbons inside curved glass folds
+    float ridgeA = pow(0.5 + 0.5 * sin(N.x * 4.8 - N.y * 4.0 + t * 0.62 + uBands.y * 2.2), 5.6);
+    float ridgeB = pow(0.5 + 0.5 * cos(N.y * 5.4 + N.z * 3.5 - t * 0.48 + uBands.x * 1.9), 7.4);
+    col += mix(cCyan, cRose, ridgeA) * fresnelBroad * (0.55 + ridgeA * 0.92) * (0.85 + energy * 0.52);
+    col += mix(cViolet, cPeach, ridgeB) * fresnelBroad * (0.35 + ridgeB * 0.72) * (0.82 + energy * 0.45);
 
     // Listening / speaking orbital shimmer hugging the glass meniscus
     float ang = atan(p.y, p.x);
@@ -203,53 +219,53 @@ void main() {
     float listenWave  = (0.5 + 0.5 * sin(ang * 3.0 + uOrbitPhase * 1.35)) * wListen * (0.28 + uAudio * 0.95);
     float speakWave   = (0.5 + 0.5 * sin(ang * 4.0 - uOrbitPhase * 1.95)) * wSpeak  * (0.24 + uAudio * 1.05);
 
-    // Main luminous frosted-silver contour glow along silhouette & overlapping folds
+    // Main luminous iridescent Siri contour glow along silhouette & overlapping folds
     col += activeSilver * fresnelMid * (
-      1.18 +
+      1.22 +
       uAudio * 0.95 +
       connectWave * 0.55 +
-      listenWave * 0.62 +
-      speakWave * 0.72
+      listenWave * 0.65 +
+      speakWave * 0.75
     );
 
-    // Crisp incandescent frosted-white liquid meniscus edge highlight
-    col += mix(cPearl, cWhite, clamp(0.35 + uAudio * 0.55 + wSpeak * 0.18 + wListen * 0.14, 0.0, 1.0))
+    // Crisp incandescent white-iridescent liquid meniscus edge highlight
+    col += mix(siriRim, cWhite, clamp(0.45 + uAudio * 0.42 + wSpeak * 0.14 + wListen * 0.12, 0.0, 1.0))
       * fresnelRazor
-      * (1.52 + uAudio * 0.95 + (connectWave + listenWave + speakWave) * 0.45);
+      * (1.58 + uAudio * 0.92 + (connectWave + listenWave + speakWave) * 0.45);
 
-    // Dual glossy studio softbox reflections
+    // Dual glossy studio softbox reflections tinted delicately by Siri hues
     vec3 L1 = normalize(vec3(0.56 + uMouse.x * 0.42, 0.72 - uMouse.y * 0.28, 0.42));
     vec3 L2 = normalize(vec3(-0.68 - uMouse.x * 0.16, -0.52, 0.40));
     vec3 L3 = normalize(vec3(-0.42, 0.68, 0.56));
     float rim1 = pow(max(0.0, dot(N, L1)), 4.0) * pow(1.0 - NoV, 1.6);
     float rim2 = pow(max(0.0, dot(N, L2)), 4.6) * pow(1.0 - NoV, 1.85);
-    col += mix(activeSilver, cPearl, 0.6) * (rim1 * 0.96 + rim2 * 0.55) * (1.0 + uAudio * 0.58);
+    col += mix(siriRim, cWhite, 0.42) * (rim1 * 0.92 + rim2 * 0.58) * (1.0 + uAudio * 0.55);
 
-    // Wet glass specular glints gliding slowly over liquid ridges
+    // Crisp wet glass specular glints gliding slowly over liquid ridges
     vec3 H1 = normalize(L1 + V);
     vec3 H3 = normalize(L3 + V);
     float specBroad = pow(max(0.0, dot(N, H1)), 18.0) * pow(1.0 - NoV, 1.15);
     float specTight = pow(max(0.0, dot(N, H1)), 60.0);
     float specLeft  = pow(max(0.0, dot(N, H3)), 44.0) * pow(1.0 - NoV, 1.35);
-    col += cPearl * specBroad * (0.30 + uAudio * 0.28);
-    col += cWhite * specTight * (1.14 + uAudio * 0.65);
-    col += mix(cPearl, cWhite, 0.55) * specLeft * (0.68 + uAudio * 0.36);
+    col += mix(cCyan, cWhite, 0.55) * specBroad * (0.30 + uAudio * 0.26);
+    col += cWhite * specTight * (1.16 + uAudio * 0.62);
+    col += mix(cRose, cWhite, 0.55) * specLeft * (0.68 + uAudio * 0.34);
 
-    col += glowAccum * (0.68 + uAudio * 0.52);
+    col += glowAccum * (0.72 + uAudio * 0.52);
   } else {
-    // Outside silhouette: serene frosted-silver halo breathing & blooming with voice
+    // Outside silhouette: soft iridescent Siri aurora halo fading smoothly to 0
     float outerDist = max(0.0, minD);
     float edgeBoxFade = smoothstep(0.985, 0.72, uvLen);
-    float glowSpread = 9.2 - uAudio * 2.6 - wListen * 0.65 - wSpeak * 0.8;
+    float glowSpread = 8.8 - uAudio * 2.5 - wListen * 0.65 - wSpeak * 0.8;
     float outerGlow = exp(-outerDist * max(4.2, glowSpread)) * edgeBoxFade;
     vec3 corona = mix(activeDeep, activeSilver, outerGlow) * outerGlow * (
-      0.58 +
-      uAudio * 0.78 +
+      0.66 +
+      uAudio * 0.82 +
       wConnect * 0.16 +
-      wListen * 0.24 +
-      wSpeak * 0.28
+      wListen * 0.26 +
+      wSpeak * 0.30
     );
-    col = corona + glowAccum * edgeBoxFade * (0.76 + uAudio * 0.44);
+    col = corona + glowAccum * edgeBoxFade * (0.80 + uAudio * 0.44);
   }
 
   // Soft ACES-like filmic roll-off so luminous crests stay silky

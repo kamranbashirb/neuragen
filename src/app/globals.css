@@ -212,10 +212,30 @@ h4,
   }
 }
 
+/* Apple Siri Iridescent Gradient matching the Soy Liquid Glass Orb */
+.text-siri-gradient {
+  background: linear-gradient(
+    108deg,
+    #38bdf8 0%,
+    #818cf8 24%,
+    #a855f7 42%,
+    #f472b6 62%,
+    #fdba74 80%,
+    #38bdf8 100%
+  );
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: hero-gradient-flow 7.5s ease-in-out infinite;
+  filter: drop-shadow(0 0 18px rgba(139, 92, 246, 0.28));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .text-shader-hero,
   .text-shader-apple,
-  .text-shader-dark {
+  .text-shader-dark,
+  .text-siri-gradient {
     animation: none;
     background-position: 50% 50%;
   }
