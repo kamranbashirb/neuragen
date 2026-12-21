@@ -882,7 +882,7 @@ function SoyHeroOrbInner() {
           <div
             ref={orbitTrackRef}
             aria-hidden
-            className="pointer-events-none absolute left-1/2 top-1/2 z-[4] h-[120px] w-[348px] -translate-x-1/2 -translate-y-1/2 -rotate-[10deg] sm:h-[164px] sm:w-[590px] lg:h-[186px] lg:w-[700px]"
+            className="pointer-events-none absolute left-1/2 top-1/2 z-[4] h-[112px] w-[276px] -translate-x-1/2 -translate-y-1/2 -rotate-[10deg] sm:h-[164px] sm:w-[590px] lg:h-[186px] lg:w-[700px]"
           />
 
           {/* MIDDLE LAYER (z-10): Bigger, Monumental Neutral Apple Liquid-Glass Soy Orb */}
