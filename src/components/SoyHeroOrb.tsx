@@ -829,17 +829,14 @@ function SoyHeroOrbInner() {
         </motion.p>
       </div>
 
-      {/* Full-Width Unobstructed Animated Gradient "NEURAGEN" Wordmark with subtle "from" lead-in */}
+      {/* Full-Width Unobstructed Animated Gradient "NEURAGEN" Wordmark */}
       <motion.div
         aria-hidden
         initial={prefersReduced ? false : { opacity: 0, y: 10, filter: "blur(8px)" }}
         animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
         transition={{ duration: 0.95, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-        className="pointer-events-none relative z-10 mt-4 flex w-full select-none flex-col items-center overflow-hidden px-4 text-center sm:mt-3.5"
+        className="pointer-events-none relative z-10 mt-5 flex w-full select-none flex-col items-center overflow-hidden px-4 text-center sm:mt-4"
       >
-        <span className="mb-1 text-[13px] font-normal tracking-[0.06em] text-[#A1A1A6] sm:text-[15px]">
-          from
-        </span>
         <span className="text-shader-hero inline-block whitespace-nowrap font-display text-[clamp(2.65rem,10.6vw,7.4rem)] font-bold leading-[0.92] tracking-[0.01em] sm:tracking-[0.025em]">
           NEURAGEN
         </span>
