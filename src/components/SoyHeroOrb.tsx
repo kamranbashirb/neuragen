@@ -878,27 +878,12 @@ function SoyHeroOrbInner() {
             }}
           />
 
-          {/* Sizing anchor + BACK HALF of tilted 3D elliptical orbit track (behind orb) */}
+          {/* Invisible sizing anchor for tilted 3D elliptical capsule orbit (no visible ring) */}
           <div
             ref={orbitTrackRef}
             aria-hidden
             className="pointer-events-none absolute left-1/2 top-1/2 z-[4] h-[112px] w-[328px] -translate-x-1/2 -translate-y-1/2 -rotate-[10deg] sm:h-[146px] sm:w-[520px] lg:h-[164px] lg:w-[620px]"
-          >
-            <svg
-              viewBox="0 0 1000 300"
-              preserveAspectRatio="none"
-              className="h-full w-full overflow-visible"
-            >
-              <path
-                d="M 0 150 A 500 150 0 0 1 1000 150"
-                fill="none"
-                stroke="rgba(255,255,255,0.11)"
-                strokeWidth="1.2"
-                strokeDasharray="4 6"
-                vectorEffect="non-scaling-stroke"
-              />
-            </svg>
-          </div>
+          />
 
           {/* MIDDLE LAYER (z-10): Bigger, Monumental Neutral Apple Liquid-Glass Soy Orb */}
           <div
@@ -967,33 +952,6 @@ function SoyHeroOrbInner() {
                 reducedMotion={prefersReduced}
               />
             </motion.button>
-          </div>
-
-          {/* FRONT HALF of tilted 3D elliptical orbit track (sweeps luminously in front of orb) */}
-          <div
-            aria-hidden
-            className="pointer-events-none absolute left-1/2 top-1/2 z-[16] h-[112px] w-[328px] -translate-x-1/2 -translate-y-1/2 -rotate-[10deg] sm:h-[146px] sm:w-[520px] lg:h-[164px] lg:w-[620px]"
-          >
-            <svg
-              viewBox="0 0 1000 300"
-              preserveAspectRatio="none"
-              className="h-full w-full overflow-visible"
-            >
-              <defs>
-                <linearGradient id="soy-orbit-front-grad" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.06" />
-                  <stop offset="50%" stopColor="#F5F5F7" stopOpacity="0.34" />
-                  <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.06" />
-                </linearGradient>
-              </defs>
-              <path
-                d="M 0 150 A 500 150 0 0 0 1000 150"
-                fill="none"
-                stroke="url(#soy-orbit-front-grad)"
-                strokeWidth="1.35"
-                vectorEffect="non-scaling-stroke"
-              />
-            </svg>
           </div>
 
           {/* 6 Sleek VisionOS Frosted Glass Capsule Pills orbiting in true 3D depth */}
