@@ -23,17 +23,71 @@ import {
 import {
   ArrowUp,
   ArrowUpRight,
+  Calendar,
+  Check,
   Mic,
   MicOff,
   PhoneOff,
   Settings2,
   Sparkles,
+  StickyNote,
   X,
 } from "lucide-react";
+import { SITE_CONFIG } from "@/data/site";
 import { SoyGlslOrb, type SoyAudioBands } from "./SoyGlslOrb";
 
 const ELEVENLABS_AGENT_ID =
   process.env.NEXT_PUBLIC_ELEVENLABS_AGENT_ID?.trim() || "";
+
+const ALLOWED_SERVICE_MAP: Array<[RegExp, string]> = [
+  [/agent|assistant|copilot|bot/i, "AI Agents"],
+  [/automat|workflow|pipeline|ocr|document/i, "AI Automation"],
+  [/integrat|api.*llm|llm.*api|rag/i, "AI Integration"],
+  [/train|workshop|enablement/i, "AI Training"],
+  [/consult|strategy|audit|advisor/i, "AI Consulting"],
+  [/\bai\b|machine learning|\bml\b|llm/i, "AI Development"],
+  [/vision|object|bounding|yolo|camera|lidar/i, "Computer Vision"],
+  [/label/i, "Data Labeling"],
+  [/curat|clean|qa|quality/i, "Data Curation"],
+  [/annotat|dataset|nlp|text/i, "Data Annotation"],
+  [/saas|platform|subscription/i, "SaaS Development"],
+  [/custom software|erp|internal tool|backend/i, "Custom Software"],
+  [/\bweb\b|website|landing|next|react|app/i, "Web Development"],
+  [/ui|ux|design|figma|product design/i, "UI/UX Design"],
+  [/dashboard|cockpit|kpi/i, "Dashboard Development"],
+  [/bi|business intelligence|power bi|tableau/i, "Business Intelligence"],
+  [/analytics|data analysis|sql/i, "Data Analytics"],
+  [/sonic|brand.*sound|logo.*sound/i, "Sonic Branding"],
+  [/implement|wwise|fmod|unity|unreal/i, "Audio Implementation"],
+  [/ui.*sound|sfx.*ui|micro.*sound/i, "UI/UX Sound Design"],
+  [/game audio|sound|audio|music|foley|voice/i, "Game Audio"],
+];
+
+function normalizeServiceCategory(raw: string): string {
+  const text = raw.trim();
+  if (!text) return "Other";
+  for (const [pattern, label] of ALLOWED_SERVICE_MAP) {
+    if (pattern.test(text)) return label;
+  }
+  return "Other";
+}
+
+interface BookingReceipt {
+  inquiryId: string;
+  fullName: string;
+  email: string;
+  serviceCategory: string;
+  preferredTime?: string;
+  company?: string;
+  projectDetails: string;
+}
+
+interface SoyNote {
+  id: string;
+  topic: string;
+  details: string;
+  createdAt: string;
+}
 
 // Asymmetric floating frosted-glass capability tiles framing the Soy orb
 const ORBIT_TILES = [
@@ -203,6 +257,136 @@ function SoyHeroOrbInner() {
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   const [selectedMicId, setSelectedMicId] = useState<string>("");
   const [pulseKey, setPulseKey] = useState(0);
+  const [bookingReceipt, setBookingReceipt] = useState<BookingReceipt | null>(null);
+  const [savedNotes, setSavedNotes] = useState<SoyNote[]>([]);
+  const [noteBanner, setNoteBanner] = useState<string>("");
+
+  // Load any previously saved Soy notes cleanly after hydration
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const raw = window.localStorage.getItem("neuragen_soy_notes");
+        if (!raw) return;
+        const parsed = JSON.parse(raw) as unknown;
+        if (Array.isArray(parsed)) {
+          setSavedNotes(parsed.slice(0, 6) as SoyNote[]);
+        }
+      } catch {
+        // Ignore storage access errors
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const handleSubmitBookingTool = useCallback(
+    async (params: Record<string, unknown>): Promise<string> => {
+      const fullName = String(params.name ?? params.fullName ?? "").trim();
+      const email = String(params.email ?? "").trim();
+      const rawService = String(params.service ?? params.serviceCategory ?? "").trim();
+      const projectDetails = String(
+        params.project_details ?? params.projectDetails ?? params.details ?? ""
+      ).trim();
+      const preferredTime = String(
+        params.preferred_time ?? params.preferredTime ?? params.timeline ?? ""
+      ).trim();
+      const company = String(params.company ?? "").trim();
+      const budget = String(params.budget ?? "").trim();
+
+      if (fullName.length < 2) {
+        return "Need the user's full name before filing. Ask casually for their name.";
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return "The email looks incomplete or invalid. Ask the user to repeat or spell their email briefly.";
+      }
+
+      const serviceCategory = normalizeServiceCategory(rawService || projectDetails);
+      const descriptionParts = [
+        projectDetails || `Requested discovery call regarding ${serviceCategory}.`,
+        preferredTime ? `Preferred time / timezone: ${preferredTime}` : "",
+        "Booked live via Soy voice agent.",
+      ].filter(Boolean);
+      const description = descriptionParts.join("\n");
+
+      const fd = new FormData();
+      fd.append("fullName", fullName);
+      fd.append("email", email);
+      fd.append("company", company);
+      fd.append("serviceCategory", serviceCategory);
+      fd.append("budget", budget);
+      fd.append("timeline", preferredTime);
+      fd.append("description", description.length >= 15 ? description : `${description} — Follow-up requested.`);
+      fd.append("company_fax", "");
+      fd.append("form_loaded_at", String(Date.now() - 5000));
+
+      try {
+        const res = await fetch("/api/contact", {
+          method: "POST",
+          body: fd,
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          inquiryId?: string;
+          error?: string;
+        };
+
+        if (!res.ok || !data.ok) {
+          return `Could not file the booking yet: ${data.error || "validation failed"}. Ask the user to confirm the missing detail.`;
+        }
+
+        const inquiryId = data.inquiryId || `inq_${Date.now()}`;
+        setBookingReceipt({
+          inquiryId,
+          fullName,
+          email,
+          serviceCategory,
+          preferredTime: preferredTime || undefined,
+          company: company || undefined,
+          projectDetails: projectDetails || serviceCategory,
+        });
+        playCrystalTone("connect");
+
+        return `Booking filed successfully (ID ${inquiryId}) for ${fullName} (${email}), service: ${serviceCategory}${preferredTime ? `, preferred time: ${preferredTime}` : ""}. Tell them briefly that it's all filed and a confirmation card is right on screen, and they can also pick an exact slot on Cal.com if they'd like.`;
+      } catch {
+        return "Network issue submitting the booking right now. Let the user know they can use the Contact page or email hello@neuragen.in.";
+      }
+    },
+    []
+  );
+
+  const handleSaveNoteTool = useCallback(
+    async (params: Record<string, unknown>): Promise<string> => {
+      const topic = String(params.topic ?? "Project note").trim().slice(0, 80);
+      const details = String(params.details ?? params.note ?? "").trim();
+      if (!details) {
+        return "No note text provided. Ask what they want you to note down.";
+      }
+
+      const entry: SoyNote = {
+        id: `note_${Date.now()}`,
+        topic: topic || "Project note",
+        details,
+        createdAt: new Date().toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+      };
+
+      setSavedNotes((prev) => {
+        const next = [entry, ...prev].slice(0, 6);
+        try {
+          window.localStorage.setItem("neuragen_soy_notes", JSON.stringify(next));
+        } catch {
+          // Ignore storage failure
+        }
+        return next;
+      });
+      setNoteBanner(`Noted: ${entry.topic}`);
+      window.setTimeout(() => setNoteBanner(""), 3200);
+
+      return `Saved note "${entry.topic}": ${details}. Let the user know briefly you've noted it down on screen.`;
+    },
+    []
+  );
 
   // Discreet optional text fallback drawer
   const [textOpen, setTextOpen] = useState(false);
@@ -247,6 +431,10 @@ function SoyHeroOrbInner() {
   });
 
   const conversation = useConversation({
+    clientTools: {
+      submit_booking: handleSubmitBookingTool,
+      save_note: handleSaveNoteTool,
+    },
     onConnect: () => {
       setErrorNote("");
       playCrystalTone("connect");
@@ -915,7 +1103,139 @@ function SoyHeroOrbInner() {
               {errorNote}
             </p>
           )}
+
+          {noteBanner && (
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.14] bg-white/[0.06] px-3 py-1 text-[11.5px] font-medium text-[#F5F5F7] backdrop-blur-xl">
+              <StickyNote className="h-3 w-3 text-[#D1D5DB]" />
+              {noteBanner}
+            </div>
+          )}
         </div>
+
+        {/* Sleek Monochrome Booking Confirmation Card filed live by Soy */}
+        <AnimatePresence>
+          {bookingReceipt && (
+            <motion.div
+              key={bookingReceipt.inquiryId}
+              initial={{ opacity: 0, y: 12, filter: "blur(6px)" }}
+              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              exit={{ opacity: 0, y: 8, filter: "blur(4px)" }}
+              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+              className="mt-4 w-full max-w-[480px] rounded-[20px] border border-white/[0.14] bg-[#161617]/90 p-4 text-left shadow-[0_24px_60px_-16px_rgba(0,0,0,0.92)] backdrop-blur-2xl"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F5F5F7] text-black">
+                    <Check className="h-4 w-4 stroke-[2.5]" />
+                  </span>
+                  <div>
+                    <p className="text-[13px] font-semibold text-[#F5F5F7]">
+                      Booking filed by Soy
+                    </p>
+                    <p className="text-[11px] text-[#86868B]">
+                      Ref {bookingReceipt.inquiryId}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Dismiss booking receipt"
+                  onClick={() => setBookingReceipt(null)}
+                  className="rounded-full p-1 text-[#86868B] transition hover:bg-white/[0.08] hover:text-white"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              <div className="mt-3 space-y-1 text-[12.5px] leading-relaxed text-[#D1D5DB]">
+                <p>
+                  <span className="text-[#86868B]">For:</span>{" "}
+                  <span className="font-medium text-[#F5F5F7]">
+                    {bookingReceipt.fullName}
+                  </span>{" "}
+                  · {bookingReceipt.email}
+                </p>
+                <p>
+                  <span className="text-[#86868B]">Track:</span>{" "}
+                  {bookingReceipt.serviceCategory}
+                  {bookingReceipt.preferredTime
+                    ? ` · ${bookingReceipt.preferredTime}`
+                    : ""}
+                </p>
+                <p className="line-clamp-2 text-[#A1A1A6]">
+                  {bookingReceipt.projectDetails}
+                </p>
+              </div>
+
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <a
+                  href={SITE_CONFIG.bookingUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F5F7] px-3.5 py-1.5 text-[11.5px] font-semibold text-black transition hover:bg-white"
+                >
+                  <Calendar className="h-3.5 w-3.5" />
+                  Pick exact slot
+                </a>
+                <Link
+                  href="/contact"
+                  className="inline-flex items-center gap-1 rounded-full border border-white/[0.14] px-3 py-1.5 text-[11.5px] text-[#E5E7EB] transition hover:border-white/35 hover:text-white"
+                >
+                  Contact page
+                  <ArrowUpRight className="h-3 w-3" />
+                </Link>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Compact Saved Notes list (only visible when Soy jotted down details) */}
+        <AnimatePresence>
+          {savedNotes.length > 0 && (
+            <motion.div
+              key="soy-saved-notes"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+              className="mt-3 w-full max-w-[480px] rounded-[18px] border border-white/[0.1] bg-[#141416]/85 p-3.5 text-left backdrop-blur-xl"
+            >
+              <div className="mb-2 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#A1A1A6]">
+                  <StickyNote className="h-3.5 w-3.5 text-[#D1D5DB]" />
+                  Notes captured by Soy ({savedNotes.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSavedNotes([]);
+                    try {
+                      window.localStorage.removeItem("neuragen_soy_notes");
+                    } catch {
+                      // ignore
+                    }
+                  }}
+                  className="text-[11px] text-[#86868B] transition hover:text-[#F5F5F7]"
+                >
+                  Clear
+                </button>
+              </div>
+              <ul className="space-y-1.5 text-[12px] text-[#D1D5DB]">
+                {savedNotes.slice(0, 3).map((n) => (
+                  <li
+                    key={n.id}
+                    className="rounded-xl border border-white/[0.06] bg-black/35 px-3 py-2"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-[#86868B]">
+                      <span className="font-medium text-[#E5E7EB]">{n.topic}</span>
+                      <span>{n.createdAt}</span>
+                    </div>
+                    <p className="mt-0.5 leading-snug text-[#A1A1A6]">{n.details}</p>
+                  </li>
+                ))}
+              </ul>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Discreet Optional Text Chat Sheet */}
         <AnimatePresence>
