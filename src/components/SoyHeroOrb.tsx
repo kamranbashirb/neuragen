@@ -743,7 +743,7 @@ function SoyHeroOrbInner() {
         mouseY.set(0);
         mouseRef.current = { x: 0, y: 0 };
       }}
-      className="relative flex min-h-[min(100svh,790px)] flex-col items-center justify-center overflow-hidden bg-black pb-10 pt-20 text-[#F5F5F7] sm:pb-12 sm:pt-22"
+      className="relative flex min-h-[min(100svh,790px)] flex-col items-center justify-center overflow-hidden bg-black pb-8 pt-[72px] text-[#F5F5F7] sm:pb-10 sm:pt-[74px]"
     >
       {/* Architectural Dark Grid + Soft Neutral Pearl Nebula + Tactile Film Grain */}
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -807,12 +807,12 @@ function SoyHeroOrbInner() {
       />
 
       {/* Cohesive Apple-Style Top Heading & Short Description (exact site font stack) */}
-      <div className="relative z-20 mx-auto mb-1 max-w-[680px] px-5 text-center sm:mb-2">
+      <div className="relative z-20 mx-auto max-w-[680px] px-5 text-center">
         <motion.h1
           initial={prefersReduced ? false : { opacity: 0, y: 12, filter: "blur(6px)" }}
           animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
           transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-          className="font-display text-[36px] font-semibold leading-[1.06] tracking-[-0.032em] text-[#F5F5F7] sm:text-[48px] lg:text-[54px]"
+          className="font-display text-[36px] font-semibold leading-[1.06] tracking-[-0.032em] text-[#F5F5F7] sm:text-[46px] lg:text-[52px]"
         >
           Meet{" "}
           <span className="bg-gradient-to-b from-white via-[#F5F5F7] to-[#86868B] bg-clip-text text-transparent">
@@ -823,42 +823,42 @@ function SoyHeroOrbInner() {
           initial={prefersReduced ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.75, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-          className="mx-auto mt-2 max-w-[460px] px-2 text-[14px] font-normal leading-[1.48] tracking-[-0.012em] text-[#A1A1A6] sm:text-[17px]"
+          className="mx-auto mt-1.5 max-w-[460px] px-2 text-[14px] font-normal leading-[1.48] tracking-[-0.012em] text-[#A1A1A6] sm:text-[16.5px]"
         >
           NeuraGen&apos;s voice intelligence. Calm, natural, and built to listen.
         </motion.p>
       </div>
 
-      {/* Full-Width Layered Editorial Hero Stage */}
-      <div className="relative z-10 flex w-full max-w-[1440px] flex-1 flex-col items-center justify-center px-4 sm:px-8">
-        <div className="relative flex h-[340px] w-full items-center justify-center sm:h-[420px] lg:h-[445px]">
-          {/* BACK LAYER (z-0): Giant Edge-to-Edge Luminous "NEURAGEN" Wordmark behind the Orb */}
-          <motion.div
-            aria-hidden
-            initial={prefersReduced ? false : { opacity: 0, scale: 0.96, filter: "blur(8px)" }}
-            animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
-            transition={{ duration: 1.0, ease: [0.22, 1, 0.36, 1] }}
-            className="pointer-events-none absolute inset-0 z-0 flex select-none items-center justify-center"
-          >
-            <span
-              className="whitespace-nowrap font-display text-[clamp(3.6rem,15.6vw,13rem)] font-bold leading-none tracking-[-0.045em] text-transparent"
-              style={{
-                backgroundImage:
-                  "linear-gradient(180deg, #FFFFFF 0%, #E5E5EA 58%, #8E8E93 100%)",
-                WebkitBackgroundClip: "text",
-                backgroundClip: "text",
-                filter: "drop-shadow(0 0 34px rgba(245,245,247,0.2))",
-              }}
-            >
-              NEURAGEN
-            </span>
-          </motion.div>
+      {/* Full-Width Unobstructed Luminous "NEURAGEN" Wordmark (separate above the Orb) */}
+      <motion.div
+        aria-hidden
+        initial={prefersReduced ? false : { opacity: 0, y: 8, filter: "blur(8px)" }}
+        animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+        transition={{ duration: 0.95, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+        className="pointer-events-none relative z-10 mt-5 w-full select-none overflow-hidden px-4 text-center sm:mt-4"
+      >
+        <span
+          className="inline-block whitespace-nowrap font-display text-[clamp(2.9rem,11.6vw,7.9rem)] font-bold leading-[0.94] tracking-[-0.042em] text-transparent"
+          style={{
+            backgroundImage:
+              "linear-gradient(180deg, #FFFFFF 0%, #E5E5EA 58%, #8E8E93 100%)",
+            WebkitBackgroundClip: "text",
+            backgroundClip: "text",
+            filter: "drop-shadow(0 0 28px rgba(245,245,247,0.18))",
+          }}
+        >
+          NEURAGEN
+        </span>
+      </motion.div>
 
+      {/* Separate Dedicated Orb Stage below the Wordmark */}
+      <div className="relative z-10 flex w-full max-w-[1440px] flex-1 flex-col items-center justify-center px-4 sm:px-8">
+        <div className="relative mt-1 flex h-[290px] w-full items-center justify-center sm:mt-2 sm:h-[345px] lg:h-[365px]">
           {/* Soft Neutral Halo Glow driven smoothly at 60fps directly by SoyGlslOrb */}
           <div
             ref={haloRef}
             aria-hidden
-            className="pointer-events-none absolute z-[5] h-[270px] w-[270px] rounded-full opacity-25 blur-[90px] will-change-transform sm:h-[360px] sm:w-[360px]"
+            className="pointer-events-none absolute z-[5] h-[240px] w-[240px] rounded-full opacity-25 blur-[85px] will-change-transform sm:h-[310px] sm:w-[310px]"
             style={{
               background:
                 "radial-gradient(circle, rgba(255,255,255,0.44) 0%, rgba(161,161,166,0.18) 52%, transparent 76%)",
@@ -922,7 +922,7 @@ function SoyHeroOrbInner() {
                   ? "Tap orb to end voice call"
                   : "Tap orb to talk live with Soy"
               }
-              className="group relative flex h-[300px] w-[300px] cursor-pointer items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-white/55 sm:h-[405px] sm:w-[405px] lg:h-[435px] lg:w-[435px]"
+              className="group relative flex h-[270px] w-[270px] cursor-pointer items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-white/55 sm:h-[330px] sm:w-[330px] lg:h-[355px] lg:w-[355px]"
             >
               <SoyGlslOrb
                 sampleAudioRef={sampleAudioRef}
@@ -934,8 +934,8 @@ function SoyHeroOrbInner() {
             </motion.button>
           </div>
 
-          {/* Crisp Editorial Hairline Callout Bisecting the Orb (like reference) */}
-          <div className="pointer-events-none absolute inset-x-0 top-1/2 z-20 mx-auto hidden max-w-[460px] -translate-y-1/2 items-center justify-between gap-4 px-4 sm:flex">
+          {/* Crisp Editorial Hairline Callout Framing the Separate Orb */}
+          <div className="pointer-events-none absolute inset-x-0 top-1/2 z-20 mx-auto hidden max-w-[540px] -translate-y-1/2 items-center justify-between gap-4 px-4 sm:flex">
             <span className="text-[10.5px] font-semibold uppercase tracking-[0.22em] text-white/90 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
               Soy Voice AI
             </span>
