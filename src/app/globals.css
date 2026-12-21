@@ -179,6 +179,47 @@ h4,
   animation: titanium-shimmer 10s ease-in-out infinite;
 }
 
+/* Flowing Liquid-Silver Gradient Sweep for Hero Display Wordmark */
+.text-shader-hero {
+  background: linear-gradient(
+    100deg,
+    #636366 0%,
+    #d1d1d6 18%,
+    #ffffff 34%,
+    #8e8e93 50%,
+    #ffffff 66%,
+    #d1d1d6 82%,
+    #636366 100%
+  );
+  background-size: 280% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: hero-gradient-flow 6.5s ease-in-out infinite;
+  filter: drop-shadow(0 0 26px rgba(245, 245, 247, 0.2));
+}
+
+@keyframes hero-gradient-flow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .text-shader-hero,
+  .text-shader-apple,
+  .text-shader-dark {
+    animation: none;
+    background-position: 50% 50%;
+  }
+}
+
 /* Crisp Apple Pro liquid-glass dark aluminum surfaces */
 .glass-surface {
   background: rgba(18, 18, 20, 0.78);

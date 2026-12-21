@@ -743,7 +743,7 @@ function SoyHeroOrbInner() {
         mouseY.set(0);
         mouseRef.current = { x: 0, y: 0 };
       }}
-      className="relative flex min-h-[min(100svh,790px)] flex-col items-center justify-center overflow-hidden bg-black pb-8 pt-[72px] text-[#F5F5F7] sm:pb-10 sm:pt-[74px]"
+      className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden bg-black pb-8 pt-[72px] text-[#F5F5F7] sm:min-h-[min(100svh,790px)] sm:pb-10 sm:pt-[74px]"
     >
       {/* Architectural Dark Grid + Soft Neutral Pearl Nebula + Tactile Film Grain */}
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -829,24 +829,16 @@ function SoyHeroOrbInner() {
         </motion.p>
       </div>
 
-      {/* Full-Width Unobstructed Luminous "NEURAGEN" Wordmark (separate above the Orb) */}
+      {/* Full-Width Unobstructed Animated Gradient "From NEURAGEN" Wordmark */}
       <motion.div
         aria-hidden
-        initial={prefersReduced ? false : { opacity: 0, y: 8, filter: "blur(8px)" }}
+        initial={prefersReduced ? false : { opacity: 0, y: 10, filter: "blur(8px)" }}
         animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
         transition={{ duration: 0.95, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
         className="pointer-events-none relative z-10 mt-5 w-full select-none overflow-hidden px-4 text-center sm:mt-4"
       >
-        <span
-          className="inline-block whitespace-nowrap font-display text-[clamp(2.9rem,11.6vw,7.9rem)] font-bold leading-[0.94] tracking-[-0.042em] text-transparent"
-          style={{
-            backgroundImage:
-              "linear-gradient(180deg, #FFFFFF 0%, #E5E5EA 58%, #8E8E93 100%)",
-            WebkitBackgroundClip: "text",
-            backgroundClip: "text",
-            filter: "drop-shadow(0 0 28px rgba(245,245,247,0.18))",
-          }}
-        >
+        <span className="text-shader-hero inline-block whitespace-nowrap font-display text-[clamp(2rem,7.8vw,6.2rem)] font-bold leading-[0.98] tracking-[0.03em] sm:tracking-[0.055em]">
+          <span className="font-normal tracking-[0.04em]">From </span>
           NEURAGEN
         </span>
       </motion.div>
