@@ -9,6 +9,49 @@ export interface SoyAudioBands {
   high: number;
 }
 
+export type SoyOrbTheme = "siri" | "mono" | "ocean" | "sunset" | "emerald";
+
+const ORB_PALETTES: Record<
+  SoyOrbTheme,
+  {
+    a: [number, number, number];
+    b: [number, number, number];
+    c: [number, number, number];
+    crest: [number, number, number];
+  }
+> = {
+  siri: {
+    a: [0.20, 0.78, 1.00],
+    b: [0.50, 0.28, 0.98],
+    c: [0.98, 0.34, 0.68],
+    crest: [1.00, 0.72, 0.50],
+  },
+  mono: {
+    a: [0.70, 0.72, 0.76],
+    b: [0.46, 0.48, 0.53],
+    c: [0.88, 0.89, 0.92],
+    crest: [0.99, 0.99, 1.00],
+  },
+  ocean: {
+    a: [0.10, 0.84, 0.96],
+    b: [0.16, 0.46, 0.98],
+    c: [0.18, 0.92, 0.78],
+    crest: [0.82, 0.96, 1.00],
+  },
+  sunset: {
+    a: [1.00, 0.56, 0.26],
+    b: [0.96, 0.28, 0.54],
+    c: [1.00, 0.78, 0.38],
+    crest: [1.00, 0.92, 0.82],
+  },
+  emerald: {
+    a: [0.16, 0.90, 0.62],
+    b: [0.10, 0.62, 0.58],
+    c: [0.48, 0.96, 0.72],
+    crest: [0.86, 1.00, 0.92],
+  },
+};
+
 interface SoyGlslOrbProps {
   /** Real-time audio sampler called once per animation frame (zero React re-renders) */
   sampleAudioRef?: React.MutableRefObject<(() => SoyAudioBands) | null>;
@@ -18,6 +61,10 @@ interface SoyGlslOrbProps {
   modeRef: React.MutableRefObject<number>;
   /** Normalized cursor position (-1..1, -1..1) */
   mouseRef: React.MutableRefObject<{ x: number; y: number }>;
+  /** Optional live color theme ref controlled by voice design tool */
+  themeRef?: React.MutableRefObject<SoyOrbTheme>;
+  /** Optional animation speed multiplier ref (default 1.0) */
+  speedScaleRef?: React.MutableRefObject<number>;
   /** Optional halo element behind the orb driven directly by GPU transform/opacity */
   haloRef?: React.RefObject<HTMLDivElement | null>;
   /** Respect user prefers-reduced-motion */
@@ -47,6 +94,10 @@ uniform float uAudio;
 uniform vec3 uBands;       // x = low, y = mid, z = high
 uniform vec4 uModeWeights; // x = active, y = connecting, z = listening, w = speaking
 uniform vec2 uMouse;
+uniform vec3 uColA;
+uniform vec3 uColB;
+uniform vec3 uColC;
+uniform vec3 uColCrest;
 
 mat2 rot2(float a) {
   float s = sin(a);
@@ -138,12 +189,12 @@ void main() {
   }
   float tStart = max(0.0, -b - sqrt(h));
 
-  // Apple Siri / Apple Intelligence iridescent liquid-glass spectrum
+  // Live morphing liquid-glass color spectrum (defaults to Apple Siri iridescent)
   float uvAng = atan(uv.y, uv.x);
-  vec3 cCyan   = vec3(0.20, 0.78, 1.00);
-  vec3 cViolet = vec3(0.50, 0.28, 0.98);
-  vec3 cRose   = vec3(0.98, 0.34, 0.68);
-  vec3 cPeach  = vec3(1.00, 0.72, 0.50);
+  vec3 cCyan   = uColA;
+  vec3 cViolet = uColB;
+  vec3 cRose   = uColC;
+  vec3 cPeach  = uColCrest;
   vec3 cWhite  = vec3(0.995, 0.995, 1.00);
 
   // Smooth rotating Siri color flow around the orb perimeter
@@ -306,6 +357,8 @@ export function SoyGlslOrb({
   audioBandsRef,
   modeRef,
   mouseRef,
+  themeRef,
+  speedScaleRef,
   haloRef,
   reducedMotion = false,
   className = "",
@@ -359,6 +412,10 @@ export function SoyGlslOrb({
     const uBands = gl.getUniformLocation(program, "uBands");
     const uModeWeights = gl.getUniformLocation(program, "uModeWeights");
     const uMouse = gl.getUniformLocation(program, "uMouse");
+    const uColA = gl.getUniformLocation(program, "uColA");
+    const uColB = gl.getUniformLocation(program, "uColB");
+    const uColC = gl.getUniformLocation(program, "uColC");
+    const uColCrest = gl.getUniformLocation(program, "uColCrest");
 
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -442,6 +499,12 @@ export function SoyGlslOrb({
     let smoothMy = 0;
     let smoothSpeed = 0.42;
 
+    const initPal = ORB_PALETTES[themeRef?.current ?? "siri"];
+    const curA: [number, number, number] = [...initPal.a];
+    const curB: [number, number, number] = [...initPal.b];
+    const curC: [number, number, number] = [...initPal.c];
+    const curCrest: [number, number, number] = [...initPal.crest];
+
     const render = (now: number) => {
       rafId = 0;
       const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) * 0.001));
@@ -490,17 +553,28 @@ export function SoyGlslOrb({
       smoothMy = damp(smoothMy, mouseRef.current?.y ?? 0, 6.2, dt);
 
       // Monotonic phase integration — NEVER jumps when voice volume or mode changes!
+      const speedScale = speedScaleRef?.current ?? 1.0;
       const targetSpeed =
-        0.44 +
-        smoothConnect * 0.24 +
-        smoothListen * 0.14 +
-        smoothSpeak * 0.26 +
-        smoothLevel * 0.72;
+        (0.44 +
+          smoothConnect * 0.24 +
+          smoothListen * 0.14 +
+          smoothSpeak * 0.26 +
+          smoothLevel * 0.72) *
+        speedScale;
       smoothSpeed = damp(smoothSpeed, targetSpeed, 3.8, dt);
 
       if (!reducedMotion) {
         phase += dt * smoothSpeed;
-        orbitPhase += dt * (0.9 + smoothConnect * 1.15 + smoothLevel * 0.9);
+        orbitPhase += dt * (0.9 + smoothConnect * 1.15 + smoothLevel * 0.9) * speedScale;
+      }
+
+      // Smoothly morph liquid-glass palette colors when Soy updates design by voice
+      const targetPal = ORB_PALETTES[themeRef?.current ?? "siri"];
+      for (let i = 0; i < 3; i++) {
+        curA[i] = damp(curA[i], targetPal.a[i], 3.2, dt);
+        curB[i] = damp(curB[i], targetPal.b[i], 3.2, dt);
+        curC[i] = damp(curC[i], targetPal.c[i], 3.2, dt);
+        curCrest[i] = damp(curCrest[i], targetPal.crest[i], 3.2, dt);
       }
 
       // Drive background soft pearl halo directly on GPU (zero React re-renders)
@@ -525,6 +599,10 @@ export function SoyGlslOrb({
       gl.uniform3f(uBands, smoothLow, smoothMid, smoothHigh);
       gl.uniform4f(uModeWeights, smoothActive, smoothConnect, smoothListen, smoothSpeak);
       gl.uniform2f(uMouse, smoothMx, smoothMy);
+      gl.uniform3f(uColA, curA[0], curA[1], curA[2]);
+      gl.uniform3f(uColB, curB[0], curB[1], curB[2]);
+      gl.uniform3f(uColC, curC[0], curC[1], curC[2]);
+      gl.uniform3f(uColCrest, curCrest[0], curCrest[1], curCrest[2]);
 
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
@@ -546,7 +624,7 @@ export function SoyGlslOrb({
       gl.deleteShader(vert);
       gl.deleteShader(frag);
     };
-  }, [audioBandsRef, haloRef, modeRef, mouseRef, reducedMotion, sampleAudioRef]);
+  }, [audioBandsRef, haloRef, modeRef, mouseRef, reducedMotion, sampleAudioRef, speedScaleRef, themeRef]);
 
   return (
     <canvas

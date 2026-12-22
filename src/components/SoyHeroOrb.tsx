@@ -28,13 +28,14 @@ import {
   Mic,
   MicOff,
   PhoneOff,
+  RotateCcw,
   Settings2,
   Sparkles,
   StickyNote,
   X,
 } from "lucide-react";
 import { SITE_CONFIG } from "@/data/site";
-import { SoyGlslOrb, type SoyAudioBands } from "./SoyGlslOrb";
+import { SoyGlslOrb, type SoyAudioBands, type SoyOrbTheme } from "./SoyGlslOrb";
 
 const ELEVENLABS_AGENT_ID =
   process.env.NEXT_PUBLIC_ELEVENLABS_AGENT_ID?.trim() || "";
@@ -87,6 +88,66 @@ interface SoyNote {
   topic: string;
   details: string;
   createdAt: string;
+}
+
+type SoyOrbSize = "compact" | "default" | "large";
+type SoyAnimSpeed = "calm" | "normal" | "lively";
+
+interface SoyDesignState {
+  orbTheme: SoyOrbTheme;
+  orbSize: SoyOrbSize;
+  animationSpeed: SoyAnimSpeed;
+  showGrid: boolean;
+  showPills: boolean;
+  showWordmark: boolean;
+  subtitle: string;
+}
+
+const DEFAULT_SUBTITLE =
+  "NeuraGen's voice intelligence. Calm, natural, and built to listen.";
+
+const DEFAULT_DESIGN: SoyDesignState = {
+  orbTheme: "siri",
+  orbSize: "default",
+  animationSpeed: "normal",
+  showGrid: true,
+  showPills: true,
+  showWordmark: true,
+  subtitle: DEFAULT_SUBTITLE,
+};
+
+const VALID_THEMES = new Set<SoyOrbTheme>(["siri", "mono", "ocean", "sunset", "emerald"]);
+
+const HALO_GRADIENTS: Record<SoyOrbTheme, string> = {
+  siri: "radial-gradient(circle at 38% 42%, rgba(56,189,248,0.42) 0%, rgba(139,92,246,0.34) 38%, rgba(244,114,182,0.22) 62%, transparent 80%)",
+  mono: "radial-gradient(circle, rgba(255,255,255,0.44) 0%, rgba(161,161,166,0.18) 52%, transparent 76%)",
+  ocean: "radial-gradient(circle at 40% 42%, rgba(34,211,238,0.42) 0%, rgba(59,130,246,0.32) 45%, transparent 78%)",
+  sunset: "radial-gradient(circle at 38% 42%, rgba(251,146,60,0.42) 0%, rgba(244,63,94,0.30) 48%, transparent 80%)",
+  emerald: "radial-gradient(circle at 40% 42%, rgba(52,211,153,0.42) 0%, rgba(20,184,166,0.30) 48%, transparent 78%)",
+};
+
+const ORB_SIZE_CLASS: Record<SoyOrbSize, string> = {
+  compact: "h-[245px] w-[245px] sm:h-[310px] sm:w-[310px] lg:h-[335px] lg:w-[335px]",
+  default: "h-[300px] w-[300px] sm:h-[378px] sm:w-[378px] lg:h-[412px] lg:w-[412px]",
+  large: "h-[325px] w-[325px] sm:h-[415px] sm:w-[415px] lg:h-[455px] lg:w-[455px]",
+};
+
+const SPEED_SCALE_MAP: Record<SoyAnimSpeed, number> = {
+  calm: 0.55,
+  normal: 1.0,
+  lively: 1.65,
+};
+
+function isDesignModified(d: SoyDesignState): boolean {
+  return (
+    d.orbTheme !== DEFAULT_DESIGN.orbTheme ||
+    d.orbSize !== DEFAULT_DESIGN.orbSize ||
+    d.animationSpeed !== DEFAULT_DESIGN.animationSpeed ||
+    d.showGrid !== DEFAULT_DESIGN.showGrid ||
+    d.showPills !== DEFAULT_DESIGN.showPills ||
+    d.showWordmark !== DEFAULT_DESIGN.showWordmark ||
+    d.subtitle !== DEFAULT_DESIGN.subtitle
+  );
 }
 
 // Capability capsules gliding along a tilted 3D elliptical orbit around the Soy orb
@@ -212,16 +273,61 @@ function SoyHeroOrbInner() {
   const [bookingReceipt, setBookingReceipt] = useState<BookingReceipt | null>(null);
   const [savedNotes, setSavedNotes] = useState<SoyNote[]>([]);
   const [noteBanner, setNoteBanner] = useState<string>("");
+  const [design, setDesign] = useState<SoyDesignState>(DEFAULT_DESIGN);
+  const [designBanner, setDesignBanner] = useState<string>("");
 
-  // Load any previously saved Soy notes cleanly after hydration
+  const themeRef = useRef<SoyOrbTheme>(DEFAULT_DESIGN.orbTheme);
+  const speedScaleRef = useRef<number>(SPEED_SCALE_MAP[DEFAULT_DESIGN.animationSpeed]);
+
+  useEffect(() => {
+    themeRef.current = design.orbTheme;
+    speedScaleRef.current = SPEED_SCALE_MAP[design.animationSpeed];
+  }, [design.orbTheme, design.animationSpeed]);
+
+  // Load any previously saved Soy notes & design tweaks cleanly after hydration
   useEffect(() => {
     const timer = window.setTimeout(() => {
       try {
         const raw = window.localStorage.getItem("neuragen_soy_notes");
-        if (!raw) return;
-        const parsed = JSON.parse(raw) as unknown;
-        if (Array.isArray(parsed)) {
-          setSavedNotes(parsed.slice(0, 6) as SoyNote[]);
+        if (raw) {
+          const parsed = JSON.parse(raw) as unknown;
+          if (Array.isArray(parsed)) {
+            setSavedNotes(parsed.slice(0, 6) as SoyNote[]);
+          }
+        }
+        const rawDesign = window.localStorage.getItem("neuragen_soy_design");
+        if (rawDesign) {
+          const parsedD = JSON.parse(rawDesign) as Partial<SoyDesignState>;
+          setDesign((prev) => ({
+            orbTheme:
+              parsedD.orbTheme && VALID_THEMES.has(parsedD.orbTheme)
+                ? parsedD.orbTheme
+                : prev.orbTheme,
+            orbSize:
+              parsedD.orbSize === "compact" ||
+              parsedD.orbSize === "default" ||
+              parsedD.orbSize === "large"
+                ? parsedD.orbSize
+                : prev.orbSize,
+            animationSpeed:
+              parsedD.animationSpeed === "calm" ||
+              parsedD.animationSpeed === "normal" ||
+              parsedD.animationSpeed === "lively"
+                ? parsedD.animationSpeed
+                : prev.animationSpeed,
+            showGrid:
+              typeof parsedD.showGrid === "boolean" ? parsedD.showGrid : prev.showGrid,
+            showPills:
+              typeof parsedD.showPills === "boolean" ? parsedD.showPills : prev.showPills,
+            showWordmark:
+              typeof parsedD.showWordmark === "boolean"
+                ? parsedD.showWordmark
+                : prev.showWordmark,
+            subtitle:
+              typeof parsedD.subtitle === "string" && parsedD.subtitle.trim()
+                ? parsedD.subtitle.trim().slice(0, 120)
+                : prev.subtitle,
+          }));
         }
       } catch {
         // Ignore storage access errors
@@ -229,6 +335,116 @@ function SoyHeroOrbInner() {
     }, 0);
     return () => window.clearTimeout(timer);
   }, []);
+
+  const persistDesign = useCallback((next: SoyDesignState) => {
+    try {
+      if (isDesignModified(next)) {
+        window.localStorage.setItem("neuragen_soy_design", JSON.stringify(next));
+      } else {
+        window.localStorage.removeItem("neuragen_soy_design");
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }, []);
+
+  const resetDesign = useCallback(() => {
+    setDesign(DEFAULT_DESIGN);
+    persistDesign(DEFAULT_DESIGN);
+    setDesignBanner("Reset design to default");
+    window.setTimeout(() => setDesignBanner(""), 2600);
+  }, [persistDesign]);
+
+  const handleUpdateDesignTool = useCallback(
+    async (params: Record<string, unknown>): Promise<string> => {
+      if (params.reset === true || String(params.reset).toLowerCase() === "true") {
+        setDesign(DEFAULT_DESIGN);
+        persistDesign(DEFAULT_DESIGN);
+        setDesignBanner("Design reset by Soy");
+        window.setTimeout(() => setDesignBanner(""), 3000);
+        return "Reset the website hero back to its default design. Let the user know briefly.";
+      }
+
+      const changes: string[] = [];
+      setDesign((prev) => {
+        const next: SoyDesignState = { ...prev };
+
+        const rawTheme = String(params.orb_theme ?? params.theme ?? "").trim().toLowerCase();
+        if (rawTheme) {
+          const mapped: SoyOrbTheme | null = rawTheme.includes("siri") || rawTheme.includes("rainbow") || rawTheme.includes("iridescent")
+            ? "siri"
+            : rawTheme.includes("mono") || rawTheme.includes("silver") || rawTheme.includes("white") || rawTheme.includes("neutral") || rawTheme.includes("gray") || rawTheme.includes("grey")
+              ? "mono"
+              : rawTheme.includes("ocean") || rawTheme.includes("blue") || rawTheme.includes("cyan") || rawTheme.includes("teal")
+                ? "ocean"
+                : rawTheme.includes("sunset") || rawTheme.includes("orange") || rawTheme.includes("gold") || rawTheme.includes("warm") || rawTheme.includes("coral") || rawTheme.includes("pink")
+                  ? "sunset"
+                  : rawTheme.includes("emerald") || rawTheme.includes("green") || rawTheme.includes("mint")
+                    ? "emerald"
+                    : null;
+          if (mapped) {
+            next.orbTheme = mapped;
+            changes.push(`orb colors to ${mapped}`);
+          }
+        }
+
+        const rawSize = String(params.orb_size ?? "").trim().toLowerCase();
+        if (rawSize === "compact" || rawSize === "small") {
+          next.orbSize = "compact";
+          changes.push("orb size to compact");
+        } else if (rawSize === "large" || rawSize === "big" || rawSize === "bigger") {
+          next.orbSize = "large";
+          changes.push("orb size to large");
+        } else if (rawSize === "default" || rawSize === "medium" || rawSize === "normal") {
+          next.orbSize = "default";
+          changes.push("orb size to default");
+        }
+
+        const rawSpeed = String(params.animation_speed ?? "").trim().toLowerCase();
+        if (rawSpeed === "calm" || rawSpeed === "slow") {
+          next.animationSpeed = "calm";
+          changes.push("motion speed to calm");
+        } else if (rawSpeed === "lively" || rawSpeed === "fast") {
+          next.animationSpeed = "lively";
+          changes.push("motion speed to lively");
+        } else if (rawSpeed === "normal" || rawSpeed === "default") {
+          next.animationSpeed = "normal";
+          changes.push("motion speed to normal");
+        }
+
+        if (typeof params.show_grid === "boolean") {
+          next.showGrid = params.show_grid;
+          changes.push(params.show_grid ? "grid visible" : "grid hidden");
+        }
+        if (typeof params.show_pills === "boolean") {
+          next.showPills = params.show_pills;
+          changes.push(params.show_pills ? "orbiting pills visible" : "orbiting pills hidden");
+        }
+        if (typeof params.show_wordmark === "boolean") {
+          next.showWordmark = params.show_wordmark;
+          changes.push(params.show_wordmark ? "NEURAGEN heading visible" : "NEURAGEN heading hidden");
+        }
+
+        if (typeof params.subtitle === "string" && params.subtitle.trim()) {
+          next.subtitle = params.subtitle.trim().slice(0, 120);
+          changes.push("tagline updated");
+        }
+
+        persistDesign(next);
+        return next;
+      });
+
+      if (changes.length === 0) {
+        return "No valid design tweak was specified. Ask briefly which look they want — e.g. siri, monochrome silver, ocean blue, sunset, or emerald, or hiding the grid/pills.";
+      }
+
+      const summary = changes.join(", ");
+      setDesignBanner(`Updated: ${summary}`);
+      window.setTimeout(() => setDesignBanner(""), 3600);
+      return `Live website design updated (${summary}). Tell the user casually it's updated right on screen and ask how it feels.`;
+    },
+    [persistDesign]
+  );
 
   const handleSubmitBookingTool = useCallback(
     async (params: Record<string, unknown>): Promise<string> => {
@@ -469,6 +685,7 @@ function SoyHeroOrbInner() {
     clientTools: {
       submit_booking: handleSubmitBookingTool,
       save_note: handleSaveNoteTool,
+      update_design: handleUpdateDesignTool,
     },
     onConnect: () => {
       setErrorNote("");
@@ -782,31 +999,33 @@ function SoyHeroOrbInner() {
     >
       {/* Architectural Dark Grid + Soft Neutral Pearl Nebula + Tactile Film Grain */}
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-        {/* Crisp Architectural Grid fading out toward viewport edges (GPU transform drift, zero repaints) */}
-        <div
-          className="absolute inset-0 overflow-hidden opacity-[0.38]"
-          style={{
-            WebkitMaskImage:
-              "radial-gradient(ellipse 84% 76% at 50% 54%, #000 0%, rgba(0,0,0,0.55) 56%, transparent 94%)",
-            maskImage:
-              "radial-gradient(ellipse 84% 76% at 50% 54%, #000 0%, rgba(0,0,0,0.55) 56%, transparent 94%)",
-          }}
-        >
-          <motion.div
-            animate={
-              prefersReduced
-                ? undefined
-                : { x: [0, 52], y: [0, 52] }
-            }
-            transition={{ duration: 48, repeat: Infinity, ease: "linear" }}
-            className="absolute -inset-[52px] will-change-transform"
+        {/* Crisp Architectural Grid fading out toward viewport edges (toggleable by Soy) */}
+        {design.showGrid && (
+          <div
+            className="absolute inset-0 overflow-hidden opacity-[0.38]"
             style={{
-              backgroundImage:
-                "linear-gradient(to right, rgba(255,255,255,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.08) 1px, transparent 1px)",
-              backgroundSize: "52px 52px",
+              WebkitMaskImage:
+                "radial-gradient(ellipse 84% 76% at 50% 54%, #000 0%, rgba(0,0,0,0.55) 56%, transparent 94%)",
+              maskImage:
+                "radial-gradient(ellipse 84% 76% at 50% 54%, #000 0%, rgba(0,0,0,0.55) 56%, transparent 94%)",
             }}
-          />
-        </div>
+          >
+            <motion.div
+              animate={
+                prefersReduced
+                  ? undefined
+                  : { x: [0, 52], y: [0, 52] }
+              }
+              transition={{ duration: 48, repeat: Infinity, ease: "linear" }}
+              className="absolute -inset-[52px] will-change-transform"
+              style={{
+                backgroundImage:
+                  "linear-gradient(to right, rgba(255,255,255,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.08) 1px, transparent 1px)",
+                backgroundSize: "52px 52px",
+              }}
+            />
+          </div>
+        )}
 
         {/* Ambient Slow-Drifting Studio Light Curtains */}
         <motion.div
@@ -894,51 +1113,52 @@ function SoyHeroOrbInner() {
           transition={{ duration: 0.75, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
           className="mx-auto mt-1.5 max-w-[580px] px-2 text-[14px] font-normal leading-[1.45] tracking-[-0.012em] text-[#A1A1A6] sm:text-[16px]"
         >
-          NeuraGen&apos;s voice intelligence. Calm, natural, and built to listen.
+          {design.subtitle}
         </motion.p>
       </div>
 
       {/* Bold Apple Display "NEURAGEN" Wordmark with animated gradient light glow */}
-      <motion.div
-        aria-hidden
-        initial={prefersReduced ? false : { opacity: 0, y: 10, filter: "blur(8px)" }}
-        animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-        transition={{ duration: 0.9, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-        className="pointer-events-none relative z-10 mt-14 mb-3 flex w-full select-none flex-col items-center px-4 text-center sm:mb-0 sm:mt-4"
-      >
-        {/* Soft sweeping gradient light bloom behind the bold wordmark */}
+      {design.showWordmark && (
         <motion.div
-          animate={
-            prefersReduced
-              ? undefined
-              : {
-                  x: ["-16%", "16%", "-16%"],
-                  opacity: [0.26, 0.52, 0.26],
-                }
-          }
-          transition={{ duration: 7.5, repeat: Infinity, ease: "easeInOut" }}
-          className="pointer-events-none absolute left-1/2 top-1/2 h-[110px] w-[min(92vw,720px)] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[56px] will-change-transform sm:h-[140px]"
-          style={{
-            background:
-              "radial-gradient(ellipse 70% 60% at 50% 50%, rgba(255,255,255,0.42) 0%, rgba(212,212,216,0.18) 45%, transparent 78%)",
-          }}
-        />
-        <span className="text-shader-hero relative z-10 inline-block whitespace-nowrap font-display text-[clamp(2.9rem,9.2vw,7rem)] font-bold leading-[0.94] tracking-[-0.042em]">
-          NEURAGEN
-        </span>
-      </motion.div>
+          aria-hidden
+          initial={prefersReduced ? false : { opacity: 0, y: 10, filter: "blur(8px)" }}
+          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+          transition={{ duration: 0.9, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+          className="pointer-events-none relative z-10 mt-14 mb-3 flex w-full select-none flex-col items-center px-4 text-center sm:mb-0 sm:mt-4"
+        >
+          {/* Soft sweeping gradient light bloom behind the bold wordmark */}
+          <motion.div
+            animate={
+              prefersReduced
+                ? undefined
+                : {
+                    x: ["-16%", "16%", "-16%"],
+                    opacity: [0.26, 0.52, 0.26],
+                  }
+            }
+            transition={{ duration: 7.5, repeat: Infinity, ease: "easeInOut" }}
+            className="pointer-events-none absolute left-1/2 top-1/2 h-[110px] w-[min(92vw,720px)] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[56px] will-change-transform sm:h-[140px]"
+            style={{
+              background:
+                "radial-gradient(ellipse 70% 60% at 50% 50%, rgba(255,255,255,0.42) 0%, rgba(212,212,216,0.18) 45%, transparent 78%)",
+            }}
+          />
+          <span className="text-shader-hero relative z-10 inline-block whitespace-nowrap font-display text-[clamp(2.9rem,9.2vw,7rem)] font-bold leading-[0.94] tracking-[-0.042em]">
+            NEURAGEN
+          </span>
+        </motion.div>
+      )}
 
       {/* Separate Dedicated Monumental Orb Stage with 3D Tilted Elliptical Orbit */}
       <div className="relative z-10 flex w-full max-w-[1440px] flex-1 flex-col items-center justify-center px-4 sm:px-8">
         <div className="relative -mt-1 flex h-[315px] w-full items-center justify-center sm:mt-0 sm:h-[380px] lg:h-[408px]">
-          {/* Soft Iridescent Siri Halo Glow driven smoothly at 60fps directly by SoyGlslOrb */}
+          {/* Soft Live-Morphed Halo Glow driven smoothly at 60fps directly by SoyGlslOrb */}
           <div
             ref={haloRef}
             aria-hidden
-            className="pointer-events-none absolute z-[3] h-[270px] w-[270px] rounded-full opacity-30 blur-[94px] will-change-transform sm:h-[360px] sm:w-[360px]"
+            className="pointer-events-none absolute z-[3] h-[270px] w-[270px] rounded-full opacity-30 blur-[94px] transition-all duration-700 will-change-transform sm:h-[360px] sm:w-[360px]"
             style={{
-              background:
-                "radial-gradient(circle at 38% 42%, rgba(56,189,248,0.42) 0%, rgba(139,92,246,0.34) 38%, rgba(244,114,182,0.22) 62%, transparent 80%)",
+              background: HALO_GRADIENTS[design.orbTheme],
             }}
           />
 
@@ -1028,12 +1248,14 @@ function SoyHeroOrbInner() {
                   ? "Tap orb to end voice call"
                   : "Tap orb to talk live with Soy"
               }
-              className="group relative flex h-[300px] w-[300px] cursor-pointer items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-white/55 sm:h-[378px] sm:w-[378px] lg:h-[412px] lg:w-[412px]"
+              className={`group relative flex cursor-pointer items-center justify-center rounded-full transition-all duration-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/55 ${ORB_SIZE_CLASS[design.orbSize]}`}
             >
               <SoyGlslOrb
                 sampleAudioRef={sampleAudioRef}
                 modeRef={modeRef}
                 mouseRef={mouseRef}
+                themeRef={themeRef}
+                speedScaleRef={speedScaleRef}
                 haloRef={haloRef}
                 reducedMotion={prefersReduced}
               />
@@ -1060,7 +1282,11 @@ function SoyHeroOrbInner() {
           </motion.div>
 
           {/* 6 Sleek VisionOS Frosted Glass Capsule Pills orbiting in true 3D depth */}
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div
+            className={`pointer-events-none absolute inset-0 flex items-center justify-center transition-opacity duration-500 ${
+              design.showPills ? "opacity-100" : "opacity-0"
+            }`}
+          >
             {ORBIT_TILES.map((tile, idx) => (
               <div
                 key={tile.label}
@@ -1223,6 +1449,21 @@ function SoyHeroOrbInner() {
             <div className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.14] bg-white/[0.06] px-3 py-1 text-[11.5px] font-medium text-[#F5F5F7] backdrop-blur-xl">
               <StickyNote className="h-3 w-3 text-[#D1D5DB]" />
               {noteBanner}
+            </div>
+          )}
+
+          {(designBanner || isDesignModified(design)) && (
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.14] bg-white/[0.06] px-3 py-1 text-[11.5px] font-medium text-[#F5F5F7] backdrop-blur-xl">
+              <Sparkles className="h-3 w-3 text-[#D1D5DB]" />
+              <span>{designBanner || "Custom design active"}</span>
+              <button
+                type="button"
+                onClick={resetDesign}
+                className="inline-flex items-center gap-1 rounded-full border border-white/[0.14] bg-black/40 px-2 py-0.5 text-[10.5px] text-[#D1D5DB] transition hover:border-white/35 hover:text-white"
+              >
+                <RotateCcw className="h-2.5 w-2.5" />
+                Reset
+              </button>
             </div>
           )}
         </div>
