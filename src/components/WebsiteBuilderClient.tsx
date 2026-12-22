@@ -248,6 +248,9 @@ function WebsiteBuilderInner() {
   const [refNote, setRefNote] = useState("");
   const [spec, setSpec] = useState<BuilderSpec | null>(null);
   const [html, setHtml] = useState<string>("");
+  const [engine, setEngine] = useState<"gemini" | "template" | null>(null);
+  const [geminiConfigured, setGeminiConfigured] = useState<boolean | null>(null);
+  const [fallbackNote, setFallbackNote] = useState<string>("");
   const [loading, setLoading] = useState(false);
   const [errorNote, setErrorNote] = useState("");
   const [viewMode, setViewMode] = useState<"preview" | "code" | "templates">("preview");
@@ -257,9 +260,28 @@ function WebsiteBuilderInner() {
   const [messages, setMessages] = useState<Array<{ role: "user" | "soy"; text: string }>>([]);
 
   const specRef = useRef<BuilderSpec | null>(null);
+  const htmlRef = useRef<string>("");
   useEffect(() => {
     specRef.current = spec;
   }, [spec]);
+  useEffect(() => {
+    htmlRef.current = html;
+  }, [html]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetch("/api/builder")
+      .then((r) => r.json() as Promise<{ geminiConfigured?: boolean }>)
+      .then((d) => {
+        if (!cancelled) setGeminiConfigured(Boolean(d.geminiConfigured));
+      })
+      .catch(() => {
+        if (!cancelled) setGeminiConfigured(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const generateSite = useCallback(
     async (
@@ -269,19 +291,25 @@ function WebsiteBuilderInner() {
         font?: BuilderFont;
         layout?: BuilderLayout;
         sections?: string[];
+        forceFresh?: boolean;
+        skipAi?: boolean;
       }
     ) => {
       const clean = inputPrompt.trim();
       if (!clean) return null;
       setLoading(true);
       setErrorNote("");
+      setFallbackNote("");
       try {
         const res = await fetch("/api/builder", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             prompt: clean,
-            previousSpec: specRef.current ?? undefined,
+            previousSpec: opts?.forceFresh ? undefined : (specRef.current ?? undefined),
+            previousHtml: opts?.forceFresh ? undefined : (htmlRef.current || undefined),
+            forceFresh: opts?.forceFresh,
+            skipAi: opts?.skipAi,
             theme: opts?.theme ?? selectedTheme,
             font: opts?.font ?? selectedFont,
             layout: opts?.layout ?? selectedLayout,
@@ -290,6 +318,10 @@ function WebsiteBuilderInner() {
         });
         const data = (await res.json()) as {
           ok?: boolean;
+          engine?: "gemini" | "template";
+          modelUsed?: string;
+          edited?: boolean;
+          fallbackReason?: string;
           spec?: BuilderSpec;
           html?: string;
           error?: string;
@@ -299,12 +331,24 @@ function WebsiteBuilderInner() {
         }
         setSpec(data.spec);
         setHtml(data.html);
+        htmlRef.current = data.html;
+        setEngine(data.engine ?? "template");
+        if (data.engine === "gemini") {
+          setGeminiConfigured(true);
+        }
+        if (data.fallbackReason && !opts?.skipAi) {
+          setFallbackNote(data.fallbackReason);
+        }
         setSelectedTheme(data.spec.theme);
         setSelectedFont(data.spec.font);
         if (data.spec.layout) {
           setSelectedLayout(data.spec.layout);
         }
-        return data.spec;
+        return {
+          spec: data.spec,
+          engine: data.engine ?? "template",
+          edited: Boolean(data.edited),
+        };
       } catch (err) {
         setErrorNote(err instanceof Error ? err.message : "Failed to generate preview.");
         return null;
@@ -315,16 +359,21 @@ function WebsiteBuilderInner() {
     [selectedFont, selectedLayout, selectedSections, selectedTheme]
   );
 
-  // Initial seed build
+  // Initial seed build (set didInitRef inside timer so React StrictMode doesn't cancel it)
   const didInitRef = useRef(false);
   useEffect(() => {
     if (didInitRef.current) return;
-    didInitRef.current = true;
     const seed =
       initialBrief ||
       "Minimal dark AI startup landing page called Lumen Studio with features, testimonials, pricing, and contact";
     const timer = window.setTimeout(() => {
-      void generateSite(seed, { sections: ALL_SECTIONS });
+      if (didInitRef.current) return;
+      didInitRef.current = true;
+      void generateSite(seed, {
+        sections: ALL_SECTIONS,
+        forceFresh: true,
+        skipAi: !initialBrief,
+      });
     }, 0);
     return () => window.clearTimeout(timer);
   }, [generateSite, initialBrief]);
@@ -341,12 +390,11 @@ function WebsiteBuilderInner() {
         return "Ask the user briefly what kind of website, brand name, and color vibe they want.";
       }
       setPrompt(combined);
+      setViewMode("preview");
       setMessages((prev) => [...prev.slice(-4), { role: "user", text: combined }]);
-      const created = await generateSite(combined);
-      if (!created) {
-        return "Could not update the preview right now. Ask them to describe it again.";
-      }
-      return `Coded and updated the live preview for ${created.brand} (${created.theme} theme, ${created.font} typography, sections: ${created.sections.join(", ")}). Tell the user casually it's live on screen and ask what they'd like to refine next.`;
+      // Fire-and-forget so ElevenLabs never hits its 10s tool timeout while Gemini codes the full site
+      void generateSite(combined);
+      return `Started coding the live website preview for "${combined}". Tell the user casually it's building right on screen now (takes about 10 to 15 seconds) and invite them to tweak anything once it appears.`;
     },
     [generateSite]
   );
@@ -437,6 +485,8 @@ function WebsiteBuilderInner() {
         font: tpl.font,
         layout: tpl.layout,
         sections: tpl.sections,
+        forceFresh: true,
+        skipAi: true,
       });
     },
     [generateSite]
@@ -496,6 +546,8 @@ function WebsiteBuilderInner() {
               font: tpl.font,
               layout: tpl.layout,
               sections: tpl.sections,
+              skipAi: true,
+              forceFresh: true,
             }),
           });
           const data = (await res.json()) as { ok?: boolean; html?: string };
@@ -613,13 +665,38 @@ function WebsiteBuilderInner() {
             </div>
           </div>
 
-          <Link
-            href="/contact"
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F5F7] px-4 py-2 text-[12px] font-semibold text-black transition hover:bg-white"
-          >
-            Build This End-to-End
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {geminiConfigured !== null && (
+              <span
+                title={
+                  geminiConfigured
+                    ? "Soy Web Builder is powering live custom coding & iterative edits"
+                    : "Add GEMINI_API_KEY in .env.local (and Vercel env vars) to enable live Soy Web Builder AI coding"
+                }
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium ${
+                  geminiConfigured
+                    ? "border-emerald-400/25 bg-emerald-500/10 text-emerald-200"
+                    : "border-amber-400/25 bg-amber-500/10 text-amber-200"
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    geminiConfigured ? "bg-emerald-400" : "bg-amber-400"
+                  }`}
+                />
+                {engine === "gemini" || geminiConfigured
+                  ? "Soy Web Builder"
+                  : "Template Mode"}
+              </span>
+            )}
+            <Link
+              href="/contact"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F5F7] px-4 py-2 text-[12px] font-semibold text-black transition hover:bg-white"
+            >
+              Build This End-to-End
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </div>
 
         {/* Clear UI Concept Disclaimer */}
@@ -775,6 +852,7 @@ function WebsiteBuilderInner() {
                       theme: undefined,
                       font: undefined,
                       layout: undefined,
+                      forceFresh: true,
                     });
                   }}
                   className="rounded-full border border-white/[0.1] bg-white/[0.03] px-2.5 py-1 text-[11px] text-[#A1A1A6] transition hover:border-white/30 hover:text-white"
@@ -875,6 +953,17 @@ function WebsiteBuilderInner() {
             {errorNote && (
               <p className="rounded-xl border border-amber-400/25 bg-amber-500/10 px-3 py-2 text-[12px] text-amber-200">
                 {errorNote}
+              </p>
+            )}
+            {fallbackNote && !errorNote && (
+              <p className="rounded-xl border border-amber-400/20 bg-amber-500/10 px-3 py-2 text-[11.5px] leading-relaxed text-amber-100/90">
+                {geminiConfigured === false ? (
+                  <>
+                    Using built-in template engine. Add <code className="text-white">GEMINI_API_KEY</code> to <code className="text-white">.env.local</code> for live AI coding.
+                  </>
+                ) : (
+                  <>Fallback to template mode ({fallbackNote}). Try clicking Generate again.</>
+                )}
               </p>
             )}
           </aside>
@@ -992,10 +1081,23 @@ function WebsiteBuilderInner() {
             <div className="flex flex-1 items-stretch justify-center bg-[#070709] p-3 sm:p-4">
               {viewMode === "preview" ? (
                 <div
-                  className={`h-[700px] overflow-hidden rounded-2xl border border-white/[0.1] bg-black shadow-2xl transition-all duration-300 ${
+                  className={`relative h-[700px] overflow-hidden rounded-2xl border border-white/[0.1] bg-black shadow-2xl transition-all duration-300 ${
                     device === "mobile" ? "w-[390px] max-w-full" : "w-full"
                   }`}
                 >
+                  {loading && (
+                    <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-black/55 backdrop-blur-sm">
+                      <span className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-white/10">
+                        <Sparkles className="h-4 w-4 animate-spin text-white" />
+                      </span>
+                      <p className="text-[13px] font-medium text-[#F5F5F7]">
+                        Soy Web Builder is coding your live preview...
+                      </p>
+                      <p className="text-[11.5px] text-[#A1A1A6]">
+                        Usually takes 8–18 seconds
+                      </p>
+                    </div>
+                  )}
                   {html ? (
                     <iframe
                       title="Live Generated Website Preview"

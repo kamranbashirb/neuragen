@@ -373,11 +373,172 @@ function buildHtmlDocument(spec: BuilderSpec): string {
   ${contact}</body></html>`;
 }
 
+const GEMINI_MODEL_CONFIGS = [
+  { id: "gemini-3-flash-preview", disableThinking: true },
+  { id: "gemini-flash-lite-latest", disableThinking: false },
+] as const;
+const GEMINI_MODELS = GEMINI_MODEL_CONFIGS.map((m) => m.id);
+
+function extractCleanHtml(raw: string): string | null {
+  let text = raw.trim();
+  const fenced = text.match(/```(?:html)?\s*([\s\S]*?)```/i);
+  if (fenced?.[1]) {
+    text = fenced[1].trim();
+  }
+  const docStart = text.search(/<!doctype\s+html|<html[\s>]/i);
+  if (docStart > 0) {
+    text = text.slice(docStart);
+  }
+  const docEnd = text.toLowerCase().lastIndexOf("</html>");
+  if (docEnd !== -1) {
+    text = text.slice(0, docEnd + "</html>".length);
+  }
+  if (!/<html[\s>]/i.test(text) || !/<\/html>/i.test(text) || text.length < 400) {
+    return null;
+  }
+  if (!/^<!doctype\s+html/i.test(text)) {
+    text = `<!DOCTYPE html>\n${text}`;
+  }
+  return text;
+}
+
+const GEMINI_SYSTEM_INSTRUCTION = `You are Soy, an elite Apple & Dribbble-grade web designer and frontend engineer inside NeuraGen's live Website Builder.
+
+Return ONLY a single complete, self-contained HTML document starting with <!DOCTYPE html> and ending with </html>.
+Do NOT wrap the output in markdown code fences. Do NOT include any explanation before or after the HTML.
+
+Hard technical rules:
+- Always include <meta charset="UTF-8" />, <meta name="viewport" content="width=device-width, initial-scale=1.0" />, and <script src="https://cdn.tailwindcss.com"></script>.
+- Load appropriate Google Fonts matching the requested typography style.
+- NEVER use broken or guessed external image URLs. Create rich visual depth using layered CSS gradients, glassmorphism cards, crisp inline SVGs, subtle radial ambient glows, interactive UI mockups, animated bars/charts, and typographic hierarchy.
+- Include working vanilla JavaScript for interactive touches requested (sticky mobile nav drawer, smooth anchor scroll, interactive tabs/filters/pricing toggle, booking or contact form with live "Sent ✓" confirmation state).
+- Design mobile-first and fully responsive across 390px mobile and 1440px desktop.
+- Keep HTML clean, compact, and fast (roughly 120-220 lines total, concise Tailwind classes, zero verbose repeating SVG paths) so it finishes cleanly with </html> quickly.
+- Aesthetic quality bar: Apple.com + top Dribbble shots — generous whitespace, sharp tracking, cohesive palette, zero clutter, polished hover transitions, crisp hairline borders.`;
+
+async function generateWithGemini(args: {
+  apiKey: string;
+  prompt: string;
+  spec: BuilderSpec;
+  previousHtml?: string;
+  isIterativeEdit: boolean;
+}): Promise<{ html: string; modelUsed: string } | { error: string }> {
+  const { apiKey, prompt, spec, previousHtml, isIterativeEdit } = args;
+
+  const userMessage = isIterativeEdit && previousHtml
+    ? `Modify the existing website below according to the user's new instruction.
+Preserve everything the user did NOT ask to change (brand identity, working scripts, existing sections, overall polish).
+Only apply the requested changes cleanly.
+
+User's requested change:
+"${prompt}"
+
+Target design hints (respect only if compatible with the user's instruction):
+- Theme: ${spec.theme} (accent ${spec.accentHex})
+- Typography: ${spec.font}
+- Desired sections: ${spec.sections.join(", ")}
+
+Existing HTML to edit:
+${previousHtml.slice(0, 60000)}`
+    : `Design and code a stunning, completely custom, Dribbble-grade website from scratch for this request:
+
+User prompt:
+"${prompt}"
+
+Design direction:
+- Brand hint: ${spec.brand}
+- Theme: ${spec.theme} (primary accent ${spec.accentHex}, secondary ${spec.accentSecondary})
+- Typography style: ${spec.font}
+- Suggested layout inspiration: ${spec.layout}
+- Include sections: ${spec.sections.join(", ")}
+
+Make the hero unforgettable, every section thoughtfully crafted, and include subtle working JS interactivity (e.g. mobile menu, form submission confirmation, interactive tabs/toggles/booking UI relevant to the business).`;
+
+  let lastError = "Gemini did not return valid HTML.";
+
+  for (const modelCfg of GEMINI_MODEL_CONFIGS) {
+    const model = modelCfg.id;
+    try {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const generationConfig: Record<string, unknown> = {
+        temperature: isIterativeEdit ? 0.4 : 0.65,
+        maxOutputTokens: 8192,
+      };
+      if (modelCfg.disableThinking) {
+        generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      }
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(22000),
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{ text: GEMINI_SYSTEM_INSTRUCTION }],
+          },
+          contents: [
+            {
+              role: "user",
+              parts: [{ text: userMessage }],
+            },
+          ],
+          generationConfig,
+        }),
+      });
+
+      if (!res.ok) {
+        const errBody = (await res.json().catch(() => ({}))) as {
+          error?: { message?: string };
+        };
+        lastError = errBody.error?.message || `Gemini HTTP ${res.status}`;
+        console.warn(`[builder] ${model} failed: ${lastError}`);
+        // Retry with fallback model on 404 (missing/retired), 429 (quota), or 503 (busy)
+        if (res.status === 404 || res.status === 429 || res.status === 503) continue;
+        break;
+      }
+
+      const data = (await res.json()) as {
+        candidates?: Array<{
+          content?: { parts?: Array<{ text?: string }> };
+        }>;
+      };
+      const rawText =
+        data.candidates?.[0]?.content?.parts
+          ?.map((p) => p.text ?? "")
+          .join("") ?? "";
+      const cleaned = extractCleanHtml(rawText);
+      if (cleaned) {
+        console.info(`[builder] ${model} succeeded (${cleaned.length} chars)`);
+        return { html: cleaned, modelUsed: model };
+      }
+      lastError = "Gemini returned incomplete HTML.";
+      console.warn(`[builder] ${model} incomplete HTML (${rawText.length} raw chars)`);
+    } catch (err) {
+      lastError =
+        err instanceof Error ? err.message : "Gemini request timed out.";
+      console.warn(`[builder] ${model} exception: ${lastError}`);
+    }
+  }
+
+  return { error: lastError };
+}
+
+export async function GET() {
+  const apiKey = process.env.GEMINI_API_KEY?.trim() ?? "";
+  return NextResponse.json({
+    ok: true,
+    geminiConfigured: Boolean(apiKey),
+    models: GEMINI_MODELS,
+  });
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as {
       prompt?: string;
       previousSpec?: Partial<BuilderSpec>;
+      previousHtml?: string;
+      forceFresh?: boolean;
+      skipAi?: boolean;
       theme?: BuilderTheme;
       font?: BuilderFont;
       layout?: BuilderLayout;
@@ -416,8 +577,52 @@ export async function POST(req: NextRequest) {
       industry: layout,
     };
 
+    const apiKey = process.env.GEMINI_API_KEY?.trim() ?? "";
+    const previousHtml =
+      typeof body.previousHtml === "string" && body.previousHtml.length > 200
+        ? body.previousHtml
+        : undefined;
+    const isIterativeEdit = Boolean(previousHtml && !body.forceFresh);
+
+    if (apiKey && !body.skipAi) {
+      const aiResult = await generateWithGemini({
+        apiKey,
+        prompt,
+        spec,
+        previousHtml,
+        isIterativeEdit,
+      });
+
+      if ("html" in aiResult) {
+        return NextResponse.json({
+          ok: true,
+          engine: "gemini",
+          modelUsed: aiResult.modelUsed,
+          edited: isIterativeEdit,
+          spec,
+          html: aiResult.html,
+        });
+      }
+
+      // Graceful fallback to deterministic template engine if Gemini fails
+      const fallbackHtml = buildHtmlDocument(spec);
+      return NextResponse.json({
+        ok: true,
+        engine: "template",
+        fallbackReason: aiResult.error,
+        spec,
+        html: fallbackHtml,
+      });
+    }
+
     const html = buildHtmlDocument(spec);
-    return NextResponse.json({ ok: true, spec, html });
+    return NextResponse.json({
+      ok: true,
+      engine: "template",
+      fallbackReason: !apiKey ? "GEMINI_API_KEY not configured yet." : undefined,
+      spec,
+      html,
+    });
   } catch {
     return NextResponse.json(
       { error: "Could not generate preview right now." },

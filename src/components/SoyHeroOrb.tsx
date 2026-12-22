@@ -270,6 +270,28 @@ function SoyHeroOrbInner() {
 
   const designRef = useRef<SoyDesignState>(DEFAULT_DESIGN);
   const themeRef = useRef<SoyOrbTheme>(DEFAULT_DESIGN.orbTheme);
+  const pendingBuilderTargetRef = useRef<string | null>(null);
+  const sawSpeakingAfterToolRef = useRef(false);
+  const navTimerRef = useRef<number | null>(null);
+  const navFallbackTimerRef = useRef<number | null>(null);
+  const [pendingBuilderNav, setPendingBuilderNav] = useState(false);
+
+  const clearPendingBuilderTimers = useCallback(() => {
+    if (navTimerRef.current !== null) {
+      window.clearTimeout(navTimerRef.current);
+      navTimerRef.current = null;
+    }
+    if (navFallbackTimerRef.current !== null) {
+      window.clearTimeout(navFallbackTimerRef.current);
+      navFallbackTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      clearPendingBuilderTimers();
+    };
+  }, [clearPendingBuilderTimers]);
 
   useEffect(() => {
     designRef.current = design;
@@ -407,12 +429,29 @@ function SoyHeroOrbInner() {
       const target = brief
         ? `/builder?brief=${encodeURIComponent(brief)}`
         : "/builder";
-      router.push(target);
+
+      clearPendingBuilderTimers();
+      pendingBuilderTargetRef.current = target;
+      sawSpeakingAfterToolRef.current = false;
+      setPendingBuilderNav(true);
+      setDesignBanner("Opening Website Builder...");
+
+      // Safety fallback in case speech-end event never fires (max 9s)
+      navFallbackTimerRef.current = window.setTimeout(() => {
+        const dest = pendingBuilderTargetRef.current;
+        if (!dest) return;
+        pendingBuilderTargetRef.current = null;
+        sawSpeakingAfterToolRef.current = false;
+        setPendingBuilderNav(false);
+        clearPendingBuilderTimers();
+        router.push(dest);
+      }, 9000);
+
       return brief
-        ? `Opened the live Website Builder with brief: "${brief}". Tell the user you've taken them to the builder and ask for any details like colors, sections, or brand name so they can generate it.`
-        : "Opened the live Website Builder right on screen. Tell the user casually to describe what they want to build (business, style, colors, sections) and it'll code the live preview for them.";
+        ? `Queued opening the live Website Builder with brief: "${brief}". Finish your sentence naturally first (e.g. "Oh yeah totally, taking you to the Website Builder now!") — the page will switch automatically right after you finish speaking.`
+        : `Queued opening the live Website Builder. Say one short casual confirmation sentence now (e.g. "Oh yeah totally, taking you there right now!") — the page will switch automatically right after you finish speaking.`;
     },
-    [router]
+    [clearPendingBuilderTimers, router]
   );
 
   const handleSubmitBookingTool = useCallback(
@@ -697,6 +736,54 @@ function SoyHeroOrbInner() {
   useEffect(() => {
     conversationRef.current = conversation;
   }, [conversation]);
+
+  // Smoothly navigate to /builder only AFTER Soy finishes her confirmation sentence
+  useEffect(() => {
+    if (!pendingBuilderNav) return;
+    const dest = pendingBuilderTargetRef.current;
+    if (!dest) return;
+
+    if (isSpeaking) {
+      sawSpeakingAfterToolRef.current = true;
+      if (navTimerRef.current !== null) {
+        window.clearTimeout(navTimerRef.current);
+        navTimerRef.current = null;
+      }
+      return;
+    }
+
+    if (sawSpeakingAfterToolRef.current && !isSpeaking) {
+      // Let her last word trail naturally for 650ms before switching routes
+      if (navTimerRef.current !== null) window.clearTimeout(navTimerRef.current);
+      navTimerRef.current = window.setTimeout(() => {
+        const target = pendingBuilderTargetRef.current;
+        if (!target) return;
+        pendingBuilderTargetRef.current = null;
+        sawSpeakingAfterToolRef.current = false;
+        setPendingBuilderNav(false);
+        clearPendingBuilderTimers();
+        router.push(target);
+      }, 650);
+    } else if (!isConnected && !isConnecting) {
+      if (navTimerRef.current !== null) window.clearTimeout(navTimerRef.current);
+      navTimerRef.current = window.setTimeout(() => {
+        const target = pendingBuilderTargetRef.current;
+        if (!target) return;
+        pendingBuilderTargetRef.current = null;
+        sawSpeakingAfterToolRef.current = false;
+        setPendingBuilderNav(false);
+        clearPendingBuilderTimers();
+        router.push(target);
+      }, 300);
+    }
+  }, [
+    clearPendingBuilderTimers,
+    isConnected,
+    isConnecting,
+    isSpeaking,
+    pendingBuilderNav,
+    router,
+  ]);
 
   // Frame-accurate audio sampler pulled straight inside SoyGlslOrb's rAF loop.
   // Eliminates 20Hz setInterval staircase jitter and React re-render overhead.
