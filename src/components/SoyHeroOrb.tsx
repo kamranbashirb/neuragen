@@ -90,33 +90,42 @@ interface SoyNote {
   createdAt: string;
 }
 
-type SoyOrbSize = "compact" | "default" | "large";
-type SoyAnimSpeed = "calm" | "normal" | "lively";
+type SoySiteTheme = "obsidian" | "midnight" | "ocean" | "emerald" | "warm" | "light";
 
 interface SoyDesignState {
+  siteTheme: SoySiteTheme;
   orbTheme: SoyOrbTheme;
-  orbSize: SoyOrbSize;
-  animationSpeed: SoyAnimSpeed;
-  showGrid: boolean;
-  showPills: boolean;
-  showWordmark: boolean;
-  subtitle: string;
 }
 
-const DEFAULT_SUBTITLE =
-  "NeuraGen's voice intelligence. Calm, natural, and built to listen.";
-
 const DEFAULT_DESIGN: SoyDesignState = {
+  siteTheme: "obsidian",
   orbTheme: "siri",
-  orbSize: "default",
-  animationSpeed: "normal",
-  showGrid: true,
-  showPills: true,
-  showWordmark: true,
-  subtitle: DEFAULT_SUBTITLE,
 };
 
-const VALID_THEMES = new Set<SoyOrbTheme>(["siri", "mono", "ocean", "sunset", "emerald"]);
+const VALID_ORB_THEMES = new Set<SoyOrbTheme>(["siri", "mono", "ocean", "sunset", "emerald"]);
+const VALID_SITE_THEMES = new Set<SoySiteTheme>([
+  "obsidian",
+  "midnight",
+  "ocean",
+  "emerald",
+  "warm",
+  "light",
+]);
+
+const SITE_THEME_STYLES: Record<
+  SoySiteTheme,
+  {
+    bg: string;
+    isLight: boolean;
+  }
+> = {
+  obsidian: { bg: "bg-black text-[#F5F5F7]", isLight: false },
+  midnight: { bg: "bg-[#050614] text-[#F5F5F7]", isLight: false },
+  ocean: { bg: "bg-[#031018] text-[#F0F9FF]", isLight: false },
+  emerald: { bg: "bg-[#04120D] text-[#ECFDF5]", isLight: false },
+  warm: { bg: "bg-[#120A07] text-[#FFF7ED]", isLight: false },
+  light: { bg: "bg-[#F5F5F7] text-[#1D1D1F]", isLight: true },
+};
 
 const HALO_GRADIENTS: Record<SoyOrbTheme, string> = {
   siri: "radial-gradient(circle at 38% 42%, rgba(56,189,248,0.42) 0%, rgba(139,92,246,0.34) 38%, rgba(244,114,182,0.22) 62%, transparent 80%)",
@@ -126,27 +135,10 @@ const HALO_GRADIENTS: Record<SoyOrbTheme, string> = {
   emerald: "radial-gradient(circle at 40% 42%, rgba(52,211,153,0.42) 0%, rgba(20,184,166,0.30) 48%, transparent 78%)",
 };
 
-const ORB_SIZE_CLASS: Record<SoyOrbSize, string> = {
-  compact: "h-[245px] w-[245px] sm:h-[310px] sm:w-[310px] lg:h-[335px] lg:w-[335px]",
-  default: "h-[300px] w-[300px] sm:h-[378px] sm:w-[378px] lg:h-[412px] lg:w-[412px]",
-  large: "h-[325px] w-[325px] sm:h-[415px] sm:w-[415px] lg:h-[455px] lg:w-[455px]",
-};
-
-const SPEED_SCALE_MAP: Record<SoyAnimSpeed, number> = {
-  calm: 0.55,
-  normal: 1.0,
-  lively: 1.65,
-};
-
 function isDesignModified(d: SoyDesignState): boolean {
   return (
-    d.orbTheme !== DEFAULT_DESIGN.orbTheme ||
-    d.orbSize !== DEFAULT_DESIGN.orbSize ||
-    d.animationSpeed !== DEFAULT_DESIGN.animationSpeed ||
-    d.showGrid !== DEFAULT_DESIGN.showGrid ||
-    d.showPills !== DEFAULT_DESIGN.showPills ||
-    d.showWordmark !== DEFAULT_DESIGN.showWordmark ||
-    d.subtitle !== DEFAULT_DESIGN.subtitle
+    d.siteTheme !== DEFAULT_DESIGN.siteTheme ||
+    d.orbTheme !== DEFAULT_DESIGN.orbTheme
   );
 }
 
@@ -276,15 +268,15 @@ function SoyHeroOrbInner() {
   const [design, setDesign] = useState<SoyDesignState>(DEFAULT_DESIGN);
   const [designBanner, setDesignBanner] = useState<string>("");
 
+  const designRef = useRef<SoyDesignState>(DEFAULT_DESIGN);
   const themeRef = useRef<SoyOrbTheme>(DEFAULT_DESIGN.orbTheme);
-  const speedScaleRef = useRef<number>(SPEED_SCALE_MAP[DEFAULT_DESIGN.animationSpeed]);
 
   useEffect(() => {
+    designRef.current = design;
     themeRef.current = design.orbTheme;
-    speedScaleRef.current = SPEED_SCALE_MAP[design.animationSpeed];
-  }, [design.orbTheme, design.animationSpeed]);
+  }, [design]);
 
-  // Load any previously saved Soy notes & design tweaks cleanly after hydration
+  // Load any previously saved Soy notes & theme cleanly after hydration
   useEffect(() => {
     const timer = window.setTimeout(() => {
       try {
@@ -299,34 +291,14 @@ function SoyHeroOrbInner() {
         if (rawDesign) {
           const parsedD = JSON.parse(rawDesign) as Partial<SoyDesignState>;
           setDesign((prev) => ({
+            siteTheme:
+              parsedD.siteTheme && VALID_SITE_THEMES.has(parsedD.siteTheme)
+                ? parsedD.siteTheme
+                : prev.siteTheme,
             orbTheme:
-              parsedD.orbTheme && VALID_THEMES.has(parsedD.orbTheme)
+              parsedD.orbTheme && VALID_ORB_THEMES.has(parsedD.orbTheme)
                 ? parsedD.orbTheme
                 : prev.orbTheme,
-            orbSize:
-              parsedD.orbSize === "compact" ||
-              parsedD.orbSize === "default" ||
-              parsedD.orbSize === "large"
-                ? parsedD.orbSize
-                : prev.orbSize,
-            animationSpeed:
-              parsedD.animationSpeed === "calm" ||
-              parsedD.animationSpeed === "normal" ||
-              parsedD.animationSpeed === "lively"
-                ? parsedD.animationSpeed
-                : prev.animationSpeed,
-            showGrid:
-              typeof parsedD.showGrid === "boolean" ? parsedD.showGrid : prev.showGrid,
-            showPills:
-              typeof parsedD.showPills === "boolean" ? parsedD.showPills : prev.showPills,
-            showWordmark:
-              typeof parsedD.showWordmark === "boolean"
-                ? parsedD.showWordmark
-                : prev.showWordmark,
-            subtitle:
-              typeof parsedD.subtitle === "string" && parsedD.subtitle.trim()
-                ? parsedD.subtitle.trim().slice(0, 120)
-                : prev.subtitle,
           }));
         }
       } catch {
@@ -358,92 +330,89 @@ function SoyHeroOrbInner() {
   const handleUpdateDesignTool = useCallback(
     async (params: Record<string, unknown>): Promise<string> => {
       if (params.reset === true || String(params.reset).toLowerCase() === "true") {
+        designRef.current = DEFAULT_DESIGN;
+        themeRef.current = DEFAULT_DESIGN.orbTheme;
         setDesign(DEFAULT_DESIGN);
         persistDesign(DEFAULT_DESIGN);
-        setDesignBanner("Design reset by Soy");
+        setDesignBanner("Theme reset by Soy");
         window.setTimeout(() => setDesignBanner(""), 3000);
-        return "Reset the website hero back to its default design. Let the user know briefly.";
+        return "Reset the website theme and orb color back to default. Let the user know briefly.";
       }
 
+      const next: SoyDesignState = { ...designRef.current };
       const changes: string[] = [];
-      setDesign((prev) => {
-        const next: SoyDesignState = { ...prev };
 
-        const rawTheme = String(params.orb_theme ?? params.theme ?? "").trim().toLowerCase();
-        if (rawTheme) {
-          const mapped: SoyOrbTheme | null = rawTheme.includes("siri") || rawTheme.includes("rainbow") || rawTheme.includes("iridescent")
+      const rawOrb = String(params.orb_theme ?? params.orb_color ?? "").trim().toLowerCase();
+      if (rawOrb) {
+        const mappedOrb: SoyOrbTheme | null =
+          rawOrb.includes("siri") || rawOrb.includes("rainbow") || rawOrb.includes("iridescent")
             ? "siri"
-            : rawTheme.includes("mono") || rawTheme.includes("silver") || rawTheme.includes("white") || rawTheme.includes("neutral") || rawTheme.includes("gray") || rawTheme.includes("grey")
+            : rawOrb.includes("mono") || rawOrb.includes("silver") || rawOrb.includes("white") || rawOrb.includes("neutral") || rawOrb.includes("gray") || rawOrb.includes("grey") || rawOrb.includes("black")
               ? "mono"
-              : rawTheme.includes("ocean") || rawTheme.includes("blue") || rawTheme.includes("cyan") || rawTheme.includes("teal")
+              : rawOrb.includes("ocean") || rawOrb.includes("blue") || rawOrb.includes("cyan") || rawOrb.includes("teal")
                 ? "ocean"
-                : rawTheme.includes("sunset") || rawTheme.includes("orange") || rawTheme.includes("gold") || rawTheme.includes("warm") || rawTheme.includes("coral") || rawTheme.includes("pink")
+                : rawOrb.includes("sunset") || rawOrb.includes("orange") || rawOrb.includes("gold") || rawOrb.includes("warm") || rawOrb.includes("coral") || rawOrb.includes("pink") || rawOrb.includes("red")
                   ? "sunset"
-                  : rawTheme.includes("emerald") || rawTheme.includes("green") || rawTheme.includes("mint")
+                  : rawOrb.includes("emerald") || rawOrb.includes("green") || rawOrb.includes("mint")
                     ? "emerald"
                     : null;
-          if (mapped) {
-            next.orbTheme = mapped;
-            changes.push(`orb colors to ${mapped}`);
-          }
+        if (mappedOrb) {
+          next.orbTheme = mappedOrb;
+          changes.push(`orb color: ${mappedOrb}`);
         }
-
-        const rawSize = String(params.orb_size ?? "").trim().toLowerCase();
-        if (rawSize === "compact" || rawSize === "small") {
-          next.orbSize = "compact";
-          changes.push("orb size to compact");
-        } else if (rawSize === "large" || rawSize === "big" || rawSize === "bigger") {
-          next.orbSize = "large";
-          changes.push("orb size to large");
-        } else if (rawSize === "default" || rawSize === "medium" || rawSize === "normal") {
-          next.orbSize = "default";
-          changes.push("orb size to default");
-        }
-
-        const rawSpeed = String(params.animation_speed ?? "").trim().toLowerCase();
-        if (rawSpeed === "calm" || rawSpeed === "slow") {
-          next.animationSpeed = "calm";
-          changes.push("motion speed to calm");
-        } else if (rawSpeed === "lively" || rawSpeed === "fast") {
-          next.animationSpeed = "lively";
-          changes.push("motion speed to lively");
-        } else if (rawSpeed === "normal" || rawSpeed === "default") {
-          next.animationSpeed = "normal";
-          changes.push("motion speed to normal");
-        }
-
-        if (typeof params.show_grid === "boolean") {
-          next.showGrid = params.show_grid;
-          changes.push(params.show_grid ? "grid visible" : "grid hidden");
-        }
-        if (typeof params.show_pills === "boolean") {
-          next.showPills = params.show_pills;
-          changes.push(params.show_pills ? "orbiting pills visible" : "orbiting pills hidden");
-        }
-        if (typeof params.show_wordmark === "boolean") {
-          next.showWordmark = params.show_wordmark;
-          changes.push(params.show_wordmark ? "NEURAGEN heading visible" : "NEURAGEN heading hidden");
-        }
-
-        if (typeof params.subtitle === "string" && params.subtitle.trim()) {
-          next.subtitle = params.subtitle.trim().slice(0, 120);
-          changes.push("tagline updated");
-        }
-
-        persistDesign(next);
-        return next;
-      });
-
-      if (changes.length === 0) {
-        return "No valid design tweak was specified. Ask briefly which look they want — e.g. siri, monochrome silver, ocean blue, sunset, or emerald, or hiding the grid/pills.";
       }
 
-      const summary = changes.join(", ");
-      setDesignBanner(`Updated: ${summary}`);
+      const rawSite = String(params.site_theme ?? params.theme ?? params.website_color ?? "").trim().toLowerCase();
+      if (rawSite) {
+        const mappedSite: SoySiteTheme | null =
+          rawSite.includes("light") || rawSite.includes("white") || rawSite.includes("bright")
+            ? "light"
+            : rawSite.includes("midnight") || rawSite.includes("purple") || rawSite.includes("violet") || rawSite.includes("indigo") || rawSite.includes("navy")
+              ? "midnight"
+              : rawSite.includes("ocean") || rawSite.includes("blue") || rawSite.includes("cyan") || rawSite.includes("teal")
+                ? "ocean"
+                : rawSite.includes("emerald") || rawSite.includes("green") || rawSite.includes("mint")
+                  ? "emerald"
+                  : rawSite.includes("warm") || rawSite.includes("sunset") || rawSite.includes("brown") || rawSite.includes("gold") || rawSite.includes("amber")
+                    ? "warm"
+                    : rawSite.includes("dark") || rawSite.includes("black") || rawSite.includes("obsidian") || rawSite.includes("default")
+                      ? "obsidian"
+                      : null;
+        if (mappedSite) {
+          next.siteTheme = mappedSite;
+          changes.push(`website theme: ${mappedSite}`);
+        }
+      }
+
+      if (changes.length === 0) {
+        return "Ask briefly which website theme (dark/obsidian, light, midnight, ocean, emerald, or warm) or orb color (siri, mono, ocean, sunset, or emerald) they want.";
+      }
+
+      designRef.current = next;
+      themeRef.current = next.orbTheme;
+      setDesign(next);
+      persistDesign(next);
+
+      const summary = changes.join(" · ");
+      setDesignBanner(summary);
       window.setTimeout(() => setDesignBanner(""), 3600);
-      return `Live website design updated (${summary}). Tell the user casually it's updated right on screen and ask how it feels.`;
+      return `Updated immediately (${summary}). Confirm casually in one short sentence.`;
     },
     [persistDesign]
+  );
+
+  const handleOpenBuilderTool = useCallback(
+    async (params: Record<string, unknown>): Promise<string> => {
+      const brief = String(params.brief ?? params.prompt ?? params.idea ?? "").trim();
+      const target = brief
+        ? `/builder?brief=${encodeURIComponent(brief)}`
+        : "/builder";
+      router.push(target);
+      return brief
+        ? `Opened the live Website Builder with brief: "${brief}". Tell the user you've taken them to the builder and ask for any details like colors, sections, or brand name so they can generate it.`
+        : "Opened the live Website Builder right on screen. Tell the user casually to describe what they want to build (business, style, colors, sections) and it'll code the live preview for them.";
+    },
+    [router]
   );
 
   const handleSubmitBookingTool = useCallback(
@@ -681,12 +650,23 @@ function SoyHeroOrbInner() {
     };
   }, [prefersReduced]);
 
-  const conversation = useConversation({
-    clientTools: {
+  const clientToolsMap = React.useMemo(
+    () => ({
       submit_booking: handleSubmitBookingTool,
       save_note: handleSaveNoteTool,
       update_design: handleUpdateDesignTool,
-    },
+      open_website_builder: handleOpenBuilderTool,
+    }),
+    [
+      handleOpenBuilderTool,
+      handleSaveNoteTool,
+      handleSubmitBookingTool,
+      handleUpdateDesignTool,
+    ]
+  );
+
+  const conversation = useConversation({
+    clientTools: clientToolsMap,
     onConnect: () => {
       setErrorNote("");
       playCrystalTone("connect");
@@ -852,6 +832,7 @@ function SoyHeroOrbInner() {
       conversation.startSession({
         agentId: ELEVENLABS_AGENT_ID,
         connectionType: "webrtc",
+        clientTools: clientToolsMap,
       });
     } catch {
       setErrorNote(
@@ -859,7 +840,7 @@ function SoyHeroOrbInner() {
       );
       setTextOpen(true);
     }
-  }, [conversation, isConnected, isConnecting, loadAudioInputs]);
+  }, [clientToolsMap, conversation, isConnected, isConnecting, loadAudioInputs]);
 
   const handleMicSwitch = useCallback(
     async (deviceId: string) => {
@@ -978,6 +959,8 @@ function SoyHeroOrbInner() {
     [router, textInput, textMessages, textStreaming]
   );
 
+  const siteStyle = SITE_THEME_STYLES[design.siteTheme];
+
   return (
     <section
       ref={stageRef}
@@ -995,37 +978,36 @@ function SoyHeroOrbInner() {
         mouseY.set(0);
         mouseRef.current = { x: 0, y: 0 };
       }}
-      className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden bg-black pb-6 pt-[66px] text-[#F5F5F7] sm:pb-6 sm:pt-[64px]"
+      className={`relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden pb-6 pt-[66px] transition-colors duration-700 sm:pb-6 sm:pt-[64px] ${siteStyle.bg}`}
     >
       {/* Architectural Dark Grid + Soft Neutral Pearl Nebula + Tactile Film Grain */}
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-        {/* Crisp Architectural Grid fading out toward viewport edges (toggleable by Soy) */}
-        {design.showGrid && (
-          <div
-            className="absolute inset-0 overflow-hidden opacity-[0.38]"
+        {/* Crisp Architectural Grid fading out toward viewport edges */}
+        <div
+          className={`absolute inset-0 overflow-hidden ${siteStyle.isLight ? "opacity-[0.28]" : "opacity-[0.38]"}`}
+          style={{
+            WebkitMaskImage:
+              "radial-gradient(ellipse 84% 76% at 50% 54%, #000 0%, rgba(0,0,0,0.55) 56%, transparent 94%)",
+            maskImage:
+              "radial-gradient(ellipse 84% 76% at 50% 54%, #000 0%, rgba(0,0,0,0.55) 56%, transparent 94%)",
+          }}
+        >
+          <motion.div
+            animate={
+              prefersReduced
+                ? undefined
+                : { x: [0, 52], y: [0, 52] }
+            }
+            transition={{ duration: 48, repeat: Infinity, ease: "linear" }}
+            className="absolute -inset-[52px] will-change-transform"
             style={{
-              WebkitMaskImage:
-                "radial-gradient(ellipse 84% 76% at 50% 54%, #000 0%, rgba(0,0,0,0.55) 56%, transparent 94%)",
-              maskImage:
-                "radial-gradient(ellipse 84% 76% at 50% 54%, #000 0%, rgba(0,0,0,0.55) 56%, transparent 94%)",
+              backgroundImage: siteStyle.isLight
+                ? "linear-gradient(to right, rgba(0,0,0,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(0,0,0,0.08) 1px, transparent 1px)"
+                : "linear-gradient(to right, rgba(255,255,255,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.08) 1px, transparent 1px)",
+              backgroundSize: "52px 52px",
             }}
-          >
-            <motion.div
-              animate={
-                prefersReduced
-                  ? undefined
-                  : { x: [0, 52], y: [0, 52] }
-              }
-              transition={{ duration: 48, repeat: Infinity, ease: "linear" }}
-              className="absolute -inset-[52px] will-change-transform"
-              style={{
-                backgroundImage:
-                  "linear-gradient(to right, rgba(255,255,255,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.08) 1px, transparent 1px)",
-                backgroundSize: "52px 52px",
-              }}
-            />
-          </div>
-        )}
+          />
+        </div>
 
         {/* Ambient Slow-Drifting Studio Light Curtains */}
         <motion.div
@@ -1111,43 +1093,47 @@ function SoyHeroOrbInner() {
           initial={prefersReduced ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.75, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-          className="mx-auto mt-1.5 max-w-[580px] px-2 text-[14px] font-normal leading-[1.45] tracking-[-0.012em] text-[#A1A1A6] sm:text-[16px]"
+          className={`mx-auto mt-1.5 max-w-[580px] px-2 text-[14px] font-normal leading-[1.45] tracking-[-0.012em] sm:text-[16px] ${
+            siteStyle.isLight ? "text-[#6E6E73]" : "text-[#A1A1A6]"
+          }`}
         >
-          {design.subtitle}
+          NeuraGen&apos;s voice intelligence. Calm, natural, and built to listen.
         </motion.p>
       </div>
 
       {/* Bold Apple Display "NEURAGEN" Wordmark with animated gradient light glow */}
-      {design.showWordmark && (
+      <motion.div
+        aria-hidden
+        initial={prefersReduced ? false : { opacity: 0, y: 10, filter: "blur(8px)" }}
+        animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+        transition={{ duration: 0.9, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+        className="pointer-events-none relative z-10 mt-14 mb-3 flex w-full select-none flex-col items-center px-4 text-center sm:mb-0 sm:mt-4"
+      >
+        {/* Soft sweeping gradient light bloom behind the bold wordmark */}
         <motion.div
-          aria-hidden
-          initial={prefersReduced ? false : { opacity: 0, y: 10, filter: "blur(8px)" }}
-          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-          transition={{ duration: 0.9, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-          className="pointer-events-none relative z-10 mt-14 mb-3 flex w-full select-none flex-col items-center px-4 text-center sm:mb-0 sm:mt-4"
+          animate={
+            prefersReduced
+              ? undefined
+              : {
+                  x: ["-16%", "16%", "-16%"],
+                  opacity: [0.26, 0.52, 0.26],
+                }
+          }
+          transition={{ duration: 7.5, repeat: Infinity, ease: "easeInOut" }}
+          className="pointer-events-none absolute left-1/2 top-1/2 h-[110px] w-[min(92vw,720px)] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[56px] will-change-transform sm:h-[140px]"
+          style={{
+            background:
+              "radial-gradient(ellipse 70% 60% at 50% 50%, rgba(255,255,255,0.42) 0%, rgba(212,212,216,0.18) 45%, transparent 78%)",
+          }}
+        />
+        <span
+          className={`relative z-10 inline-block whitespace-nowrap font-display text-[clamp(2.9rem,9.2vw,7rem)] font-bold leading-[0.94] tracking-[-0.042em] ${
+            siteStyle.isLight ? "text-shader-dark" : "text-shader-hero"
+          }`}
         >
-          {/* Soft sweeping gradient light bloom behind the bold wordmark */}
-          <motion.div
-            animate={
-              prefersReduced
-                ? undefined
-                : {
-                    x: ["-16%", "16%", "-16%"],
-                    opacity: [0.26, 0.52, 0.26],
-                  }
-            }
-            transition={{ duration: 7.5, repeat: Infinity, ease: "easeInOut" }}
-            className="pointer-events-none absolute left-1/2 top-1/2 h-[110px] w-[min(92vw,720px)] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[56px] will-change-transform sm:h-[140px]"
-            style={{
-              background:
-                "radial-gradient(ellipse 70% 60% at 50% 50%, rgba(255,255,255,0.42) 0%, rgba(212,212,216,0.18) 45%, transparent 78%)",
-            }}
-          />
-          <span className="text-shader-hero relative z-10 inline-block whitespace-nowrap font-display text-[clamp(2.9rem,9.2vw,7rem)] font-bold leading-[0.94] tracking-[-0.042em]">
-            NEURAGEN
-          </span>
-        </motion.div>
-      )}
+          NEURAGEN
+        </span>
+      </motion.div>
 
       {/* Separate Dedicated Monumental Orb Stage with 3D Tilted Elliptical Orbit */}
       <div className="relative z-10 flex w-full max-w-[1440px] flex-1 flex-col items-center justify-center px-4 sm:px-8">
@@ -1248,14 +1234,13 @@ function SoyHeroOrbInner() {
                   ? "Tap orb to end voice call"
                   : "Tap orb to talk live with Soy"
               }
-              className={`group relative flex cursor-pointer items-center justify-center rounded-full transition-all duration-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/55 ${ORB_SIZE_CLASS[design.orbSize]}`}
+              className="group relative flex h-[300px] w-[300px] cursor-pointer items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-white/55 sm:h-[378px] sm:w-[378px] lg:h-[412px] lg:w-[412px]"
             >
               <SoyGlslOrb
                 sampleAudioRef={sampleAudioRef}
                 modeRef={modeRef}
                 mouseRef={mouseRef}
                 themeRef={themeRef}
-                speedScaleRef={speedScaleRef}
                 haloRef={haloRef}
                 reducedMotion={prefersReduced}
               />
@@ -1282,11 +1267,7 @@ function SoyHeroOrbInner() {
           </motion.div>
 
           {/* 6 Sleek VisionOS Frosted Glass Capsule Pills orbiting in true 3D depth */}
-          <div
-            className={`pointer-events-none absolute inset-0 flex items-center justify-center transition-opacity duration-500 ${
-              design.showPills ? "opacity-100" : "opacity-0"
-            }`}
-          >
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
             {ORBIT_TILES.map((tile, idx) => (
               <div
                 key={tile.label}
@@ -1345,6 +1326,12 @@ function SoyHeroOrbInner() {
               >
                 {textOpen ? "Hide chat" : "Ask by text"}
               </button>
+              <Link
+                href="/builder"
+                className="px-2 py-2 font-normal text-[#86868B] transition hover:text-[#F5F5F7]"
+              >
+                Website Builder
+              </Link>
             </div>
           ) : (
             <motion.div
@@ -1437,6 +1424,12 @@ function SoyHeroOrbInner() {
                 </p>
               )}
             </motion.div>
+          )}
+
+          {!isConnected && !isConnecting && (
+            <p className={`text-[11px] font-normal tracking-[-0.005em] ${siteStyle.isLight ? "text-[#6E6E73]" : "text-[#6E6E73]"}`}>
+              Try saying to Soy to keep a custom theme
+            </p>
           )}
 
           {errorNote && (
