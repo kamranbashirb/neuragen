@@ -392,6 +392,10 @@ function extractCleanHtml(raw: string): string | null {
   const docEnd = text.toLowerCase().lastIndexOf("</html>");
   if (docEnd !== -1) {
     text = text.slice(0, docEnd + "</html>".length);
+  } else if (text.length >= 1200 && /<(?:html|body|section|header|main)[\s>]/i.test(text)) {
+    // Gracefully close slightly truncated Gemini HTML instead of throwing away 20KB+ of work
+    if (!/<\/body>/i.test(text)) text += "\n</body>";
+    text += "\n</html>";
   }
   if (!/<html[\s>]/i.test(text) || !/<\/html>/i.test(text) || text.length < 400) {
     return null;
@@ -402,19 +406,23 @@ function extractCleanHtml(raw: string): string | null {
   return text;
 }
 
-const GEMINI_SYSTEM_INSTRUCTION = `You are Soy, an elite Apple & Dribbble-grade web designer and frontend engineer inside NeuraGen's live Website Builder.
+const GEMINI_SYSTEM_INSTRUCTION = `You are Soy, an elite Apple, Awwwards & Gemini-Canvas-grade web designer and frontend engineer inside NeuraGen's live Website Builder.
 
 Return ONLY a single complete, self-contained HTML document starting with <!DOCTYPE html> and ending with </html>.
 Do NOT wrap the output in markdown code fences. Do NOT include any explanation before or after the HTML.
 
-Hard technical rules:
+Design & interactivity excellence bar (match top Gemini Canvas creations):
+- Choose the most authentic, breathtaking color palette & typography pairing for the user's exact request (e.g., warm cream + italic serif coral for a cozy café, obsidian + gold for luxury watches, crisp Apple-white for minimal studios, vibrant glass gradients for AI SaaS). Do NOT default everything to dark mode!
+- Pair expressive Google Fonts (e.g. Playfair Display / Instrument Serif / Fraunces with italic accent words + clean Inter / Plus Jakarta Sans / Space Grotesk body).
+- Build REAL, DELIGHTFUL working vanilla JavaScript interactivity directly relevant to the business:
+  - Sticky glassmorphic navbar with status pill (e.g., "Open · Warm Brew" or "Available") and live mobile menu drawer.
+  - Interactive category/filter tabs with smooth transitions.
+  - Slide-out drawer/cart/order tray (if café/store/food/restaurant) with working add/remove/quantity/live total OR interactive booking modal/calculator/pricing toggle.
+  - Scroll-reveal animations via IntersectionObserver and subtle floating ambient details.
+  - Working contact/newsletter/booking forms with crisp toast confirmation notifications.
+- Create rich visual depth with layered radial gradients, delicate shadows, glass cards, bespoke crisp inline SVG icons/emblems, and generous whitespace. NEVER use broken or guessed external image URLs.
 - Always include <meta charset="UTF-8" />, <meta name="viewport" content="width=device-width, initial-scale=1.0" />, and <script src="https://cdn.tailwindcss.com"></script>.
-- Load appropriate Google Fonts matching the requested typography style.
-- NEVER use broken or guessed external image URLs. Create rich visual depth using layered CSS gradients, glassmorphism cards, crisp inline SVGs, subtle radial ambient glows, interactive UI mockups, animated bars/charts, and typographic hierarchy.
-- Include working vanilla JavaScript for interactive touches requested (sticky mobile nav drawer, smooth anchor scroll, interactive tabs/filters/pricing toggle, booking or contact form with live "Sent ✓" confirmation state).
-- Design mobile-first and fully responsive across 390px mobile and 1440px desktop.
-- Keep HTML clean, compact, and fast (roughly 120-220 lines total, concise Tailwind classes, zero verbose repeating SVG paths) so it finishes cleanly with </html> quickly.
-- Aesthetic quality bar: Apple.com + top Dribbble shots — generous whitespace, sharp tracking, cohesive palette, zero clutter, polished hover transitions, crisp hairline borders.`;
+- Make it fully responsive across 390px mobile and 1440px desktop, and always finish cleanly with </body></html>.`;
 
 async function generateWithGemini(args: {
   apiKey: string;
@@ -422,37 +430,36 @@ async function generateWithGemini(args: {
   spec: BuilderSpec;
   previousHtml?: string;
   isIterativeEdit: boolean;
+  explicitTheme?: BuilderTheme;
+  explicitFont?: BuilderFont;
 }): Promise<{ html: string; modelUsed: string } | { error: string }> {
-  const { apiKey, prompt, spec, previousHtml, isIterativeEdit } = args;
+  const { apiKey, prompt, spec, previousHtml, isIterativeEdit, explicitTheme, explicitFont } = args;
+
+  const optionalConstraints = [
+    explicitTheme ? `- Requested theme override: ${explicitTheme}` : "",
+    explicitFont ? `- Requested typography override: ${explicitFont}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
 
   const userMessage = isIterativeEdit && previousHtml
     ? `Modify the existing website below according to the user's new instruction.
-Preserve everything the user did NOT ask to change (brand identity, working scripts, existing sections, overall polish).
+Preserve everything the user did NOT ask to change (brand identity, palette, working JS drawers/tabs/toasts, existing sections, overall polish).
 Only apply the requested changes cleanly.
 
 User's requested change:
 "${prompt}"
-
-Target design hints (respect only if compatible with the user's instruction):
-- Theme: ${spec.theme} (accent ${spec.accentHex})
-- Typography: ${spec.font}
-- Desired sections: ${spec.sections.join(", ")}
-
+${optionalConstraints ? `\n${optionalConstraints}\n` : ""}
 Existing HTML to edit:
 ${previousHtml.slice(0, 60000)}`
-    : `Design and code a stunning, completely custom, Dribbble-grade website from scratch for this request:
+    : `Design and build a complete, unforgettable, interactive single-file website for this request. Let your creative direction shine freely to match the exact mood and features described:
 
 User prompt:
 "${prompt}"
+${optionalConstraints ? `\nUser overrides:\n${optionalConstraints}` : ""}
 
-Design direction:
-- Brand hint: ${spec.brand}
-- Theme: ${spec.theme} (primary accent ${spec.accentHex}, secondary ${spec.accentSecondary})
-- Typography style: ${spec.font}
-- Suggested layout inspiration: ${spec.layout}
-- Include sections: ${spec.sections.join(", ")}
-
-Make the hero unforgettable, every section thoughtfully crafted, and include subtle working JS interactivity (e.g. mobile menu, form submission confirmation, interactive tabs/toggles/booking UI relevant to the business).`;
+Suggested fallback context (override freely if the prompt calls for a different vibe/palette/brand):
+- Sections to cover if relevant: ${spec.sections.join(", ")}`;
 
   let lastError = "Gemini did not return valid HTML.";
 
@@ -461,8 +468,8 @@ Make the hero unforgettable, every section thoughtfully crafted, and include sub
     try {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const generationConfig: Record<string, unknown> = {
-        temperature: isIterativeEdit ? 0.4 : 0.65,
-        maxOutputTokens: 8192,
+        temperature: isIterativeEdit ? 0.45 : 0.8,
+        maxOutputTokens: 16384,
       };
       if (modelCfg.disableThinking) {
         generationConfig.thinkingConfig = { thinkingBudget: 0 };
@@ -470,7 +477,7 @@ Make the hero unforgettable, every section thoughtfully crafted, and include sub
       const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        signal: AbortSignal.timeout(22000),
+        signal: AbortSignal.timeout(30000),
         body: JSON.stringify({
           systemInstruction: {
             parts: [{ text: GEMINI_SYSTEM_INSTRUCTION }],
@@ -537,6 +544,7 @@ export async function POST(req: NextRequest) {
       prompt?: string;
       previousSpec?: Partial<BuilderSpec>;
       previousHtml?: string;
+      previousEngine?: "gemini" | "template" | null;
       forceFresh?: boolean;
       skipAi?: boolean;
       theme?: BuilderTheme;
@@ -582,7 +590,22 @@ export async function POST(req: NextRequest) {
       typeof body.previousHtml === "string" && body.previousHtml.length > 200
         ? body.previousHtml
         : undefined;
-    const isIterativeEdit = Boolean(previousHtml && !body.forceFresh);
+    const looksLikeEdit =
+      /\b(change|update|edit|modify|tweak|adjust|remove|delete|swap|move|replace|add a|add an|add the|darker|lighter|bigger|smaller|more minimal|less clutter|instead|make the|make it|turn the|fix the)\b/i.test(
+        prompt
+      );
+    const looksLikeNewSite =
+      /\b(create|build|design|generate|website for|site for|landing page for|portfolio for|store for|shop for|app for|called|named|from scratch|brand new|new site)\b/i.test(
+        prompt
+      );
+    // Only edit previousHtml if it was actually a Gemini build AND the prompt reads like an edit
+    // (never trap a user's fresh Gemini prompt inside the seed Lumen Studio template!)
+    const isIterativeEdit = Boolean(
+      previousHtml &&
+        !body.forceFresh &&
+        body.previousEngine !== "template" &&
+        (looksLikeEdit || !looksLikeNewSite)
+    );
 
     if (apiKey && !body.skipAi) {
       const aiResult = await generateWithGemini({
@@ -591,6 +614,8 @@ export async function POST(req: NextRequest) {
         spec,
         previousHtml,
         isIterativeEdit,
+        explicitTheme: body.theme,
+        explicitFont: body.font,
       });
 
       if ("html" in aiResult) {

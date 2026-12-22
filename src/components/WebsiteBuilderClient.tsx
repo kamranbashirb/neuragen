@@ -235,7 +235,6 @@ function WebsiteBuilderInner() {
   );
   const [selectedTheme, setSelectedTheme] = useState<BuilderTheme | undefined>(undefined);
   const [selectedFont, setSelectedFont] = useState<BuilderFont | undefined>(undefined);
-  const [selectedLayout, setSelectedLayout] = useState<BuilderLayout | undefined>(undefined);
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [selectedSections, setSelectedSections] = useState<string[]>(ALL_SECTIONS);
   const [savedRefs, setSavedRefs] = useState<DribbbleReference[]>([]);
@@ -261,12 +260,16 @@ function WebsiteBuilderInner() {
 
   const specRef = useRef<BuilderSpec | null>(null);
   const htmlRef = useRef<string>("");
+  const engineRef = useRef<"gemini" | "template" | null>(null);
   useEffect(() => {
     specRef.current = spec;
   }, [spec]);
   useEffect(() => {
     htmlRef.current = html;
   }, [html]);
+  useEffect(() => {
+    engineRef.current = engine;
+  }, [engine]);
 
   useEffect(() => {
     let cancelled = false;
@@ -308,11 +311,12 @@ function WebsiteBuilderInner() {
             prompt: clean,
             previousSpec: opts?.forceFresh ? undefined : (specRef.current ?? undefined),
             previousHtml: opts?.forceFresh ? undefined : (htmlRef.current || undefined),
+            previousEngine: opts?.forceFresh ? undefined : engineRef.current,
             forceFresh: opts?.forceFresh,
             skipAi: opts?.skipAi,
-            theme: opts?.theme ?? selectedTheme,
-            font: opts?.font ?? selectedFont,
-            layout: opts?.layout ?? selectedLayout,
+            theme: opts?.theme,
+            font: opts?.font,
+            layout: opts?.layout,
             sections: opts?.sections ?? selectedSections,
           }),
         });
@@ -332,7 +336,9 @@ function WebsiteBuilderInner() {
         setSpec(data.spec);
         setHtml(data.html);
         htmlRef.current = data.html;
-        setEngine(data.engine ?? "template");
+        const nextEngine = data.engine ?? "template";
+        setEngine(nextEngine);
+        engineRef.current = nextEngine;
         if (data.engine === "gemini") {
           setGeminiConfigured(true);
         }
@@ -341,9 +347,6 @@ function WebsiteBuilderInner() {
         }
         setSelectedTheme(data.spec.theme);
         setSelectedFont(data.spec.font);
-        if (data.spec.layout) {
-          setSelectedLayout(data.spec.layout);
-        }
         return {
           spec: data.spec,
           engine: data.engine ?? "template",
@@ -356,7 +359,7 @@ function WebsiteBuilderInner() {
         setLoading(false);
       }
     },
-    [selectedFont, selectedLayout, selectedSections, selectedTheme]
+    [selectedSections]
   );
 
   // Initial seed build (set didInitRef inside timer so React StrictMode doesn't cancel it)
@@ -477,7 +480,6 @@ function WebsiteBuilderInner() {
       setPrompt(tpl.prompt);
       setSelectedTheme(tpl.theme);
       setSelectedFont(tpl.font);
-      setSelectedLayout(tpl.layout);
       setSelectedSections(tpl.sections);
       setViewMode("preview");
       void generateSite(tpl.prompt, {
@@ -847,7 +849,6 @@ function WebsiteBuilderInner() {
                   type="button"
                   onClick={() => {
                     setPrompt(item.prompt);
-                    setSelectedLayout(undefined);
                     void generateSite(item.prompt, {
                       theme: undefined,
                       font: undefined,
@@ -1094,7 +1095,7 @@ function WebsiteBuilderInner() {
                         Soy Web Builder is coding your live preview...
                       </p>
                       <p className="text-[11.5px] text-[#A1A1A6]">
-                        Usually takes 8–18 seconds
+                        Usually takes 15–30 seconds for full interactive builds
                       </p>
                     </div>
                   )}
