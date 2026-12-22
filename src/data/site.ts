@@ -9,7 +9,7 @@ export const SITE_CONFIG = {
   country: "India",
   operatingModel:
     "100% remotely operated digital studio based in India, collaborating with global teams across time zones.",
-  url: process.env.NEXT_PUBLIC_SITE_URL || "https://neuragen.in",
+  url: process.env.NEXT_PUBLIC_SITE_URL || "https://www.neuragen.in",
   email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "hello@neuragen.in",
   bookingUrl:
     process.env.NEXT_PUBLIC_BOOKING_URL || "https://cal.com/neuragen/discovery",

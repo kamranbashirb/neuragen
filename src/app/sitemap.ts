@@ -8,8 +8,10 @@ import { INSIGHTS } from "@/data/insights";
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = SITE_CONFIG.url;
 
+  const now = new Date();
   const staticRoutes = [
     "",
+    "/builder",
     "/services",
     "/solutions",
     "/industries",
@@ -24,8 +26,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/terms-and-conditions",
   ].map((route) => ({
     url: `${base}${route}`,
+    lastModified: now,
     changeFrequency: "weekly" as const,
-    priority: route === "" ? 1.0 : 0.85,
+    priority: route === "" ? 1.0 : route === "/builder" ? 0.95 : 0.85,
   }));
 
   const serviceRoutes = ALL_SERVICES.map((s) => ({
