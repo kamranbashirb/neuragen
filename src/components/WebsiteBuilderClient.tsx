@@ -317,7 +317,7 @@ function WebsiteBuilderInner() {
             theme: opts?.theme,
             font: opts?.font,
             layout: opts?.layout,
-            sections: opts?.sections ?? selectedSections,
+            sections: opts?.sections,
           }),
         });
         const data = (await res.json()) as {
@@ -359,7 +359,7 @@ function WebsiteBuilderInner() {
         setLoading(false);
       }
     },
-    [selectedSections]
+    []
   );
 
   // Initial seed build (set didInitRef inside timer so React StrictMode doesn't cancel it)

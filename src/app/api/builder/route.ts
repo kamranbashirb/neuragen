@@ -432,12 +432,24 @@ async function generateWithGemini(args: {
   isIterativeEdit: boolean;
   explicitTheme?: BuilderTheme;
   explicitFont?: BuilderFont;
+  explicitSections?: string[];
 }): Promise<{ html: string; modelUsed: string } | { error: string }> {
-  const { apiKey, prompt, spec, previousHtml, isIterativeEdit, explicitTheme, explicitFont } = args;
+  const {
+    apiKey,
+    prompt,
+    previousHtml,
+    isIterativeEdit,
+    explicitTheme,
+    explicitFont,
+    explicitSections,
+  } = args;
 
   const optionalConstraints = [
     explicitTheme ? `- Requested theme override: ${explicitTheme}` : "",
     explicitFont ? `- Requested typography override: ${explicitFont}` : "",
+    explicitSections && explicitSections.length > 0
+      ? `- Requested sections override: ${explicitSections.join(", ")}`
+      : "",
   ]
     .filter(Boolean)
     .join("\n");
@@ -452,14 +464,12 @@ User's requested change:
 ${optionalConstraints ? `\n${optionalConstraints}\n` : ""}
 Existing HTML to edit:
 ${previousHtml.slice(0, 60000)}`
-    : `Design and build a complete, unforgettable, interactive single-file website for this request. Let your creative direction shine freely to match the exact mood and features described:
+    : `Design and build a complete, unforgettable, interactive single-file website that follows the user's EXACT prompt faithfully:
 
 User prompt:
 "${prompt}"
-${optionalConstraints ? `\nUser overrides:\n${optionalConstraints}` : ""}
-
-Suggested fallback context (override freely if the prompt calls for a different vibe/palette/brand):
-- Sections to cover if relevant: ${spec.sections.join(", ")}`;
+${optionalConstraints ? `\nUser button overrides:\n${optionalConstraints}\n` : ""}
+Rules: Follow the exact brand, style, colors, typography, sections, and interactive features described in the user prompt. Do NOT force generic SaaS stats, pricing, or unrelated sections that weren't asked for.`;
 
   let lastError = "Gemini did not return valid HTML.";
 
@@ -616,6 +626,10 @@ export async function POST(req: NextRequest) {
         isIterativeEdit,
         explicitTheme: body.theme,
         explicitFont: body.font,
+        explicitSections:
+          Array.isArray(body.sections) && body.sections.length > 0
+            ? body.sections
+            : undefined,
       });
 
       if ("html" in aiResult) {
