@@ -44,6 +44,138 @@ export const INSIGHT_CATEGORIES: InsightCategory[] = [
 
 export const INSIGHTS: InsightArticle[] = [
   {
+    slug: "free-ai-website-builder-by-voice",
+    title: "Free AI Website Builder by Voice & Prompt: Design Live with Soy",
+    seoTitle: "Free AI Website Builder by Voice & Prompt — Soy Web Builder | NeuraGen",
+    metaDescription:
+      "Speak or type your website idea and watch Soy Web Builder generate a responsive HTML & Tailwind website live in seconds. Free preview, iterative voice edits, and downloadable code.",
+    category: "UI/UX",
+    readTime: "4 min read",
+    publishedAt: "2026-12-22",
+    updatedAt: "2026-12-22",
+    author: "Kamran Bashir",
+    excerpt:
+      "How speaking directly to a voice AI agent beats rigid templates — and how to turn a rough concept into downloadable HTML/Tailwind code in seconds.",
+    sections: [
+      {
+        h2: "Why Voice-First Website Concepting Feels Faster",
+        paragraphs: [
+          "Most AI website builders lock you into the same three hero layouts. With Soy Web Builder, you can describe the exact mood, palette, typography, and interactive elements you picture—by voice or plain text—and preview a custom single-file HTML and Tailwind layout immediately.",
+          "Because Soy keeps track of your live HTML during a session, follow-up requests work like sitting beside a designer: ask to swap the palette to warm cream, add a slide-out order tray drawer, or tighten a headline without starting over.",
+        ],
+        h3: [
+          {
+            title: "Start from Your Own Prompt or a Starting Direction",
+            body: "Open Soy Web Builder and describe any business, portfolio, cafe, SaaS product, or event directly. Prefer a jumping-off point? Switch to the Templates tab to browse six distinct layout architectures and curated Dribbble collections.",
+          },
+          {
+            title: "Inspect Live Code & Export Anytime",
+            body: "Toggle between Desktop preview, Mobile (390px) preview, and raw HTML/Tailwind source code, then copy or download the complete file with one click.",
+          },
+        ],
+      },
+      {
+        h2: "From UI Concept Starter to Full Production Build",
+        paragraphs: [
+          "Soy Web Builder is built to capture your visual direction quickly before engineering begins. Once the look and flow feel right, NeuraGen designs and engineers the full production product end-to-end—covering Next.js frontend, backend APIs, databases, authentication, payments, and deployment.",
+        ],
+      },
+    ],
+    relatedLinks: [
+      { label: "Try Soy Web Builder Free", href: "/builder" },
+      { label: "Web & SaaS Development", href: "/services/web-development" },
+      { label: "Start a Custom Build", href: "/contact" },
+    ],
+  },
+  {
+    slug: "custom-ai-agents-for-business-guide",
+    title: "Custom AI Agents for Business: Practical Use Cases & How to Start",
+    seoTitle: "Custom AI Agents for Business — Voice, Workflow & Booking Agents | NeuraGen",
+    metaDescription:
+      "A practical guide to deploying custom AI voice agents, lead qualification bots, and workflow automation for your business—without fragile gimmicks.",
+    category: "Artificial Intelligence",
+    readTime: "5 min read",
+    publishedAt: "2026-12-22",
+    updatedAt: "2026-12-22",
+    author: "Kamran Bashir",
+    excerpt:
+      "Where AI agents actually save hours every week—lead intake, live voice booking, document lookup, and internal workflow automation—and how to scope a clean pilot.",
+    sections: [
+      {
+        h2: "1. Pick One High-Friction Workflow First",
+        paragraphs: [
+          "The most reliable business AI agents focus on a narrow, measurable job instead of trying to replace an entire team on day one. Good starting points include 24/7 voice lead intake that files booking details directly into your CRM, grounded internal knowledge assistants that cite source documents, and automated triage for repetitive support requests.",
+        ],
+        h3: [
+          {
+            title: "Voice Agents That Take Real Action",
+            body: "Modern conversational agents do more than answer FAQs. Paired with client and server tools—like NeuraGen's own Soy voice agent—they can take notes, qualify requirements, update UI state, and submit structured inquiries live during the call.",
+          },
+          {
+            title: "Human Approval for High-Stakes Steps",
+            body: "Keep agents fast by automating drafts, lookups, and structured data capture while routing billing changes, public messages, or sensitive updates through explicit human confirmation.",
+          },
+        ],
+      },
+      {
+        h2: "2. How to Scope a Remote Pilot Cleanly",
+        paragraphs: [
+          "Define three concrete inputs before writing code: the exact source data the agent can read, the specific tools it is allowed to call, and the success check that proves it outperformed your manual workflow. NeuraGen works 100% remotely from India with teams worldwide to ship focused pilots quickly and scale what works.",
+        ],
+      },
+    ],
+    relatedLinks: [
+      { label: "AI Agents Services", href: "/services/ai-agents" },
+      { label: "AI Workflow Automation", href: "/services/ai-automation" },
+      { label: "Book a Discovery Call", href: "/contact" },
+    ],
+  },
+  {
+    slug: "wwise-vs-fmod-indie-game-audio",
+    title: "Wwise vs FMOD for Indie Game Audio: Choosing the Right Engine",
+    seoTitle: "Wwise vs FMOD for Indie Game Audio — Practical Comparison | NeuraGen",
+    metaDescription:
+      "Comparing Wwise and FMOD for indie and mid-size game studios: licensing, Unreal/Unity integration, adaptive music workflows, and team collaboration.",
+    category: "Game Audio",
+    readTime: "4 min read",
+    publishedAt: "2026-12-22",
+    updatedAt: "2026-12-22",
+    author: "Kamran Bashir",
+    excerpt:
+      "A clear, practical comparison of Wwise and FMOD so indie studios pick the right audio middleware before committing production time.",
+    sections: [
+      {
+        h2: "1. When FMOD Is the Faster Fit",
+        paragraphs: [
+          "FMOD feels immediately familiar to composers and sound designers coming from a DAW. Timeline markers, parameter sheets, and straightforward Unity/Unreal plugins let small teams get adaptive music and responsive SFX running quickly with minimal ramp-up time.",
+        ],
+        h3: [
+          {
+            title: "Best For",
+            body: "Small indie teams, narrative or stylized games, and projects where a single audio lead handles both asset creation and middleware wiring.",
+          },
+        ],
+      },
+      {
+        h2: "2. When Wwise Pays Off",
+        paragraphs: [
+          "Wwise shines on larger, systems-heavy titles with complex state machines, strict console memory budgets, spatial acoustics, and multi-person audio teams. Its profiler, voice-limit controls, and modular attenuation tools scale cleanly across hundreds of concurrent emitters.",
+        ],
+        h3: [
+          {
+            title: "Best For",
+            body: "Action, multiplayer, and open-world games requiring deep runtime telemetry, dynamic busing, and long-term architectural flexibility.",
+          },
+        ],
+      },
+    ],
+    relatedLinks: [
+      { label: "Game Audio Services", href: "/services/game-audio" },
+      { label: "Audio Implementation", href: "/services/audio-implementation" },
+      { label: "Discuss Your Audio Pipeline", href: "/contact" },
+    ],
+  },
+  {
     slug: "how-we-qa-a-vision-dataset",
     title: "How We QA a Vision Dataset",
     seoTitle: "How We QA a Vision Dataset — Calibration, Schema & IoU Audits | NeuraGen",
