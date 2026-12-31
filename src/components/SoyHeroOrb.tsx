@@ -425,7 +425,15 @@ function SoyHeroOrbInner() {
 
   const handleOpenBuilderTool = useCallback(
     async (params: Record<string, unknown>): Promise<string> => {
-      const brief = String(params.brief ?? params.prompt ?? params.idea ?? "").trim();
+      const brief = String(
+        params.brief ??
+          params.prompt ??
+          params.idea ??
+          params.description ??
+          params.details ??
+          params.topic ??
+          ""
+      ).trim();
       const target = brief
         ? `/builder?brief=${encodeURIComponent(brief)}`
         : "/builder";
@@ -521,7 +529,7 @@ function SoyHeroOrbInner() {
         });
         playCrystalTone("connect");
 
-        return `Booking filed successfully (ID ${inquiryId}) for ${fullName} (${email}), service: ${serviceCategory}${preferredTime ? `, preferred time: ${preferredTime}` : ""}. Tell them briefly that it's all filed and a confirmation card is right on screen, and they can also pick an exact slot on Cal.com if they'd like.`;
+        return `Booking filed successfully (ID ${inquiryId}) for ${fullName} (${email}), service: ${serviceCategory}${preferredTime ? `, preferred time: ${preferredTime}` : ""}. Tell them briefly that it's all filed and a confirmation card is right on screen, and they can also pick an exact date and time on our booking page (/book) if they'd like.`;
       } catch {
         return "Network issue submitting the booking right now. Let the user know they can use the Contact page or email hello@neuragen.in.";
       }
@@ -1604,15 +1612,13 @@ function SoyHeroOrbInner() {
               </div>
 
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <a
+                <Link
                   href={SITE_CONFIG.bookingUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F5F7] px-3.5 py-1.5 text-[11.5px] font-semibold text-black transition hover:bg-white"
                 >
                   <Calendar className="h-3.5 w-3.5" />
-                  Pick exact slot
-                </a>
+                  Pick exact date
+                </Link>
                 <Link
                   href="/contact"
                   className="inline-flex items-center gap-1 rounded-full border border-white/[0.14] px-3 py-1.5 text-[11.5px] text-[#E5E7EB] transition hover:border-white/35 hover:text-white"

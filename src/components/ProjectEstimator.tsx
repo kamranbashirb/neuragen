@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -342,15 +343,13 @@ export function ProjectEstimator({
               )}
             </button>
 
-            <a
+            <Link
               href={SITE_CONFIG.bookingUrl}
-              target="_blank"
-              rel="noopener noreferrer"
               className="flex w-full items-center justify-center gap-2 rounded-full border border-[rgba(255,255,255,0.22)] bg-[#111112] px-5 py-2.5 text-xs font-medium text-[#F5F5F7] transition hover:border-white/55 hover:text-[#FFFFFF]"
             >
               <Calendar className="h-3.5 w-3.5 text-[#E5E5EA]" />
-              Or Book a 20-Min Discovery Call (Cal.com)
-            </a>
+              Or Book a 20-Min Discovery Call
+            </Link>
           </div>
         </div>
       </div>

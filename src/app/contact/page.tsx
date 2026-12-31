@@ -1,5 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ArrowUpRight, Calendar, Globe, Mail, ShieldCheck } from "lucide-react";
 import { ContactWorkbenchClient } from "@/components/ContactWorkbenchClient";
 import { EclipseBackdrop } from "@/components/EclipseBackdrop";
@@ -56,17 +57,15 @@ export default function ContactPage() {
                 Prefer a Live Scoping Session?
               </h2>
               <p className="mt-2 text-xs leading-relaxed text-[#A1A1A6]">
-                Schedule a 20-minute technical &amp; creative scoping call directly on Cal.com.
+                Pick a date &amp; time for a free 20-minute technical &amp; creative scoping call right here.
               </p>
-              <a
+              <Link
                 href={SITE_CONFIG.bookingUrl}
-                target="_blank"
-                rel="noopener noreferrer"
                 className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/40 bg-[#1D1D1F] px-5 py-2.5 text-sm font-medium text-[#FFFFFF] transition hover:border-[#F5F5F7]"
               >
                 <Calendar className="h-4 w-4 text-[#E5E5EA]" />
-                Book 20-Min Call (Cal.com)
-              </a>
+                Book 20-Min Discovery Call
+              </Link>
             </div>
 
             <div className="glass-surface rounded-2xl p-6">

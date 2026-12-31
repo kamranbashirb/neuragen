@@ -384,20 +384,55 @@ function WebsiteBuilderInner() {
   // Client tools Soy invokes live while listening on /builder
   const handleBuildWebsiteTool = useCallback(
     async (params: Record<string, unknown>): Promise<string> => {
-      const rawBrief = String(
-        params.brief ?? params.prompt ?? params.description ?? params.details ?? ""
-      ).trim();
-      const extraTheme = String(params.theme ?? params.color ?? "").trim();
-      const combined = [rawBrief, extraTheme].filter(Boolean).join(" ").trim();
+      const pick = (...keys: string[]) => {
+        for (const k of keys) {
+          const val = params[k];
+          if (typeof val === "string" && val.trim()) return val.trim();
+          if (Array.isArray(val) && val.length > 0) return val.join(", ");
+        }
+        return "";
+      };
+
+      const mainBrief = pick(
+        "brief",
+        "prompt",
+        "description",
+        "details",
+        "idea",
+        "request",
+        "topic"
+      );
+      const brand = pick("brand", "name", "brand_name", "business");
+      const style = pick("style", "vibe", "aesthetic", "mood");
+      const color = pick("theme", "color", "colors", "palette", "site_theme");
+      const font = pick("font", "typography");
+      const sections = pick("sections", "features", "pages");
+
+      const parts = [
+        mainBrief,
+        brand ? `Brand name: ${brand}.` : "",
+        style ? `Style: ${style}.` : "",
+        color ? `Colors/Theme: ${color}.` : "",
+        font ? `Typography: ${font}.` : "",
+        sections ? `Include sections/features: ${sections}.` : "",
+      ].filter(Boolean);
+
+      const combined = parts.join(" ").trim();
       if (!combined) {
         return "Ask the user briefly what kind of website, brand name, and color vibe they want.";
       }
+
       setPrompt(combined);
       setViewMode("preview");
       setMessages((prev) => [...prev.slice(-4), { role: "user", text: combined }]);
+
+      // Force a fresh Gemini build when upgrading from the seed template so it never edits Lumen Studio
+      const isFromSeedTemplate = engineRef.current === "template" || !htmlRef.current;
       // Fire-and-forget so ElevenLabs never hits its 10s tool timeout while Gemini codes the full site
-      void generateSite(combined);
-      return `Started coding the live website preview for "${combined}". Tell the user casually it's building right on screen now (takes about 10 to 15 seconds) and invite them to tweak anything once it appears.`;
+      void generateSite(combined, {
+        forceFresh: isFromSeedTemplate ? true : undefined,
+      });
+      return `Started coding the live website preview for "${combined}". Tell the user casually it's building right on screen now (takes about 15 to 25 seconds) and invite them to tweak anything once it appears.`;
     },
     [generateSite]
   );

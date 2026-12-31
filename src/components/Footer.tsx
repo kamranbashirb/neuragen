@@ -26,14 +26,12 @@ export function Footer() {
               {SITE_CONFIG.email}
             </a>{" "}
             or{" "}
-            <a
+            <Link
               href={SITE_CONFIG.bookingUrl}
-              target="_blank"
-              rel="noopener noreferrer"
               className="text-[#1D1D1F] underline hover:text-black"
             >
               schedule a discovery call
-            </a>
+            </Link>
             .
           </p>
         </div>
@@ -126,14 +124,12 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <a
+                <Link
                   href={SITE_CONFIG.bookingUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
                   className="hover:text-[#1D1D1F] hover:underline"
                 >
                   Book a Call
-                </a>
+                </Link>
               </li>
               {SITE_CONFIG.social.map((soc) => (
                 <li key={soc.label}>

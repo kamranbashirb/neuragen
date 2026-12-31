@@ -140,7 +140,7 @@ const CORE_PAGES: IndexedPage[] = [
     aliases: ["contact", "quote", "get a quote", "estimator", "pricing", "hire", "book a call", "reach out", "talk to team"],
     keywords: ["contact", "quote", "pricing", "cost", "budget", "estimator", "book", "email", "hire", "start project"],
     summary:
-      "Start a project inquiry, explore scope estimates on our interactive estimator, email hello@neuragen.in, or book a discovery call via Cal.com.",
+      "Start a project inquiry, explore scope estimates on our interactive estimator, email hello@neuragen.in, or book a discovery call directly at /book.",
   },
   {
     href: "/privacy-policy",

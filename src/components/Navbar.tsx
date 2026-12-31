@@ -386,14 +386,13 @@ export function Navbar() {
                   <span className="text-sm text-[#A1A1A6]">Sound</span>
                   <SoundToggle />
                 </div>
-                <a
+                <Link
                   href={SITE_CONFIG.bookingUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  onClick={() => setMobileOpen(false)}
                   className="flex w-full items-center justify-center gap-2 rounded-full border border-white/30 py-3 text-sm font-medium text-[#F5F5F7]"
                 >
                   <Calendar className="h-4 w-4" /> Book a Discovery Call
-                </a>
+                </Link>
                 <Link
                   href="/contact"
                   className="flex w-full items-center justify-center gap-2 rounded-full bg-[#F5F5F7] py-3 text-sm font-medium text-black"
