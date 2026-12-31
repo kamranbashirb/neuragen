@@ -373,9 +373,11 @@ function buildHtmlDocument(spec: BuilderSpec): string {
   ${contact}</body></html>`;
 }
 
+export const maxDuration = 60;
+
 const GEMINI_MODEL_CONFIGS = [
-  { id: "gemini-3-flash-preview", disableThinking: true },
-  { id: "gemini-flash-lite-latest", disableThinking: false },
+  { id: "gemini-3-flash-preview", disableThinking: true, timeoutMs: 45000 },
+  { id: "gemini-flash-lite-latest", disableThinking: false, timeoutMs: 25000 },
 ] as const;
 const GEMINI_MODELS = GEMINI_MODEL_CONFIGS.map((m) => m.id);
 
@@ -393,7 +395,13 @@ function extractCleanHtml(raw: string): string | null {
   if (docEnd !== -1) {
     text = text.slice(0, docEnd + "</html>".length);
   } else if (text.length >= 1200 && /<(?:html|body|section|header|main)[\s>]/i.test(text)) {
-    // Gracefully close slightly truncated Gemini HTML instead of throwing away 20KB+ of work
+    // Only as a last resort after continuation: safely close unclosed <style>/<script> before </body></html>
+    const openScripts = (text.match(/<script\b/gi) ?? []).length;
+    const closeScripts = (text.match(/<\/script>/gi) ?? []).length;
+    if (openScripts > closeScripts) text += "\n</script>";
+    const openStyles = (text.match(/<style\b/gi) ?? []).length;
+    const closeStyles = (text.match(/<\/style>/gi) ?? []).length;
+    if (openStyles > closeStyles) text += "\n</style>";
     if (!/<\/body>/i.test(text)) text += "\n</body>";
     text += "\n</html>";
   }
@@ -411,16 +419,21 @@ const GEMINI_SYSTEM_INSTRUCTION = `You are Soy, an elite Apple, Awwwards & Gemin
 Return ONLY a single complete, self-contained HTML document starting with <!DOCTYPE html> and ending with </html>.
 Do NOT wrap the output in markdown code fences. Do NOT include any explanation before or after the HTML.
 
+COMPLETENESS IS CRITICAL:
+- You MUST finish the entire page including header, hero, EVERY requested section, footer, complete working <script>...</script>, </body>, and </html>.
+- NEVER leave placeholder comments like "<!-- rest of sections -->", "// add JS here", or truncated tags.
+- Keep inline SVGs small and clean (simple geometric icons/emblems under 15 lines each — never giant multi-KB SVG illustrations that waste tokens).
+
 Design & interactivity excellence bar (match top Gemini Canvas creations):
 - Choose the most authentic, breathtaking color palette & typography pairing for the user's exact request (e.g., warm cream + italic serif coral for a cozy café, obsidian + gold for luxury watches, crisp Apple-white for minimal studios, vibrant glass gradients for AI SaaS). Do NOT default everything to dark mode!
 - Pair expressive Google Fonts (e.g. Playfair Display / Instrument Serif / Fraunces with italic accent words + clean Inter / Plus Jakarta Sans / Space Grotesk body).
 - Build REAL, DELIGHTFUL working vanilla JavaScript interactivity directly relevant to the business:
-  - Sticky glassmorphic navbar with status pill (e.g., "Open · Warm Brew" or "Available") and live mobile menu drawer.
+  - Sticky glassmorphic navbar with status pill and live mobile menu drawer.
   - Interactive category/filter tabs with smooth transitions.
   - Slide-out drawer/cart/order tray (if café/store/food/restaurant) with working add/remove/quantity/live total OR interactive booking modal/calculator/pricing toggle.
   - Scroll-reveal animations via IntersectionObserver and subtle floating ambient details.
   - Working contact/newsletter/booking forms with crisp toast confirmation notifications.
-- Create rich visual depth with layered radial gradients, delicate shadows, glass cards, bespoke crisp inline SVG icons/emblems, and generous whitespace. NEVER use broken or guessed external image URLs.
+- Create rich visual depth with layered radial gradients, delicate shadows, glass cards, crisp small SVG icons, and generous whitespace. NEVER use broken or guessed external image URLs.
 - Always include <meta charset="UTF-8" />, <meta name="viewport" content="width=device-width, initial-scale=1.0" />, and <script src="https://cdn.tailwindcss.com"></script>.
 - Make it fully responsive across 390px mobile and 1440px desktop, and always finish cleanly with </body></html>.`;
 
@@ -478,8 +491,8 @@ Rules: Follow the exact brand, style, colors, typography, sections, and interact
     try {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const generationConfig: Record<string, unknown> = {
-        temperature: isIterativeEdit ? 0.45 : 0.8,
-        maxOutputTokens: 16384,
+        temperature: isIterativeEdit ? 0.45 : 0.78,
+        maxOutputTokens: 32768,
       };
       if (modelCfg.disableThinking) {
         generationConfig.thinkingConfig = { thinkingBudget: 0 };
@@ -487,7 +500,7 @@ Rules: Follow the exact brand, style, colors, typography, sections, and interact
       const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        signal: AbortSignal.timeout(30000),
+        signal: AbortSignal.timeout(modelCfg.timeoutMs),
         body: JSON.stringify({
           systemInstruction: {
             parts: [{ text: GEMINI_SYSTEM_INSTRUCTION }],
@@ -515,16 +528,86 @@ Rules: Follow the exact brand, style, colors, typography, sections, and interact
 
       const data = (await res.json()) as {
         candidates?: Array<{
+          finishReason?: string;
           content?: { parts?: Array<{ text?: string }> };
         }>;
+        usageMetadata?: { candidatesTokenCount?: number };
       };
-      const rawText =
+      let rawText =
         data.candidates?.[0]?.content?.parts
           ?.map((p) => p.text ?? "")
           .join("") ?? "";
+      const finishReason = data.candidates?.[0]?.finishReason ?? "UNKNOWN";
+      const tokenCount = data.usageMetadata?.candidatesTokenCount ?? 0;
+
+      // Auto-continue once seamlessly if Gemini stopped mid-document before </html>
+      if (
+        rawText.length >= 1000 &&
+        (finishReason === "MAX_TOKENS" || !/<\/html>/i.test(rawText))
+      ) {
+        console.warn(
+          `[builder] ${model} truncated (finish=${finishReason}, tokens=${tokenCount}, chars=${rawText.length}); requesting continuation`
+        );
+        try {
+          const contRes = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: AbortSignal.timeout(22000),
+            body: JSON.stringify({
+              systemInstruction: {
+                parts: [
+                  {
+                    text: "Continue the exact HTML document from the precise character where it ended. Do NOT repeat earlier text, do NOT add markdown fences, do NOT add commentary. Output ONLY the remaining HTML/JS ending cleanly with </body></html>.",
+                  },
+                ],
+              },
+              contents: [
+                { role: "user", parts: [{ text: userMessage }] },
+                { role: "model", parts: [{ text: rawText }] },
+                {
+                  role: "user",
+                  parts: [
+                    {
+                      text: `Continue seamlessly immediately after:\n${rawText.slice(-400)}`,
+                    },
+                  ],
+                },
+              ],
+              generationConfig: {
+                ...generationConfig,
+                maxOutputTokens: 16384,
+              },
+            }),
+          });
+          if (contRes.ok) {
+            const contData = (await contRes.json()) as {
+              candidates?: Array<{
+                content?: { parts?: Array<{ text?: string }> };
+              }>;
+            };
+            const contText =
+              contData.candidates?.[0]?.content?.parts
+                ?.map((p) => p.text ?? "")
+                .join("")
+                .replace(/^```(?:html)?/i, "")
+                .replace(/```$/i, "") ?? "";
+            if (contText.trim()) {
+              rawText += contText;
+            }
+          }
+        } catch (contErr) {
+          console.warn(
+            `[builder] ${model} continuation failed:`,
+            contErr instanceof Error ? contErr.message : contErr
+          );
+        }
+      }
+
       const cleaned = extractCleanHtml(rawText);
       if (cleaned) {
-        console.info(`[builder] ${model} succeeded (${cleaned.length} chars)`);
+        console.info(
+          `[builder] ${model} succeeded (finish=${finishReason}, tokens=${tokenCount}, chars=${cleaned.length}, complete=${/<\/html>/i.test(rawText)})`
+        );
         return { html: cleaned, modelUsed: model };
       }
       lastError = "Gemini returned incomplete HTML.";

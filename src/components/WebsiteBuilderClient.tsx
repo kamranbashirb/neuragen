@@ -1130,7 +1130,7 @@ function WebsiteBuilderInner() {
                         Soy Web Builder is coding your live preview...
                       </p>
                       <p className="text-[11.5px] text-[#A1A1A6]">
-                        Usually takes 15–30 seconds for full interactive builds
+                        Usually takes 15–40 seconds for complete interactive builds
                       </p>
                     </div>
                   )}
@@ -1138,7 +1138,7 @@ function WebsiteBuilderInner() {
                     <iframe
                       title="Live Generated Website Preview"
                       srcDoc={html}
-                      sandbox="allow-scripts"
+                      sandbox="allow-scripts allow-forms allow-modals allow-popups-to-escape-sandbox"
                       className="h-full w-full border-0"
                     />
                   ) : (
@@ -1225,7 +1225,7 @@ function WebsiteBuilderInner() {
                                 <iframe
                                   title={`${tpl.name} live design showcase`}
                                   srcDoc={templatePreviews[tpl.id]}
-                                  sandbox="allow-scripts"
+                                  sandbox="allow-scripts allow-forms allow-modals allow-popups-to-escape-sandbox"
                                   tabIndex={-1}
                                   loading="lazy"
                                   className="h-[720px] w-[1120px] origin-top-left scale-[0.27] border-0 transition duration-500 group-hover:scale-[0.285] sm:scale-[0.29] sm:group-hover:scale-[0.305]"
