@@ -25,14 +25,20 @@ const TIME_SLOTS = [
 ];
 
 const SERVICE_OPTIONS = [
-  "AI & Machine Learning",
-  "AI Agents & Voice",
-  "Web & SaaS Development",
-  "UI/UX & Product Design",
-  "Data & Computer Vision",
+  "AI Development",
+  "AI Agents",
+  "AI Automation",
+  "Web Development",
+  "SaaS Development",
+  "Custom Software",
+  "UI/UX Design",
+  "Data Annotation",
+  "Computer Vision",
   "Business Intelligence",
-  "Sound & Interactive Audio",
-  "Other / Custom Scope",
+  "Game Audio",
+  "UI/UX Sound Design",
+  "Sonic Branding",
+  "Other",
 ];
 
 interface DayOption {
@@ -286,6 +292,12 @@ export function DiscoveryBookingClient() {
             <Download className="h-4 w-4" />
             Add to Calendar (.ics)
           </button>
+          <a
+            href={`mailto:hello@neuragen.in?subject=${encodeURIComponent(`Discovery Call — ${confirmation.serviceCategory} (${confirmation.inquiryId})`)}&body=${encodeURIComponent(`Hi NeuraGen,\n\nI just requested a 20-minute discovery call:\n- Name: ${confirmation.fullName}\n- Email: ${confirmation.email}\n- Date: ${confirmation.dateLabel}\n- Time: ${confirmation.slot} (${confirmation.timezone})\n- Topic: ${confirmation.serviceCategory}\n- Ref: ${confirmation.inquiryId}\n`)}`}
+            className="inline-flex items-center gap-2 rounded-full border border-white/[0.16] px-5 py-2.5 text-sm font-medium text-[#E5E5EA] transition hover:border-white/40 hover:text-white"
+          >
+            Send Copy via Email
+          </a>
           <button
             type="button"
             onClick={() => setConfirmation(null)}
